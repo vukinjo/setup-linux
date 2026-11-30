@@ -18,9 +18,13 @@ fi
 step "apt packages"
 sudo apt-get update
 sudo apt-get install -y \
-  build-essential pkg-config libssl-dev \
-  curl wget git zip unzip ca-certificates \
-  vim tmux ripgrep podman
+  build-essential \
+  curl git zip unzip ca-certificates \
+  ripgrep
+
+# podman (no Docker)
+step "podman"
+sudo apt-get install -y podman podman-compose      # podman-compose makes `podman compose` work
 
 # VS Code stable (native Linux only; on WSL use the Windows install instead)
 if ! is_wsl && ! have code; then
