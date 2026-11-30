@@ -35,8 +35,9 @@ bash install.sh
 
 4. Open a new terminal, or run `source ~/.bashrc`.
 
-The script writes all output to a log file, `~/setup-<date>-<time>.log`. If a step fails, look for
-the cause in this file. Then run the script again. The script skips the tools that are installed.
+The script writes all output to a log file, `/tmp/setup-linux-<user>/install-<date>-<time>.log`. The
+summary shows the path. The log files stay until the machine or WSL restarts. If a step fails, look for
+the cause in the log file. Then run the script again. The script skips the tools that are installed.
 
 ## Add the tokens for the Claude Code agents
 

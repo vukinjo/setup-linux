@@ -10,7 +10,8 @@ shopt -s inherit_errexit
 
 # ================================================================ settings
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOG_FILE="$HOME/setup-$(date +%Y%m%d-%H%M%S).log"
+LOG_DIR="${TMPDIR:-/tmp}/setup-linux-$USER"   # temp folder: cleared when the machine (or WSL) restarts
+LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 SECRETS_FILE="$HOME/.config/secrets.env"
 JAVA_VERSIONS=(26)                  # Temurin major versions; the first one becomes the default
 # where the tools install themselves, so later steps and the summary find them
@@ -314,7 +315,7 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
 
 --update also runs the updater of each installed tool: fnm, bun upgrade, uv self update,
 rustup update, sdk selfupdate and update, claude update, and the Claude plugin updates.
-The output is also saved to ~/setup-<date>-<time>.log.
+The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared on restart).
 EOF
 }
 
@@ -354,6 +355,7 @@ main() {
     echo "Run this as your normal user (bash install.sh --install), not with sudo." >&2
     return 1
   fi
+  mkdir -p -m 700 "$LOG_DIR"                             # only you can read the logs
   exec > >(tee -a "$LOG_FILE") 2>&1                      # everything below also goes to the log
   echo "logging to $LOG_FILE"
 
