@@ -20,7 +20,9 @@
       "Bash(npx *)",
       "Bash(docker *)",
       "Bash(gh *)",
-      "Bash(glab *)"
+      "Bash(glab *)",
+      "Read(~/.config/secrets.env)",
+      "Read(~/.ssh/**)"
     ]
   },
   "enabledPlugins": {
