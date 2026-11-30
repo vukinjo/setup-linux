@@ -1,4 +1,5 @@
 // Shared read-only HTTP helpers for clickup-get.js, gitlab-get.js and github-get.js.
+// Besides stdout, the scripts write only to <tmp>/agent-attachments/ and <tmp>/agent-output/.
 // Every request is a GET to one fixed API origin; the token is read from the environment here and
 // never printed. The hooks allow only `bun --no-env-file --config=<empty bunfig> <script> <args>`,
 // so these scripts are the only code that runs with the token.
@@ -30,7 +31,8 @@ export function check(value, pattern, what) {
   return value;
 }
 
-// Splits argv into positionals and the options --all, --fields, --limit, --tail and --accept.
+// Splits argv into positionals and the options named in `allowed`: --all is a flag; --fields,
+// --limit, --tail and --part are checked; any other option (--accept) is kept as text.
 export function parseArgs(argv, allowed) {
   const positional = [];
   const options = {};
@@ -235,13 +237,25 @@ export async function saveDownload(service, response, name, source) {
   if (length > MAX_BYTES) fail(EXIT.HTTP, `${name} is ${length} bytes; the limit is ${MAX_BYTES}.`);
   const data = Buffer.from(await response.arrayBuffer());
   if (data.length > MAX_BYTES) fail(EXIT.HTTP, `${name} is larger than ${MAX_BYTES} bytes.`);
-  const dir = join(tmpdir(), 'agent-attachments', service);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
   const safe = String(name).replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '').slice(-100) || 'file';
-  const path = join(dir, `${createHash('sha256').update(String(source)).digest('hex').slice(0, 8)}-${safe}`);
+  const path = savePrivate('agent-attachments', service, `${createHash('sha256').update(String(source)).digest('hex').slice(0, 8)}-${safe}`, data);
+  return { path, bytes: data.length, content_type: response.headers.get('content-type') ?? 'unknown', source: String(source) };
+}
+
+// Saves a text the script rendered (a full ticket read) to <tmp>/agent-output/<service>/<name>, for
+// the caller to read, and returns the path. `name` is built by the script from checked values.
+export function saveText(service, name, text) {
+  return savePrivate('agent-output', service, name, text);
+}
+
+// Writes `data` to <tmp>/<folder>/<service>/<name>, readable only by this user.
+function savePrivate(folder, service, name, data) {
+  const dir = join(tmpdir(), folder, service);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const path = join(dir, name);
   writeFileSync(path, data, { mode: 0o600 });
   chmodSync(path, 0o600);
-  return { path, bytes: data.length, content_type: response.headers.get('content-type') ?? 'unknown', source: String(source) };
+  return path;
 }
 
 // Markdown link and image targets in a text: [name](target) and ![alt](target), with the name.
