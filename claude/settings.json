@@ -9,6 +9,9 @@
     }
   },
   "theme": "dark",
+  "attribution": {
+    "commit": ""
+  },
   "permissions": {
     "deny": [
       "Bash(git commit *)",
