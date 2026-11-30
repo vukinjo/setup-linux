@@ -150,6 +150,9 @@ fails.
 
 You need Podman. The script installs it.
 
+The `Containerfile` has a stage for each test. The `--target <stage>` option of `podman build`
+selects the test. Without `--target`, Podman builds the last stage, `test`.
+
 ### Choose WSL or native Linux
 
 The script finds WSL by the word `microsoft` in `/proc/version`. A container uses the kernel of its
@@ -163,6 +166,26 @@ host, so on WSL the script also finds WSL in the container. To test native Linux
 
 The "As WSL" test finds WSL only when you run it on WSL. On native Linux, it tests native Linux.
 
+### Test the update
+
+The `test-update` target tests `bash install.sh --update` on the installed machine:
+
+```bash
+podman build --target test-update -t setup-linux-test-update .
+```
+
+The build does these steps after the install:
+
+1. It runs `install.sh --update`. All tools are already new, so the update must not change
+   `~/.bashrc`.
+2. It runs `tests/make-outdated.sh`. This script installs older versions and removes the newest
+   versions: Java 26, Node, Python, uv and bun.
+3. It runs `install.sh --update` again. The update must install the newest versions again.
+
+After each update, the build runs `tests/verify-install.sh --update`. With `--update`, the checks also
+make sure that uv and bun are the newest releases, and that only the newest Node LTS version is
+installed.
+
 ### Run a test
 
 1. Go to the repository:
@@ -171,14 +194,16 @@ The "As WSL" test finds WSL only when you run it on WSL. On native Linux, it tes
    cd ~/projects/setup-linux
    ```
 
-2. Build the image for the test. For example, for both tests on WSL:
+2. Build the image for the test. For example, for all tests on WSL:
 
    ```bash
    podman build -t setup-linux-test .
    podman build --target test-linux -t setup-linux-test-linux .
+   podman build --target test-update -t setup-linux-test-update .
    ```
 
-   Each build installs all tools from the internet. This takes some minutes.
+   Each build installs all tools from the internet. This takes some minutes. The `test-update` build
+   uses the install of the `setup-linux-test` build again, if you build that image first.
 
 3. Read the end of the output. If all checks pass, the output shows `all checks passed`. If a check
    fails, the output shows `FAIL` and the check, and the build stops. Above the checks, the output
@@ -194,6 +219,7 @@ To open a shell in the machine after a successful build, run one of these comman
 ```bash
 podman run --rm -it setup-linux-test
 podman run --rm -it setup-linux-test-linux
+podman run --rm -it setup-linux-test-update
 ```
 
 In this shell, `/proc/version` is not replaced. The script and the checks find WSL again on WSL.
@@ -208,4 +234,6 @@ podman run --rm -it setup-linux-clean                # runs bash install.sh --in
 podman run --rm -it setup-linux-clean bash           # opens a shell
 ```
 
-To run the checks on your own machine, run `bash tests/verify-install.sh`.
+To run the checks on your own machine, run `bash tests/verify-install.sh`. After an update, run
+`bash tests/verify-install.sh --update`. Do not run `tests/make-outdated.sh` on your own machine. It
+removes the newest versions of the tools.

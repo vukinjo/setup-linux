@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
 # Checks that install.sh --install left everything in place: the tools, the files it writes, and the
 # variables and PATH that a new terminal gets from ~/.bashrc. Prints one line per check.
-#   bash tests/verify-install.sh     exit code 0: all checks passed, 1: at least one failed
+#   bash tests/verify-install.sh            after install.sh --install
+#   bash tests/verify-install.sh --update   after install.sh --update: also checks that uv and bun are
+#                                           the newest releases and that only the newest Node LTS is left
+# Exit code 0: all checks passed, 1: at least one failed.
 # It runs itself as an interactive shell, because ~/.bashrc does nothing in a non-interactive one.
 if [[ $- != *i* ]]; then
   exec bash -i "$0" "$@" 2> >(grep -v -e 'cannot set terminal process group' -e 'no job control' >&2)
 fi
 set +H                                                   # no "!" history expansion in this file
+UPDATE=0
+case "${1:-}" in
+  "") ;;
+  --update) UPDATE=1 ;;
+  *) echo "unknown option: $1 (use --update or nothing)" >&2; exit 2 ;;
+esac
 INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
 REPO_DIR="$(dirname "$INSTALL_SH")"
 
 # settings of install.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"' _ "$INSTALL_SH")"
+eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
@@ -54,13 +63,27 @@ section "node"
 cmd fnm
 cmd node
 check "fnm has a default Node version" bash -c 'fnm list | grep -q default'
+if [ "$UPDATE" = 1 ]; then
+  newest="$(fnm list-remote --lts | grep -oE '^v[0-9.]+' | sort -V | tail -n 1)"
+  if [ "$(node -v)" = "$newest" ]; then pass "node is $newest, the newest LTS"; else fail "node is $(node -v), the newest LTS is ${newest:-unknown}"; fi
+  n="$(fnm list | grep -cE '^\* v[0-9]')"
+  if [ "$n" = 1 ]; then pass "only one Node version is installed"; else fail "$n Node versions are installed, --update keeps only the default"; fi
+fi
 
 section "bun"
 cmd bun
 env_dir BUN_INSTALL
+if [ "$UPDATE" = 1 ]; then
+  newest="$(curl -fsS https://registry.npmjs.org/bun | jq -r '."dist-tags".latest')"
+  if [ "$(bun --version)" = "$newest" ]; then pass "bun is $newest, the newest release"; else fail "bun is $(bun --version), the newest release is ${newest:-unknown}"; fi
+fi
 
 section "uv"
 cmd uv
+if [ "$UPDATE" = 1 ]; then
+  newest="$(curl -fsS https://pypi.org/pypi/uv/json | jq -r '.info.version')"
+  if [ "$(uv --version | cut -d' ' -f2)" = "$newest" ]; then pass "uv is $newest, the newest release"; else fail "$(uv --version), the newest release is ${newest:-unknown}"; fi
+fi
 for c in python python3; do
   if [ "$(command -v "$c")" = "$HOME/.local/bin/$c" ]; then pass "$c is uv's Python in ~/.local/bin"; else fail "$c is $(command -v "$c" || echo missing), not uv's Python in ~/.local/bin"; fi
 done
@@ -84,9 +107,14 @@ for v in "${JAVA_VERSIONS[@]}"; do
   env_dir "JAVA_HOME_$v"
   h="JAVA_HOME_$v"
   if [ "$(java_major "${!h:-/nonexistent}")" = "$v" ]; then pass "\$JAVA_HOME_$v/bin/java is Java $v"; else fail "\$JAVA_HOME_$v/bin/java is not Java $v"; fi
+  l="JAVA_LATEST_$v"
+  newest="$(sdk home java "${!l:-none}" 2>/dev/null)"
+  if [ -n "$newest" ] && [ "${!h:-}" = "$newest" ]; then pass "\$JAVA_HOME_$v is the newest build, ${!l}"; else fail "\$JAVA_HOME_$v is not the newest build (${!l:-unknown})"; fi
 done
 default="${JAVA_VERSIONS[0]}"
 if [ "$(java_major "${JAVA_HOME:-/nonexistent}")" = "$default" ]; then pass "\$JAVA_HOME is Java $default (the default)"; else fail "\$JAVA_HOME is not Java $default"; fi
+h="JAVA_HOME_$default"
+if [ "$(readlink -f "${JAVA_HOME:-/nonexistent}")" = "$(readlink -f "${!h:-/none}")" ]; then pass "the default Java is \$JAVA_HOME_$default"; else fail "the default Java is not \$JAVA_HOME_$default"; fi
 if [ "$(command -v java)" = "$JAVA_HOME/bin/java" ]; then pass "java on PATH is \$JAVA_HOME/bin/java"; else fail "java on PATH is $(command -v java || echo missing)"; fi
 
 section "secrets"
@@ -117,6 +145,8 @@ check "~/projects exists" test -d "$HOME/projects"
 
 section "shell-config"
 on_path "$HOME/.local/bin"
+dups="$(grep -E '^(export|eval|alias|source|\.|\[) ' "$HOME/.bashrc" | sort | uniq -d)"
+if [ -z "$dups" ]; then pass "no line is twice in ~/.bashrc"; else fail "lines that are twice in ~/.bashrc: $dups"; fi
 
 echo
 if [ "$FAILED" = 0 ]; then
