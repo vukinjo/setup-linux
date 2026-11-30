@@ -2,17 +2,22 @@
 // GITLAB_URL is the https address of the GitLab instance (default https://gitlab.com):
 //   get <path> [--all] [--fields a,b.c] [--limit N] [--tail N]
 //       any API path below /api/v4 (e.g. 'projects/group%2Fsubgroup%2Fproject/merge_requests?state=opened');
-//       --all reads every page, --tail N keeps the last N lines of a text answer such as a job trace
+//       --all reads every page (at most 20), --tail N keeps the last N lines of a text answer such as a
+//       job trace. A path that can answer with secrets (CI/CD variables, tokens, runners, ...) is refused.
 //   ticket-work <project> <ticket> [<ticket>...]
-//       the branches whose name holds each ticket id, and their MRs; falls back to an MR search in all projects
+//       for each ticket id: the branches whose name holds it and their MRs, the other MRs of the
+//       project that mention it, and, when the project has none, the MRs that mention it in all projects
 //   mr <project> <iid>
-//       the MR, its description and every discussion note, system notes apart, in the agent's output form
-//   attachments <project> <iid>
-//       downloads the files linked in the MR description and notes (/uploads/...) to a local
-//       folder; prints the local path of each
+//       the full MR read (header, description, attachments, discussions, system notes), saved to
+//       <tmp>/agent-output/gitlab/; prints the header, with the issues and MRs it refers to, and that path
+//   issue <project> <iid>
+//       the same for an issue
+//   attachments <project> <iid> / issue-attachments <project> <iid>
+//       downloads the files linked in the MR or issue description and notes (/uploads/...) to a
+//       local folder; prints the local path of each
 // <project> is a path (group/subgroup/project) or a numeric id.
 // Exit 110: bad arguments, 111: GITLAB_TOKEN not set, 112: GitLab answered with an error.
-import { apiUrl, body, check, EXIT, fail, get, getJson, json, markdownLinks, now, parseArgs, print, run, saveDownload, token, usage } from './agent-http.js';
+import { apiUrl, body, check, EXIT, fail, get, getJson, json, markdownLinks, now, parseArgs, print, run, saveDownload, saveText, token, usage } from './agent-http.js';
 
 // The GitLab instance: $GITLAB_URL, a plain https URL (a path prefix is allowed), default https://gitlab.com.
 const ORIGIN = gitlabUrl(process.env.GITLAB_URL || 'https://gitlab.com');
@@ -34,11 +39,17 @@ function gitlabUrl(value) {
   return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 }
 const PER_PAGE = 100;
-const USAGE = 'gitlab-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] | ticket-work <project> <ticket>... | mr <project> <iid> | attachments <project> <iid>';
+const MAX_PAGES = 20;
+const MAX_REFS = 30;
+const MAX_FILES = 50;
+const USAGE = 'gitlab-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] | ticket-work <project> <ticket>... | mr <project> <iid> | issue <project> <iid> | attachments <project> <iid> | issue-attachments <project> <iid>';
 
 const headers = () => ({ 'PRIVATE-TOKEN': token('GITLAB_TOKEN') });
-const project = (p) => encodeURIComponent(check(p, /^([0-9]+|[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+)$/, 'project'));
+const PROJECT = /^([0-9]+|[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+)$/;
+const project = (p) => encodeURIComponent(check(p, PROJECT, 'project'));
 const ticketId = (t) => check(t, /^[A-Za-z0-9-]{3,40}$/, 'ticket id');
+const iidOf = (iid, what) => check(iid, /^[0-9]{1,10}$/, what);
+const note = (text) => process.stderr.write(`Note: ${text}\n`);
 
 function withQuery(path, query) {
   const url = apiUrl(BASE, path);
@@ -46,11 +57,41 @@ function withQuery(path, query) {
   return url;
 }
 
-// Every page of a list endpoint, following GitLab's x-next-page header. GitLab leaves the header out
-// for very large lists; then a short page ends the list.
-async function all(path, query = {}) {
+// Path segments that can answer with secrets: CI/CD variables (also of pipeline schedules), deploy,
+// access and trigger tokens, runners, CI secure files. `admin/` is refused as a whole. Each segment is
+// decoded first, as GitLab decodes it, so `%76ariables` is refused too; a project path `a%2Fvariables`
+// decodes to one segment `a/variables` and is not.
+const SECRET_SEGMENTS = new Set(['variables', 'deploy_tokens', 'access_tokens', 'personal_access_tokens', 'impersonation_tokens', 'runners', 'triggers', 'pipeline_schedules', 'secure_files']);
+
+function allowedPath(path) {
+  const url = apiUrl(BASE, path);
+  const segments = url.pathname
+    .slice(new URL(BASE).pathname.length)
+    .split('/')
+    .map((s) => {
+      try {
+        return decodeURIComponent(s).toLowerCase();
+      } catch {
+        return fail(EXIT.USAGE, `Path ${path} has an invalid %-escape.`);
+      }
+    });
+  if (segments[0] === 'admin' || segments.some((s) => SECRET_SEGMENTS.has(s))) {
+    fail(EXIT.USAGE, `Path ${path} can answer with secrets (CI/CD variables, tokens, runners, schedules or secure files); it is refused.`);
+  }
+  return path;
+}
+
+// Every page of a list endpoint, following GitLab's x-next-page header, at most `maxPages` pages.
+// GitLab leaves the header out for very large lists; then a short page ends the list. When the cap
+// stops the read, the list gets `more = true` and a note goes to stderr.
+async function all(path, query = {}, maxPages = MAX_PAGES) {
   const items = [];
   for (let page = 1; page; ) {
+    if (page > maxPages) {
+      items.more = true;
+      note(`stopped after ${maxPages} page(s) (${items.length} items) of ${path}; there are more. Narrow the query.`);
+      break;
+    }
     const response = await get(withQuery(path, { ...query, per_page: PER_PAGE, page }), headers());
     const batch = await json(response);
     if (!Array.isArray(batch)) {
@@ -64,28 +105,36 @@ async function all(path, query = {}) {
   return items;
 }
 
+// A GET whose failure does not stop the read: null instead of the exit.
+async function softJson(path) {
+  const response = await get(withQuery(path, {}), headers(), { soft: true });
+  return response ? json(response) : null;
+}
+
+const mrBrief = (m) => ({
+  reference: m.references?.full ?? `!${m.iid}`, iid: m.iid, title: m.title, state: m.state, draft: m.draft,
+  source_branch: m.source_branch, target_branch: m.target_branch, author: m.author?.username, web_url: m.web_url, updated_at: m.updated_at,
+});
+
 async function ticketWork(projectPath, tickets) {
   const p = project(projectPath);
   const result = {};
   for (const ticket of tickets.map(ticketId)) {
-    const branches = await all(`projects/${p}/repository/branches`, { search: ticket });
+    const listed = new Set();
     const entry = { branches: [] };
-    for (const b of branches) {
+    for (const b of await all(`projects/${p}/repository/branches`, { search: ticket })) {
       const mrs = await all(`projects/${p}/merge_requests`, { source_branch: b.name, state: 'all' });
-      entry.branches.push({
-        name: b.name,
-        merge_requests: mrs.map((m) => ({
-          iid: m.iid, title: m.title, state: m.state, draft: m.draft, source_branch: m.source_branch,
-          target_branch: m.target_branch, author: m.author?.username, web_url: m.web_url, updated_at: m.updated_at,
-        })),
-      });
+      for (const m of mrs) listed.add(m.id);
+      entry.branches.push({ name: b.name, merge_requests: mrs.map(mrBrief) });
     }
-    if (entry.branches.length === 0) {
-      const found = await all('merge_requests', { scope: 'all', state: 'all', search: ticket });
-      entry.merge_requests_in_all_projects = found.map((m) => ({
-        project_id: m.project_id, iid: m.iid, title: m.title, state: m.state, source_branch: m.source_branch,
-        target_branch: m.target_branch, web_url: m.web_url, updated_at: m.updated_at,
-      }));
+    // MRs whose title or description holds the ticket id, from any branch.
+    const mentioning = (await all(`projects/${p}/merge_requests`, { search: ticket, state: 'all' })).filter((m) => !listed.has(m.id));
+    entry.other_merge_requests_mentioning_it = mentioning.map(mrBrief);
+    if (listed.size === 0 && mentioning.length === 0) {
+      // On gitlab.com this search can include public projects, so only the first page is read.
+      const found = await all('merge_requests', { scope: 'all', state: 'all', search: ticket }, 1);
+      entry.merge_requests_in_all_projects = found.map(mrBrief);
+      if (found.more) entry.note = `only the first ${PER_PAGE} MRs found in all projects are listed`;
     }
     result[ticket] = entry;
   }
@@ -98,56 +147,23 @@ const resolvedText = (d) => {
   return resolvable.every((n) => n.resolved) ? 'yes' : 'no';
 };
 
-function position(note) {
-  const pos = note.position;
-  if (note.type !== 'DiffNote' || !pos) return 'general comment';
-  return `${pos.new_path}:${pos.new_line ?? '-'} (old: ${pos.old_path}:${pos.old_line ?? '-'})`;
+// The file and line of a diff note; a multi-line note gives its line range.
+function position(n) {
+  const pos = n.position;
+  if (n.type !== 'DiffNote' || !pos) return 'general comment';
+  const line = (side) => {
+    const start = pos.line_range?.start?.[`${side}_line`];
+    const end = pos.line_range?.end?.[`${side}_line`];
+    return start && end && start !== end ? `${start}-${end}` : (pos[`${side}_line`] ?? '-');
+  };
+  return `${pos.new_path}:${line('new')} (old: ${pos.old_path}:${line('old')})`;
 }
 
-function uploadsIn(text) {
-  const found = new Map();
-  for (const { name, target } of markdownLinks(text)) {
-    const m = UPLOADS.exec(target);
-    if (m) found.set(`${m[1]}/${m[2]}`, { secret: m[1], file: m[2], name: name || m[2] });
-  }
-  return [...found.values()];
-}
+const names = (users) => (users ?? []).map((u) => u.username).join(', ') || 'none';
+const userNotes = (discussions) => discussions.flatMap((d) => d.notes).filter((n) => !n.system);
 
-// Tries the API route (GitLab 17.4 and later), then the project's /uploads/ route, both with the token.
-async function downloadUpload(p, u) {
-  check(u.file, /^[^/\\]{1,200}$/, 'upload name');
-  const api = withQuery(`projects/${p}/uploads/${u.secret}/${encodeURIComponent(decodeURIComponent(u.file))}`, {});
-  let response = await get(api, headers(), { soft: true });
-  if (!response) {
-    const web = new URL(`${ORIGIN}/${decodeURIComponent(p)}/uploads/${u.secret}/${u.file}`);
-    response = await get(web, headers());
-  }
-  return saveDownload('gitlab', response, decodeURIComponent(u.file), `${p}/${u.secret}/${u.file}`);
-}
-
-async function mrUploads(p, iid) {
-  const m = await getJson(withQuery(`projects/${p}/merge_requests/${iid}`, {}), headers());
-  const notes = (await all(`projects/${p}/merge_requests/${iid}/discussions`)).flatMap((d) => d.notes).filter((n) => !n.system);
-  const found = new Map();
-  for (const text of [m.description, ...notes.map((n) => n.body)]) for (const u of uploadsIn(text)) found.set(`${u.secret}/${u.file}`, u);
-  return [...found.values()];
-}
-
-async function attachments(projectPath, iid) {
-  const p = project(projectPath);
-  check(iid, /^[0-9]{1,10}$/, 'MR iid');
-  const list = await mrUploads(p, iid);
-  if (list.length > 50) fail(EXIT.USAGE, `${list.length} attachments; the limit is 50.`);
-  const out = [];
-  for (const u of list) out.push({ name: u.name, ...(await downloadUpload(p, u)) });
-  return out;
-}
-
-async function mr(projectPath, iid) {
-  const p = project(projectPath);
-  check(iid, /^[0-9]{1,10}$/, 'MR iid');
-  const m = await getJson(withQuery(`projects/${p}/merge_requests/${iid}`, {}), headers());
-  const discussions = await all(`projects/${p}/merge_requests/${iid}/discussions`);
+// The discussions as Markdown blocks, oldest first, and the system notes apart.
+function discussionsMarkdown(discussions) {
   const system = [];
   const blocks = [];
   for (const d of discussions) {
@@ -169,32 +185,135 @@ async function mr(projectPath, iid) {
     }
     blocks.push(lines.join('\n'));
   }
-  const uploads = new Map();
-  for (const text of [m.description, ...discussions.flatMap((d) => d.notes).filter((n) => !n.system).map((n) => n.body)]) {
-    for (const u of uploadsIn(text)) uploads.set(`${u.secret}/${u.file}`, u);
+  return { blocks, system };
+}
+
+function uploadsIn(text) {
+  const found = new Map();
+  for (const { name, target } of markdownLinks(text)) {
+    const m = UPLOADS.exec(target);
+    if (m) found.set(`${m[1]}/${m[2]}`, { secret: m[1], file: m[2], name: name || m[2] });
   }
+  return [...found.values()];
+}
+
+// The uploads in the description and the user notes, each once.
+function uploadsOf(item, discussions) {
+  const found = new Map();
+  for (const text of [item.description, ...userNotes(discussions).map((n) => n.body)]) {
+    for (const u of uploadsIn(text)) found.set(`${u.secret}/${u.file}`, u);
+  }
+  return [...found.values()];
+}
+
+// Tries the API route (GitLab 17.4 and later), then the project's web /uploads/ route, both with the
+// token. The web route uses the project's web address from the item's web_url, which a numeric
+// project id does not give.
+async function downloadUpload(p, webUrl, u) {
+  check(u.file, /^[^/\\]{1,200}$/, 'upload name');
+  const api = withQuery(`projects/${p}/uploads/${u.secret}/${encodeURIComponent(decodeURIComponent(u.file))}`, {});
+  let response = await get(api, headers(), { soft: true });
+  if (!response) {
+    note(`the API upload route failed for ${u.file} (it needs GitLab 17.4 or later); trying the web route.`);
+    const web = new URL(`${webUrl.replace(/\/-\/.*$/, '')}/uploads/${u.secret}/${u.file}`);
+    if (web.origin !== new URL(ORIGIN).origin) fail(EXIT.HTTP, `web_url ${webUrl} is not on ${ORIGIN}.`);
+    response = await get(web, headers());
+  }
+  return saveDownload('gitlab', response, decodeURIComponent(u.file), `${p}/${u.secret}/${u.file}`);
+}
+
+// kind: 'merge_requests' or 'issues'.
+async function attachments(kind, projectPath, iid) {
+  const p = project(projectPath);
+  iidOf(iid, kind === 'issues' ? 'issue iid' : 'MR iid');
+  const path = `projects/${p}/${kind}/${iid}`;
+  const item = await getJson(withQuery(path, {}), headers());
+  const list = uploadsOf(item, await all(`${path}/discussions`));
+  if (list.length > MAX_FILES) fail(EXIT.USAGE, `${list.length} attachments; the limit is ${MAX_FILES}.`);
+  const out = [];
+  for (const u of list) out.push({ name: u.name, ...(await downloadUpload(p, item.web_url, u)) });
+  return out;
+}
+
+// References in a text, outside code: issue and MR links on this instance, `#12`, `!12`,
+// `group/project#12` and `group/project!12`; and ClickUp task links.
+const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
+const REF_URL = new RegExp(`${escapeRe(ORIGIN)}/([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)/-/(issues|merge_requests|work_items)/([0-9]{1,10})`, 'g');
+const REF_SHORT = /(?<![A-Za-z0-9_&/#!.-])((?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+)?([#!])([0-9]{1,10})(?![A-Za-z0-9_])/g;
+const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+(?:-[0-9]+)?)/g;
+
+// The issues and MRs (and ClickUp tasks) that the sources refer to, each with the places it is in.
+// `current` is the project of the item, for `#12` and `!12`; `self` is the item's own reference.
+function references(sources, current, self) {
+  const refs = new Map();
+  const clickup = new Map();
+  const add = (map, key, value, where) => {
+    if (!map.has(key)) map.set(key, { ...value, where: new Set() });
+    map.get(key).where.add(where);
+  };
+  const ref = (proj, sym, iid, where) => add(refs, `${proj}${sym}${iid}`, { project: proj, sym, iid }, where);
+  for (const { text, where } of sources) {
+    const plain = String(text ?? '').replace(CODE, ' ');
+    for (const m of plain.matchAll(REF_URL)) ref(m[1], m[2] === 'merge_requests' ? '!' : '#', m[3], where);
+    for (const m of plain.matchAll(REF_SHORT)) ref(m[1] ?? current, m[2], m[3], where);
+    for (const m of plain.matchAll(CLICKUP_LINK)) add(clickup, m[1], { id: m[1] }, where);
+  }
+  refs.delete(self);
+  return { refs: [...refs.values()], clickup: [...clickup.values()] };
+}
+
+const places = (where) => `in ${[...where].join(', ')}`;
+
+// One line per reference with the title and state, read once each, at most MAX_REFS. A reference
+// this token cannot read does not stop the read; the line says so.
+async function refLines(refs) {
+  const lines = [];
+  for (const [i, r] of refs.entries()) {
+    const label = `${r.project}${r.sym}${r.iid}`;
+    if (i >= MAX_REFS) {
+      lines.push(`  - ${label}: (not read; only the first ${MAX_REFS} references are read), ${places(r.where)}`);
+      continue;
+    }
+    const path = `projects/${encodeURIComponent(r.project)}/${r.sym === '!' ? 'merge_requests' : 'issues'}/${r.iid}`;
+    const x = await softJson(path);
+    const text = x ? `${x.title} (${x.state}${x.draft ? ', draft' : ''})` : `(could not be read; run \`get ${path}\` for the error)`;
+    lines.push(`  - ${label}: ${text}, ${places(r.where)}`);
+  }
+  return lines;
+}
+
+// The reference lines of the header: issues and MRs with their state, and ClickUp tasks.
+async function referenceHeader(item, discussions, current, self) {
+  const sources = [
+    { text: item.description, where: 'description' },
+    ...discussions.flatMap((d) => d.notes).map((n) => ({ text: n.body, where: `${n.system ? 'system note' : 'note'} ${n.id}` })),
+  ];
+  const { refs, clickup } = references(sources, current, self);
   return [
-    `## MR !${m.iid} in ${decodeURIComponent(p)}`,
-    `- Title: ${m.title}`,
-    `- URL: ${m.web_url}`,
-    `- State: ${m.state} (draft: ${m.draft ? 'yes' : 'no'})`,
-    `- Branches: ${m.source_branch} into ${m.target_branch}`,
-    `- Author: ${m.author?.username}`,
-    `- Created: ${m.created_at}`,
-    `- Last updated: ${m.updated_at}`,
-    `- Merged: ${m.merged_at ?? 'no'}`,
-    `- Merge status: ${m.detailed_merge_status}`,
-    `- Head SHA: ${m.sha}`,
-    `- Head pipeline: ${m.head_pipeline?.status ?? 'none'}`,
-    `- Read at: ${now()}`,
+    `- Referenced issues and MRs (in the description and notes): ${refs.length || 'none'}`,
+    ...(await refLines(refs)),
+    `- Referenced ClickUp tasks (read them with the clickup agent): ${clickup.map((c) => `${c.id} ${places(c.where)}`).join('; ') || 'none'}`,
+  ];
+}
+
+// Saves the full read to <tmp>/agent-output/gitlab/<name> and returns the header with the path. The
+// agent gives the header and the path; the caller reads the file, so a long read is not retyped.
+function saveRead(name, header, sections) {
+  const full = [...header, ...sections].join('\n');
+  const path = saveText('gitlab', name, `${full}\n`);
+  return [...header, `- Full read (description, attachments, discussions, system notes): ${path} (${full.length} characters)`].join('\n');
+}
+
+function bodySections(item, uploads, blocks, system, attachmentsCommand) {
+  return [
     '',
     '### Description',
     '',
-    m.description || 'none',
+    item.description || 'none',
     '',
-    `### Attachments (${uploads.size}; run \`attachments ${decodeURIComponent(p)} ${m.iid}\` to download them)`,
+    `### Attachments (${uploads.length}; run \`${attachmentsCommand}\` to download them)`,
     '',
-    [...uploads.values()].map((u) => `- ${u.name}: /uploads/${u.secret}/${u.file}`).join('\n') || 'none',
+    uploads.map((u) => `- ${u.name}: /uploads/${u.secret}/${u.file}`).join('\n') || 'none',
     '',
     `## Discussions (${blocks.length}, oldest first)`,
     '',
@@ -203,7 +322,87 @@ async function mr(projectPath, iid) {
     '## System notes',
     '',
     system.join('\n') || 'none',
-  ].join('\n');
+  ];
+}
+
+const fileName = (kind, name, iid) => `${kind}-${name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '')}-${iid}.md`;
+const discussionCount = (blocks, discussions) => `${blocks.length}${discussions.more ? ' (only the first pages; there are more)' : ''}`;
+
+async function mr(projectPath, iid) {
+  const p = project(projectPath);
+  iidOf(iid, 'MR iid');
+  const name = decodeURIComponent(p);
+  const path = `projects/${p}/merge_requests/${iid}`;
+  const m = await getJson(withQuery(path, {}), headers());
+  const discussions = await all(`${path}/discussions`);
+  const approvals = await softJson(`${path}/approvals`);
+  const closes = await softJson(`${path}/closes_issues`);
+  const { blocks, system } = discussionsMarkdown(discussions);
+  const uploads = uploadsOf(m, discussions);
+  const header = [
+    `## MR !${m.iid} in ${name}`,
+    `- Title: ${m.title}`,
+    `- URL: ${m.web_url}`,
+    `- State: ${m.state} (draft: ${m.draft ? 'yes' : 'no'})`,
+    `- Branches: ${m.source_branch} into ${m.target_branch}`,
+    `- Author: ${m.author?.username}`,
+    `- Assignees: ${names(m.assignees)}`,
+    `- Reviewers: ${names(m.reviewers)}`,
+    `- Labels: ${(m.labels ?? []).join(', ') || 'none'}`,
+    `- Milestone: ${m.milestone?.title ?? 'none'}`,
+    `- Created: ${m.created_at}`,
+    `- Last updated: ${m.updated_at}`,
+    `- Merged: ${m.merged_at ? `${m.merged_at} by ${m.merged_by?.username ?? m.merge_user?.username ?? 'unknown'}` : 'no'}`,
+    `- Closed: ${m.closed_at ? `${m.closed_at} by ${m.closed_by?.username ?? 'unknown'}` : 'no'}`,
+    `- Merge status: ${m.detailed_merge_status}`,
+    `- Approvals: ${approvals ? `approved by ${names((approvals.approved_by ?? []).map((a) => a.user))}; ${approvals.approvals_left ?? 0} more required` : 'not available'}`,
+    `- Changed files: ${m.changes_count ?? 'unknown'}`,
+    `- Head SHA: ${m.sha}`,
+    `- Head pipeline: ${m.head_pipeline ? `${m.head_pipeline.status} ${m.head_pipeline.web_url}` : 'none'}`,
+    `- Closes issues: ${closes ? closes.map((i) => `${i.references?.full ?? `#${i.iid}`}: ${i.title} (${i.state})`).join('; ') || 'none' : 'not available'}`,
+    ...(await referenceHeader(m, discussions, name, `${name}!${m.iid}`)),
+    `- Discussions: ${discussionCount(blocks, discussions)}`,
+    `- Attachments: ${uploads.length}`,
+    `- Read at: ${now()}`,
+  ];
+  return saveRead(fileName('mr', name, m.iid), header, bodySections(m, uploads, blocks, system, `attachments ${name} ${m.iid}`));
+}
+
+async function issue(projectPath, iid) {
+  const p = project(projectPath);
+  iidOf(iid, 'issue iid');
+  const name = decodeURIComponent(p);
+  const path = `projects/${p}/issues/${iid}`;
+  const i = await getJson(withQuery(path, {}), headers());
+  const discussions = await all(`${path}/discussions`);
+  const related = await softJson(`${path}/related_merge_requests`);
+  const links = await softJson(`${path}/links`);
+  const { blocks, system } = discussionsMarkdown(discussions);
+  const uploads = uploadsOf(i, discussions);
+  const tasks = i.task_completion_status;
+  const header = [
+    `## Issue #${i.iid} in ${name}`,
+    `- Title: ${i.title}`,
+    `- URL: ${i.web_url}`,
+    `- Type: ${i.issue_type ?? i.type ?? 'issue'}`,
+    `- State: ${i.state}${i.closed_at ? ` (closed ${i.closed_at} by ${i.closed_by?.username ?? 'unknown'})` : ''}`,
+    `- Confidential: ${i.confidential ? 'yes' : 'no'}`,
+    `- Author: ${i.author?.username}`,
+    `- Assignees: ${names(i.assignees)}`,
+    `- Labels: ${(i.labels ?? []).join(', ') || 'none'}`,
+    `- Milestone: ${i.milestone?.title ?? 'none'}`,
+    `- Due date: ${i.due_date ?? 'none'}`,
+    `- Created: ${i.created_at}`,
+    `- Last updated: ${i.updated_at}`,
+    `- Tasks: ${tasks?.count ? `${tasks.completed_count} of ${tasks.count} done` : 'none'}`,
+    `- Linked issues: ${links ? links.map((l) => `${l.link_type} ${l.references?.full ?? `#${l.iid}`}: ${l.title} (${l.state})`).join('; ') || 'none' : 'not available'}`,
+    `- Related MRs: ${related ? related.map((m) => `${m.references?.full ?? `!${m.iid}`}: ${m.title} (${m.state}${m.draft ? ', draft' : ''})`).join('; ') || 'none' : 'not available'}`,
+    ...(await referenceHeader(i, discussions, name, `${name}#${i.iid}`)),
+    `- Discussions: ${discussionCount(blocks, discussions)}`,
+    `- Attachments: ${uploads.length}`,
+    `- Read at: ${now()}`,
+  ];
+  return saveRead(fileName('issue', name, i.iid), header, bodySections(i, uploads, blocks, system, `issue-attachments ${name} ${i.iid}`));
 }
 
 const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'part']);
@@ -212,8 +411,16 @@ await run(async () => {
   switch (command) {
     case 'get': {
       if (rest.length !== 1) usage(USAGE);
-      const data = options.all ? await all(rest[0]) : await body(await get(apiUrl(BASE, rest[0]), headers()));
-      print(data, options);
+      const path = allowedPath(rest[0]);
+      if (options.all) {
+        print(await all(path), options);
+        break;
+      }
+      const response = await get(apiUrl(BASE, path), headers());
+      const next = response.headers.get('x-next-page');
+      const total = response.headers.get('x-total');
+      print(await body(response), options);
+      if (next) note(`this is one page; more exist${total ? ` (${total} items in all)` : ''}. Run with --all for every page, or add page=${next} to the path.`);
       break;
     }
     case 'ticket-work':
@@ -224,9 +431,17 @@ await run(async () => {
       if (rest.length !== 2) usage(USAGE);
       print(await mr(rest[0], rest[1]), options);
       break;
+    case 'issue':
+      if (rest.length !== 2) usage(USAGE);
+      print(await issue(rest[0], rest[1]), options);
+      break;
     case 'attachments':
       if (rest.length !== 2) usage(USAGE);
-      print(await attachments(rest[0], rest[1]), options);
+      print(await attachments('merge_requests', rest[0], rest[1]), options);
+      break;
+    case 'issue-attachments':
+      if (rest.length !== 2) usage(USAGE);
+      print(await attachments('issues', rest[0], rest[1]), options);
       break;
     default:
       usage(USAGE);
