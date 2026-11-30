@@ -11,7 +11,7 @@ INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
 REPO_DIR="$(dirname "$INSTALL_SH")"
 
 # settings of install.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0' _ "$INSTALL_SH")"
+eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"' _ "$INSTALL_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
@@ -61,6 +61,12 @@ env_dir BUN_INSTALL
 
 section "uv"
 cmd uv
+for c in python python3; do
+  if [ "$(command -v "$c")" = "$HOME/.local/bin/$c" ]; then pass "$c is uv's Python in ~/.local/bin"; else fail "$c is $(command -v "$c" || echo missing), not uv's Python in ~/.local/bin"; fi
+done
+v="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)"
+if [ -n "$PYTHON_LATEST" ] && [ "$v" = "$PYTHON_LATEST" ]; then pass "python3 is Python $v, the newest stable"; else fail "python3 is Python ${v:-?}, the newest stable is ${PYTHON_LATEST:-unknown}"; fi
+check "Ubuntu's /usr/bin/python3 is still from an Ubuntu package" dpkg -S "$(readlink -f /usr/bin/python3)"
 
 section "rust"
 for c in rustup rustc cargo rust-analyzer; do cmd "$c"; done

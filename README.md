@@ -70,6 +70,16 @@ With mirrored networking, ports work on `localhost` in both directions. For exam
 3. Run `wsl --shutdown` in PowerShell. This command closes all WSL windows.
 4. Open WSL again.
 
+## Python
+
+The script uses uv to install the newest stable Python, for example 3.15. When you run `python` or
+`python3` in a terminal, you get this Python. uv puts these commands in `~/.local/bin`, which comes
+before `/usr/bin` in your `PATH`.
+
+The script does not change the Python of Ubuntu, `/usr/bin/python3`. `apt`, `sudo` and the tools of
+Ubuntu continue to use it. Packages that you install with `apt install python3-<name>` are for the
+Python of Ubuntu only.
+
 ## Update the tools
 
 ```bash
@@ -77,11 +87,15 @@ bash ~/projects/setup-linux/install.sh --update
 ```
 
 The `--update` option installs the tools that are missing. It also updates the tools that are
-installed: the `apt` packages, fnm, Node, bun, uv, Rust, SDKMAN, Java, Claude Code and the Claude Code
-plugins.
+installed: the `apt` packages, fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code and the
+Claude Code plugins.
 
 The update keeps only the default Node version and removes the other Node versions. If a project
 needs an older Node version, run `fnm use` in that project. fnm installs the version again.
+
+The update installs the newest patch of each Python version. If there is a newer Python version, for
+example 3.16, the update installs it and makes it the default. The older Python version stays
+installed.
 
 To use the updated Claude Code plugins, restart Claude Code.
 

@@ -149,12 +149,23 @@ step_bun() {
   add_line 'export PATH="$BUN_INSTALL/bin:$PATH"'
 }
 
+# newest stable CPython minor version, for example 3.15 (no pre-releases, no free-threaded builds)
+latest_python() { { uv python list --only-downloads --all-versions | grep -oE '^cpython-[0-9]+\.[0-9]+\.[0-9]+-linux' | sed -n 1p | grep -oE '[0-9]+\.[0-9]+'; } || true; }
+
 step_uv() {
+  local v
   if ! have uv; then
     curl -LsSf https://astral.sh/uv/install.sh | sh
   elif updating; then
     uv self update
+    uv python upgrade                                    # the newest patch of each installed Python
   fi
+  # The newest Python as python and python3 in ~/.local/bin, which is before /usr/bin on PATH.
+  # Ubuntu's /usr/bin/python3 stays as it is: apt, sudo and Ubuntu's tools keep using it.
+  # The version is explicit: without one, uv keeps any Python it has and follows a .python-version.
+  v="$(latest_python)"
+  [ -n "$v" ] || { echo "uv found no stable Python to install" >&2; return 1; }
+  uv python install --default --preview-features python-install-default "$v"
 }
 
 step_rust() {
@@ -332,7 +343,8 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     node             fnm and the latest Node LTS as default;
                      --update also removes the other Node versions              needs: apt
     bun              bun                                                        needs: apt
-    uv               uv                                                         needs: apt
+    uv               uv, and the newest Python as python and python3 in ~/.local/bin;
+                     Ubuntu's /usr/bin/python3 stays as it is                   needs: apt
     rust             rustup, stable toolchain, rust-analyzer                    needs: apt
     sdkman           SDKMAN with its native commands                            needs: apt
     java             latest Temurin ${JAVA_VERSIONS[*]}, the first as default; JAVA_HOME
@@ -347,7 +359,8 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     wsl-networking   prints a PowerShell command for mirrored networking        WSL only
 
 --update also runs the updater of each installed tool: fnm, bun upgrade, uv self update,
-rustup update, sdk selfupdate and update, claude update, and the Claude plugin updates.
+uv python upgrade and the newest Python, rustup update, sdk selfupdate and update, claude update,
+and the Claude plugin updates.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared on restart).
 EOF
 }
@@ -368,6 +381,7 @@ summary() {
   if have fnm;    then echo "  node   $(fnm exec --using=default node -v 2>/dev/null)"; fi
   if have bun;    then echo "  bun    $(bun -v)"; fi
   if have uv;     then echo "  $(uv --version)"; fi
+  if [ -x "$HOME/.local/bin/python3" ]; then echo "  $("$HOME/.local/bin/python3" --version) (Ubuntu: $(/usr/bin/python3 --version 2>&1))"; fi
   if have rustc;  then echo "  $(rustc --version)"; fi
   if have java;   then echo "  $(java -version 2>&1 | head -1)"; fi
   if have claude; then echo "  claude $(claude --version)"; fi
