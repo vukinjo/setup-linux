@@ -13,7 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="${TMPDIR:-/tmp}/setup-linux-$USER"   # temp folder: cleared when the machine (or WSL) restarts
 LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 SECRETS_FILE="$HOME/.config/secrets.env"
-JAVA_VERSIONS=(26)                  # Temurin major versions; the first one becomes the default
+JAVA_VERSIONS=(26 27)               # Temurin major versions; the first one becomes the default
 # where the tools install themselves, so later steps and the summary find them
 export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.bun/bin:$HOME/.cargo/bin:$HOME/.sdkman/candidates/java/current/bin:$PATH"
 
@@ -25,6 +25,17 @@ updating() { [ "$UPDATE" = 1 ]; }
 step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
 add_line() { grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"; }   # once
+# set_line <prefix> <line>: replaces the ~/.bashrc line that starts with <prefix>, or adds it
+set_line() {
+  local rc="$HOME/.bashrc" tmp
+  grep -qxF "$2" "$rc" 2>/dev/null && return 0           # already there: change nothing
+  touch "$rc"
+  tmp="$(mktemp)"
+  awk -v p="$1" 'index($0, p) != 1' "$rc" > "$tmp"
+  echo "$2" >> "$tmp"
+  cat "$tmp" > "$rc"                                     # keeps the permissions of ~/.bashrc
+  rm -f "$tmp"
+}
 
 # ================================================================ step runner
 declare -A STATUS=()
@@ -170,16 +181,18 @@ step_sdkman() {
   fi
 }
 
-latest_temurin() { { sdk list java | grep -oE "[[:space:]]$1\.[0-9.+]+-tem\b" | sed -n 1p | tr -d '[:space:]'; } || true; }
+latest_temurin() { { sdk list java | grep -oE "[[:space:]]$1([.+][0-9.+]*)?-tem\b" | sed -n 1p | tr -d '[:space:]'; } || true; }
 
 step_java() {
   load_sdkman
-  local v id default=""
+  local v id home default=""
   for v in "${JAVA_VERSIONS[@]}"; do
     id="$(latest_temurin "$v")"
     [ -n "$id" ] || { echo "no Temurin build found for Java $v" >&2; return 1; }
     [ -n "$default" ] || default="$id"
-    [ -d "$HOME/.sdkman/candidates/java/$id" ] || sdk install java "$id"
+    sdk home java "$id" >/dev/null 2>&1 || sdk install java "$id"   # "sdk home" fails if not installed
+    home="$(sdk home java "$id" | tail -n 1)"            # the last line: older sdk prints a notice first
+    set_line "export JAVA_HOME_$v=" "export JAVA_HOME_$v=\"$home\""
   done
   sdk default java "$default"
   add_line 'export JAVA_HOME="$HOME/.sdkman/candidates/java/current"'
@@ -303,7 +316,8 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     uv               uv                                                         needs: apt
     rust             rustup, stable toolchain, rust-analyzer                    needs: apt
     sdkman           SDKMAN                                                     needs: apt
-    java             latest Temurin ${JAVA_VERSIONS[*]} as default, JAVA_HOME                    needs: sdkman
+    java             latest Temurin ${JAVA_VERSIONS[*]}, the first as default; JAVA_HOME
+                     and JAVA_HOME_<version> for each one                       needs: sdkman
     secrets          ~/.config/secrets.env for the agent tokens, loaded by ~/.bashrc
     claude           Claude Code                                                needs: apt
     claude-config    copies ./claude to ~/.claude (a changed file is kept as .bak)

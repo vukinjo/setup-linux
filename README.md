@@ -121,3 +121,5 @@ If a file in `~/.claude` is different from the file in `claude/`, the script sav
 
 To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `install.sh`.
 The first version becomes the default.
+`JAVA_HOME` points to the default version, and `JAVA_HOME_<version>` (for example `JAVA_HOME_27`)
+points to each version.
