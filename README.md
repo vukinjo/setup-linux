@@ -118,8 +118,80 @@ If a file in `~/.claude` is different from the file in `claude/`, the script sav
 
 3. In `usage()`, add a line that describes the step.
 4. Run `bash install.sh` to make sure that the new step is in the list.
+5. In `tests/verify-install.sh`, add the checks for what the step installs.
+6. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
 
 To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `install.sh`.
 The first version becomes the default.
 `JAVA_HOME` points to the default version, and `JAVA_HOME_<version>` (for example `JAVA_HOME_27`)
 points to each version.
+
+## Test the script in a container
+
+The `Containerfile` makes a clean Ubuntu 26.04 machine with a user that has `sudo` access. When you
+build the image, the build runs `bash install.sh --install` on that machine. Then it runs
+`tests/verify-install.sh`. The checks make sure that each tool is installed, and that a new terminal
+has the environment variables and the `PATH` from `~/.bashrc`. If a step or a check fails, the build
+fails.
+
+You need Podman. The script installs it.
+
+### Choose WSL or native Linux
+
+The script finds WSL by the word `microsoft` in `/proc/version`. A container uses the kernel of its
+host, so on WSL the script also finds WSL in the container. To test native Linux on WSL, use the
+`test-linux` target. It replaces `/proc/version` with `tests/proc-version-linux` during the build.
+
+| Test | Command | What the script does |
+| --- | --- | --- |
+| As WSL | `podman build -t setup-linux-test .` | Skips VS Code, adds the `code` alias, shows the `wsl-networking` step |
+| As native Linux | `podman build --target test-linux -t setup-linux-test-linux .` | Installs VS Code, skips the `wsl-networking` step |
+
+The "As WSL" test finds WSL only when you run it on WSL. On native Linux, it tests native Linux.
+
+### Run a test
+
+1. Go to the repository:
+
+   ```bash
+   cd ~/projects/setup-linux
+   ```
+
+2. Build the image for the test. For example, for both tests on WSL:
+
+   ```bash
+   podman build -t setup-linux-test .
+   podman build --target test-linux -t setup-linux-test-linux .
+   ```
+
+   Each build installs all tools from the internet. This takes some minutes.
+
+3. Read the end of the output. If all checks pass, the output shows `all checks passed`. If a check
+   fails, the output shows `FAIL` and the check, and the build stops. Above the checks, the output
+   shows the summary of `install.sh`.
+
+The image contains a copy of the repository. After you change a file, build the image again. The
+build runs the install again.
+
+### Look at the installed machine
+
+To open a shell in the machine after a successful build, run one of these commands:
+
+```bash
+podman run --rm -it setup-linux-test
+podman run --rm -it setup-linux-test-linux
+```
+
+In this shell, `/proc/version` is not replaced. The script and the checks find WSL again on WSL.
+
+### Run the script yourself
+
+To get only the clean machine, build the `clean` target. Then run the script in it:
+
+```bash
+podman build --target clean -t setup-linux-clean .
+podman run --rm -it setup-linux-clean                # runs bash install.sh --install
+podman run --rm -it setup-linux-clean bash           # opens a shell
+```
+
+To run the checks on your own machine, run `bash tests/verify-install.sh`.

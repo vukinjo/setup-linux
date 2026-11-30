@@ -140,10 +140,13 @@ remove_old_node() {                                      # keep only the default
 
 step_bun() {
   if ! have bun; then
-    curl -fsSL https://bun.sh/install | bash             # adds BUN_INSTALL to ~/.bashrc
+    curl -fsSL https://bun.sh/install | bash
   elif updating; then
     bun upgrade
   fi
+  # the installer leaves ~/.bashrc alone when bun is on PATH, and this script's PATH has ~/.bun/bin
+  add_line 'export BUN_INSTALL="$HOME/.bun"'
+  add_line 'export PATH="$BUN_INSTALL/bin:$PATH"'
 }
 
 step_uv() {
@@ -171,17 +174,33 @@ load_sdkman() {                                          # sdkman's scripts use 
   . "$HOME/.sdkman/bin/sdkman-init.sh"
 }
 
+# sdk without "exit on error" and pipefail: sdkman's bash code expects some of its commands to fail
+# (sdk install reads the "current" link, which a first install does not have). Returns its exit code.
+run_sdk() { ( set +e +o pipefail; sdk "$@" ); }
+
+# SDKMAN with its native commands (in ~/.sdkman/libexec): sdk home, default, current, uninstall, ...
 step_sdkman() {
+  local config="$HOME/.sdkman/etc/config" native="$HOME/.sdkman/libexec/home"
   if [ ! -d "$HOME/.sdkman" ]; then
     curl -fsSL "https://get.sdkman.io" | bash            # adds its init lines to ~/.bashrc
-  elif updating; then
-    load_sdkman
-    sdk selfupdate                                       # sdkman itself
-    sdk update                                           # its list of versions
   fi
+  # turn the native commands on; sdk reads this file on every call, selfupdate keeps a "false"
+  if grep -q '^sdkman_native_enable=' "$config"; then
+    sed -i 's/^sdkman_native_enable=.*/sdkman_native_enable=true/' "$config"
+  else
+    echo 'sdkman_native_enable=true' >> "$config"
+  fi
+  load_sdkman
+  if [ ! -x "$native" ]; then
+    run_sdk selfupdate force                             # an older install: adds the native commands
+  elif updating; then
+    run_sdk selfupdate                                   # sdkman itself, the script and the native commands
+  fi
+  if updating; then run_sdk update; fi                   # its list of versions
+  [ -x "$native" ] || { echo "the SDKMAN native commands are not installed: no build for this platform?" >&2; return 1; }
 }
 
-latest_temurin() { { sdk list java | grep -oE "[[:space:]]$1([.+][0-9.+]*)?-tem\b" | sed -n 1p | tr -d '[:space:]'; } || true; }
+latest_temurin() { { run_sdk list java | grep -oE "[[:space:]]$1([.+][0-9.+]*)?-tem\b" | sed -n 1p | tr -d '[:space:]'; } || true; }
 
 step_java() {
   load_sdkman
@@ -190,11 +209,11 @@ step_java() {
     id="$(latest_temurin "$v")"
     [ -n "$id" ] || { echo "no Temurin build found for Java $v" >&2; return 1; }
     [ -n "$default" ] || default="$id"
-    sdk home java "$id" >/dev/null 2>&1 || sdk install java "$id"   # "sdk home" fails if not installed
-    home="$(sdk home java "$id" | tail -n 1)"            # the last line: older sdk prints a notice first
+    run_sdk home java "$id" >/dev/null 2>&1 || run_sdk install java "$id"   # "sdk home" fails if not installed
+    home="$(run_sdk home java "$id")"
     set_line "export JAVA_HOME_$v=" "export JAVA_HOME_$v=\"$home\""
   done
-  sdk default java "$default"
+  run_sdk default java "$default"
   add_line 'export JAVA_HOME="$HOME/.sdkman/candidates/java/current"'
 }
 
@@ -315,7 +334,7 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     bun              bun                                                        needs: apt
     uv               uv                                                         needs: apt
     rust             rustup, stable toolchain, rust-analyzer                    needs: apt
-    sdkman           SDKMAN                                                     needs: apt
+    sdkman           SDKMAN with its native commands                            needs: apt
     java             latest Temurin ${JAVA_VERSIONS[*]}, the first as default; JAVA_HOME
                      and JAVA_HOME_<version> for each one                       needs: sdkman
     secrets          ~/.config/secrets.env for the agent tokens, loaded by ~/.bashrc

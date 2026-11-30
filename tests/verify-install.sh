@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Checks that install.sh --install left everything in place: the tools, the files it writes, and the
+# variables and PATH that a new terminal gets from ~/.bashrc. Prints one line per check.
+#   bash tests/verify-install.sh     exit code 0: all checks passed, 1: at least one failed
+# It runs itself as an interactive shell, because ~/.bashrc does nothing in a non-interactive one.
+if [[ $- != *i* ]]; then
+  exec bash -i "$0" "$@" 2> >(grep -v -e 'cannot set terminal process group' -e 'no job control' >&2)
+fi
+set +H                                                   # no "!" history expansion in this file
+INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
+REPO_DIR="$(dirname "$INSTALL_SH")"
+
+# settings of install.sh, read in a subshell so its PATH does not leak into the checks
+eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0' _ "$INSTALL_SH")"
+
+FAILED=0
+pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
+fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; FAILED=$((FAILED + 1)); }
+section() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+check() { local what=$1; shift; if "$@" >/dev/null 2>&1; then pass "$what"; else fail "$what"; fi; }
+cmd()       { check "command $1" command -v "$1"; }
+env_dir()   { if [ -n "${!1:-}" ] && [ -d "${!1}" ]; then pass "$1=${!1}"; else fail "$1 is not set to a folder (${!1:-unset})"; fi; }
+bashrc()    { check "~/.bashrc: $1" grep -qxF "$1" "$HOME/.bashrc"; }
+on_path()   { case ":$PATH:" in *":$1:"*) pass "PATH has $1" ;; *) fail "PATH does not have $1" ;; esac; }
+java_major() { "$1/bin/java" -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p'; }
+
+section "apt"
+for c in gcc make curl git zip unzip rg; do cmd "$c"; done
+for p in build-essential ca-certificates; do check "package $p" dpkg -s "$p"; done
+
+section "podman"
+cmd podman
+cmd podman-compose
+check "short image names resolve to docker.io" grep -q 'docker.io' "$HOME/.config/containers/registries.conf.d/00-shortnames.conf"
+
+section "terminal-tools"
+for c in fzf zoxide jq; do cmd "$c"; done
+bashrc 'eval "$(fzf --bash)"'
+bashrc 'eval "$(zoxide init bash)"'
+
+section "vscode"
+if [ "$WSL" = 1 ]; then
+  if alias code 2>/dev/null | grep -q code-insiders; then pass "alias code=code-insiders (WSL)"; else fail "no alias code=code-insiders (WSL)"; fi
+else
+  cmd code
+fi
+
+section "git-defaults"
+for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do
+  check "git config $k" git config --global --get "$k"
+done
+
+section "node"
+cmd fnm
+cmd node
+check "fnm has a default Node version" bash -c 'fnm list | grep -q default'
+
+section "bun"
+cmd bun
+env_dir BUN_INSTALL
+
+section "uv"
+cmd uv
+
+section "rust"
+for c in rustup rustc cargo rust-analyzer; do cmd "$c"; done
+check "rustup default is stable" bash -c 'rustup default | grep -q ^stable'
+
+section "sdkman"
+if [ "$(type -t sdk)" = function ]; then pass "sdk is loaded"; else fail "sdk is not loaded"; fi
+env_dir SDKMAN_DIR
+check "native commands are on" grep -qx 'sdkman_native_enable=true' "$HOME/.sdkman/etc/config"
+check "native commands are installed" test -x "$HOME/.sdkman/libexec/home"
+
+section "java"
+env_dir JAVA_HOME
+for v in "${JAVA_VERSIONS[@]}"; do
+  env_dir "JAVA_HOME_$v"
+  h="JAVA_HOME_$v"
+  if [ "$(java_major "${!h:-/nonexistent}")" = "$v" ]; then pass "\$JAVA_HOME_$v/bin/java is Java $v"; else fail "\$JAVA_HOME_$v/bin/java is not Java $v"; fi
+done
+default="${JAVA_VERSIONS[0]}"
+if [ "$(java_major "${JAVA_HOME:-/nonexistent}")" = "$default" ]; then pass "\$JAVA_HOME is Java $default (the default)"; else fail "\$JAVA_HOME is not Java $default"; fi
+if [ "$(command -v java)" = "$JAVA_HOME/bin/java" ]; then pass "java on PATH is \$JAVA_HOME/bin/java"; else fail "java on PATH is $(command -v java || echo missing)"; fi
+
+section "secrets"
+check "$SECRETS_FILE exists" test -f "$SECRETS_FILE"
+check "$SECRETS_FILE has mode 600" bash -c '[ "$(stat -c %a "$1")" = 600 ]' _ "$SECRETS_FILE"
+bashrc '[ -f ~/.config/secrets.env ] && . ~/.config/secrets.env'
+
+section "claude"
+cmd claude
+check "claude --version" claude --version
+
+section "claude-config"
+missing=0
+while IFS= read -r -d '' src; do
+  [ -f "$HOME/.claude/${src#"$REPO_DIR/claude/"}" ] || { fail "missing ~/.claude/${src#"$REPO_DIR/claude/"}"; missing=1; }
+done < <(find "$REPO_DIR/claude" -type f -print0)
+[ "$missing" = 1 ] || pass "every file of claude/ is in ~/.claude"
+check "no {{CLAUDE_HOME}} left in ~/.claude" bash -c '! grep -rqF "{{CLAUDE_HOME}}" "$HOME/.claude/CLAUDE.md" "$HOME/.claude/settings.json" "$HOME/.claude/agents" "$HOME/.claude/bin" "$HOME/.claude/hooks" "$HOME/.claude/rules"'
+
+section "claude-plugins"
+plugins="$(claude plugin list 2>&1)"
+for p in ponytail@ponytail rust-analyzer-lsp@anthropic-plugin-directory egm@egm; do
+  if grep -qF "$p" <<< "$plugins"; then pass "plugin $p"; else fail "plugin $p is not installed"; fi
+done
+
+section "projects-dir"
+check "~/projects exists" test -d "$HOME/projects"
+
+section "shell-config"
+on_path "$HOME/.local/bin"
+
+echo
+if [ "$FAILED" = 0 ]; then
+  printf '\033[32mall checks passed\033[0m\n'
+else
+  printf '\033[31m%s check(s) failed\033[0m\n' "$FAILED"
+fi
+exit $((FAILED > 0))
