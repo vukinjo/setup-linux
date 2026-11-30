@@ -53,10 +53,13 @@ CMD ["bash", "-l"]
 # ---------------------------------------------------------------- test-update: update the installed machine
 FROM installed AS test-update
 
-# 1. --update right after the install: every updater runs, and nothing in ~/.bashrc changes
+# 1. --update right after the install: every updater runs, and nothing in ~/.bashrc and in
+#    ~/.config/setup-linux (the copy of shell/bashrc, env.d/) changes
 RUN cp ~/.bashrc /tmp/bashrc.installed \
+ && cp -r ~/.config/setup-linux /tmp/setup-linux.installed \
  && bash install.sh --update \
- && diff -u /tmp/bashrc.installed ~/.bashrc
+ && diff -u /tmp/bashrc.installed ~/.bashrc \
+ && diff -ru /tmp/setup-linux.installed ~/.config/setup-linux
 RUN bash tests/verify-install.sh --update
 
 # 2. --update from older versions: Java, Node, Python, uv and bun are rolled back first

@@ -7,6 +7,7 @@
 #   Node                           the previous LTS version is the default; the newest LTS is removed
 #   Python                         the previous minor version is python and python3; the newest is removed
 #   uv, bun                        the previous release
+#   ~/.bashrc                      as an older install.sh left it: its own lines, no shell/bashrc copy
 set -euo pipefail
 INSTALL_SH_NO_MAIN=1 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"   # PATH, settings, helpers
 
@@ -28,7 +29,7 @@ old_id="old-${release#jdk-}"                                     # a local SDKMA
 run_sdk install java "$old_id" "$old_dir"
 run_sdk default java "$old_id"
 run_sdk uninstall java "$newest"
-set_line "export JAVA_HOME_$v=" "export JAVA_HOME_$v=\"$(run_sdk home java "$old_id")\""
+old_java_home="$(run_sdk home java "$old_id")"
 
 step "Node: the previous LTS version"
 eval "$(fnm env --shell bash)"
@@ -50,7 +51,15 @@ uv self update "$(curl -fsS https://pypi.org/pypi/uv/json | jq -r '.releases | k
 step "bun: the previous release"
 curl -fsSL https://bun.sh/install | bash -s "bun-v$(curl -fsS https://registry.npmjs.org/bun | jq -r '.versions | keys[]' | second_newest)"
 
+step "~/.bashrc as an older install.sh left it"
+grep -vxF "$BASHRC_LINE" "$HOME/.bashrc" > "$HOME/.bashrc.tmp" || true
+cat "$HOME/.bashrc.tmp" > "$HOME/.bashrc"
+rm -f "$HOME/.bashrc.tmp"
+rm -rf "$SETUP_DIR"                                      # no shell/bashrc copy, no env.d/
+printf '%s\n' "${OLD_BASHRC_LINES[@]}" "export JAVA_HOME_$v=\"$old_java_home\"" >> "$HOME/.bashrc"
+tail -n "$((${#OLD_BASHRC_LINES[@]} + 1))" "$HOME/.bashrc" | sed 's/^/  /'
+
 step "now installed"
-echo "  JAVA_HOME_$v -> $(run_sdk home java "$old_id")"
+echo "  JAVA_HOME_$v -> $old_java_home"
 echo "  java default -> $(readlink "$HOME/.sdkman/candidates/java/current")"
 echo "  node $(fnm exec --using=default node -v)   python3 $("$HOME/.local/bin/python3" --version)   $(uv --version)   bun $(bun --version)"

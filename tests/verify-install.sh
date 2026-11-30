@@ -20,10 +20,11 @@ INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
 REPO_DIR="$(dirname "$INSTALL_SH")"
 
 # settings of install.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
+eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR BASHRC_LINE OLD_BASHRC_LINES; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
+skip() { printf '  \033[33mskip\033[0m  %s\n' "$1"; }
 fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; FAILED=$((FAILED + 1)); }
 section() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 check() { local what=$1; shift; if "$@" >/dev/null 2>&1; then pass "$what"; else fail "$what"; fi; }
@@ -41,16 +42,36 @@ section "podman"
 cmd podman
 cmd podman-compose
 check "short image names resolve to docker.io" grep -q 'docker.io' "$HOME/.config/containers/registries.conf.d/00-shortnames.conf"
+check "docker is podman (podman-docker)" bash -c 'docker --version | grep -qi podman'
+check "docker does not print the emulation message" test -f /etc/containers/nodocker
+if systemctl --user show-environment >/dev/null 2>&1; then
+  check "the Podman socket is on" systemctl --user is-enabled podman.socket
+  sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+  if [ "${DOCKER_HOST:-}" = "unix://$sock" ]; then pass "DOCKER_HOST=$DOCKER_HOST"; else fail "DOCKER_HOST is ${DOCKER_HOST:-unset}, not unix://$sock"; fi
+else
+  skip "the Podman socket and DOCKER_HOST: systemd is not running"
+fi
 
 section "terminal-tools"
 for c in fzf zoxide jq; do cmd "$c"; done
-bashrc 'eval "$(fzf --bash)"'
-bashrc 'eval "$(zoxide init bash)"'
+if declare -F __fzf_history__ >/dev/null; then pass "fzf is loaded (Ctrl+R)"; else fail "fzf is not loaded"; fi
+if [ "$(type -t z)" = function ]; then pass "zoxide is loaded (z)"; else fail "zoxide is not loaded"; fi
 
-section "vscode"
 if [ "$WSL" = 1 ]; then
-  if alias code 2>/dev/null | grep -q code-insiders; then pass "alias code=code-insiders (WSL)"; else fail "no alias code=code-insiders (WSL)"; fi
+  section "wsl-settings"
+  check "/etc/wsl.conf: systemd=true" grep -qx 'systemd=true' /etc/wsl.conf
+  check "/etc/wsl.conf: appendWindowsPath=false" grep -qx 'appendWindowsPath=false' /etc/wsl.conf
+  check "$SETUP_DIR/env.d/wsl.sh exists" test -f "$SETUP_DIR/env.d/wsl.sh"
+  if alias code 2>/dev/null | grep -q code-insiders; then pass "alias code=code-insiders"; else fail "no alias code=code-insiders"; fi
+  if command -v wslpath >/dev/null; then                 # a real WSL machine, not the test container
+    for c in cmd.exe explorer.exe powershell.exe code-insiders; do cmd "$c"; done
+  else
+    skip "the Windows folders on PATH: no wslpath (not a real WSL machine)"
+  fi
+  if [ "$(command -v wsl-open)" = "$HOME/.local/bin/wsl-open" ]; then pass "command wsl-open"; else fail "wsl-open is not in ~/.local/bin"; fi
+  if [ "${BROWSER:-}" = wsl-open ]; then pass "BROWSER=wsl-open"; else fail "BROWSER is ${BROWSER:-unset}, not wsl-open"; fi
 else
+  section "vscode"
   cmd code
 fi
 
@@ -120,7 +141,6 @@ if [ "$(command -v java)" = "$JAVA_HOME/bin/java" ]; then pass "java on PATH is 
 section "secrets"
 check "$SECRETS_FILE exists" test -f "$SECRETS_FILE"
 check "$SECRETS_FILE has mode 600" bash -c '[ "$(stat -c %a "$1")" = 600 ]' _ "$SECRETS_FILE"
-bashrc '[ -f ~/.config/secrets.env ] && . ~/.config/secrets.env'
 
 section "claude"
 cmd claude
@@ -144,6 +164,11 @@ section "projects-dir"
 check "~/projects exists" test -d "$HOME/projects"
 
 section "shell-config"
+check "$SETUP_DIR/bashrc is the same as shell/bashrc" cmp -s "$REPO_DIR/shell/bashrc" "$SETUP_DIR/bashrc"
+bashrc "$BASHRC_LINE"
+check "$SETUP_DIR/env.d/java.sh exists" test -f "$SETUP_DIR/env.d/java.sh"
+old="$(grep -xF -f <(printf '%s\n' "${OLD_BASHRC_LINES[@]}") "$HOME/.bashrc"; grep -E '^export JAVA_HOME_[0-9]+=".*/\.sdkman/candidates/java/' "$HOME/.bashrc")"
+if [ -z "$old" ]; then pass "no lines of older versions of install.sh in ~/.bashrc"; else fail "lines of older versions in ~/.bashrc: $old"; fi
 on_path "$HOME/.local/bin"
 dups="$(grep -E '^(export|eval|alias|source|\.|\[) ' "$HOME/.bashrc" | sort | uniq -d)"
 if [ -z "$dups" ]; then pass "no line is twice in ~/.bashrc"; else fail "lines that are twice in ~/.bashrc: $dups"; fi

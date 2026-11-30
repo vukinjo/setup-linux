@@ -13,6 +13,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="${TMPDIR:-/tmp}/setup-linux-$USER"   # temp folder: cleared when the machine (or WSL) restarts
 LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 SECRETS_FILE="$HOME/.config/secrets.env"
+SETUP_DIR="$HOME/.config/setup-linux"   # the copy of shell/bashrc, and env.d/ with the files written on each run
+BASHRC_LINE='[ -f ~/.config/setup-linux/bashrc ] && . ~/.config/setup-linux/bashrc'   # the one line in ~/.bashrc
+# lines that older versions of this script added to ~/.bashrc; shell/bashrc has them now
+OLD_BASHRC_LINES=(
+  'eval "$(fzf --bash)"'
+  'eval "$(zoxide init bash)"'
+  'export JAVA_HOME="$HOME/.sdkman/candidates/java/current"'
+  '[ -f ~/.config/secrets.env ] && . ~/.config/secrets.env'
+  'export PATH="$HOME/.local/bin:$PATH"'
+  "alias code='code-insiders'"
+  'export BUN_INSTALL="$HOME/.bun"'
+  'export PATH="$BUN_INSTALL/bin:$PATH"'
+)
 JAVA_VERSIONS=(26 27)               # Temurin major versions; the first one becomes the default
 # where the tools install themselves, so later steps and the summary find them
 export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.bun/bin:$HOME/.cargo/bin:$HOME/.sdkman/candidates/java/current/bin:$PATH"
@@ -25,16 +38,16 @@ updating() { [ "$UPDATE" = 1 ]; }
 step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
 add_line() { grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"; }   # once
-# set_line <prefix> <line>: replaces the ~/.bashrc line that starts with <prefix>, or adds it
-set_line() {
-  local rc="$HOME/.bashrc" tmp
-  grep -qxF "$2" "$rc" 2>/dev/null && return 0           # already there: change nothing
-  touch "$rc"
-  tmp="$(mktemp)"
-  awk -v p="$1" 'index($0, p) != 1' "$rc" > "$tmp"
-  echo "$2" >> "$tmp"
-  cat "$tmp" > "$rc"                                     # keeps the permissions of ~/.bashrc
-  rm -f "$tmp"
+# ini_set <section> <key> <value>: prints the INI text from stdin with key=value in [section]
+# (the line of the key replaced, or the key added at the end of the section, or a new section)
+ini_set() {
+  awk -v sec="[$1]" -v key="$2" -v val="$3" '
+    function trim(t) { gsub(/^[ \t]+|[ \t\r]+$/, "", t); return t }
+    function put()   { if (!done) { print key "=" val; done = 1 } }
+    /^[ \t]*\[/      { if (in_sec) put(); in_sec = (trim($0) == sec); print; next }
+    in_sec && index($0, "=") { k = $0; sub(/=.*/, "", k); if (trim(k) == key) { put(); next } }
+                     { print }
+    END              { if (in_sec) put(); if (!done) { if (NR) print ""; print sec; print key "=" val } }'
 }
 
 # ================================================================ step runner
@@ -71,18 +84,27 @@ step_apt() {
   sudo apt-get install -y build-essential curl git zip unzip ca-certificates ripgrep
 }
 
+# podman-compose makes "podman compose" work; podman-docker adds a "docker" command that runs podman
 step_podman() {
-  sudo apt-get install -y podman podman-compose          # podman-compose makes "podman compose" work
+  sudo apt-get install -y podman podman-compose podman-docker
+  sudo mkdir -p /etc/containers
+  sudo touch /etc/containers/nodocker                    # "docker" does not print "Emulate Docker CLI using podman"
   # short image names (postgres:16) resolve to docker.io (docker.io/library/postgres:16)
   mkdir -p "$HOME/.config/containers/registries.conf.d"
   echo 'unqualified-search-registries = ["docker.io"]' > "$HOME/.config/containers/registries.conf.d/00-shortnames.conf"
+  # The Docker API for Testcontainers and IDEs: Podman's socket, started by systemd when a tool connects.
+  # shell/bashrc sets DOCKER_HOST when the socket exists.
+  if systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user enable --now podman.socket
+  else
+    warn "note: systemd is not running, so the Podman socket for Docker tools is off. On WSL, the wsl-settings step turns systemd on: restart WSL, then run this script again."
+  fi
 }
 
 # fzf: Ctrl+R history search, Ctrl+T file picker. zoxide: "z <dir>" jumps to a visited folder. jq: JSON.
+# shell/bashrc loads fzf and zoxide.
 step_terminal_tools() {
   sudo apt-get install -y fzf zoxide jq
-  add_line 'eval "$(fzf --bash)"'
-  add_line 'eval "$(zoxide init bash)"'
 }
 
 # VS Code stable, native Linux only. On WSL, the Windows install is used (alias code=code-insiders).
@@ -101,6 +123,41 @@ step_vscode() {
   echo "code code/add-microsoft-repo boolean true" | sudo debconf-set-selections
   sudo apt-get install -y "$dir/code.deb"
   rm -rf "$dir"
+}
+
+# WSL only. /etc/wsl.conf: systemd on (for the Podman socket), and no Windows PATH in Linux: WSL adds
+# all Windows PATH folders, which makes command lookup and tab completion slow. env.d/wsl.sh adds back
+# the Windows folders that you use: System32, Windows, PowerShell and VS Code Insiders. wsl-open
+# opens links in the browser of Windows. /etc/wsl.conf takes effect after a restart of WSL.
+step_wsl_settings() {
+  local conf=/etc/wsl.conf current new windows profile="" d dirs=()
+  current="$(if [ -f "$conf" ]; then cat "$conf"; fi)"
+  new="$(printf '%s' "$current" | ini_set boot systemd true | ini_set interop appendWindowsPath false)"
+  if [ "$new" != "$current" ]; then
+    printf '%s\n' "$new" | sudo tee "$conf" >/dev/null
+    warn "note: /etc/wsl.conf changed. To use it, run \"wsl --shutdown\" in PowerShell (it closes all WSL windows) and open WSL again."
+  else
+    echo "/etc/wsl.conf: already set"
+  fi
+  if have wslpath; then
+    windows="$(wslpath -u 'C:\Windows')"
+    profile="$(cd "$windows" && ./System32/cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || profile=""
+    if [ -n "$profile" ]; then profile="$(wslpath -u "$profile")"; fi
+    for d in "$windows/System32" "$windows" "$windows/System32/WindowsPowerShell/v1.0" \
+             "$profile/AppData/Local/Programs/Microsoft VS Code Insiders/bin" \
+             "$(wslpath -u 'C:\Program Files')/Microsoft VS Code Insiders/bin"; do
+      if [ -d "$d" ]; then dirs+=("$d"); fi
+    done
+  else
+    echo "no wslpath (not a real WSL machine?): no Windows folders on PATH"
+  fi
+  mkdir -p "$SETUP_DIR/env.d" "$HOME/.local/bin"
+  {
+    echo "# written by install.sh (wsl-settings step) on each run: the Windows folders on PATH"
+    for d in "${dirs[@]}"; do printf 'export PATH="$PATH:%s"\n' "$d"; done
+  } > "$SETUP_DIR/env.d/wsl.sh"
+  if [ "${#dirs[@]}" -gt 0 ]; then printf '  Windows folder on PATH: %s\n' "${dirs[@]}"; fi
+  install -m 755 "$SCRIPT_DIR/shell/wsl-open" "$HOME/.local/bin/wsl-open"
 }
 
 step_apt_upgrade() {
@@ -144,9 +201,7 @@ step_bun() {
   elif updating; then
     bun upgrade
   fi
-  # the installer leaves ~/.bashrc alone when bun is on PATH, and this script's PATH has ~/.bun/bin
-  add_line 'export BUN_INSTALL="$HOME/.bun"'
-  add_line 'export PATH="$BUN_INSTALL/bin:$PATH"'
+  # BUN_INSTALL and PATH: shell/bashrc. The installer leaves ~/.bashrc alone here: bun is on our PATH.
 }
 
 # newest stable CPython minor version, for example 3.15 (no pre-releases, no free-threaded builds)
@@ -213,19 +268,21 @@ step_sdkman() {
 
 latest_temurin() { { run_sdk list java | grep -oE "[[:space:]]$1([.+][0-9.+]*)?-tem\b" | sed -n 1p | tr -d '[:space:]'; } || true; }
 
+# JAVA_HOME_<version> for each JDK goes to env.d/java.sh, written again on each run; JAVA_HOME: shell/bashrc
 step_java() {
   load_sdkman
-  local v id home default=""
+  local v id home default="" lines=()
   for v in "${JAVA_VERSIONS[@]}"; do
     id="$(latest_temurin "$v")"
     [ -n "$id" ] || { echo "no Temurin build found for Java $v" >&2; return 1; }
     [ -n "$default" ] || default="$id"
     run_sdk home java "$id" >/dev/null 2>&1 || run_sdk install java "$id"   # "sdk home" fails if not installed
     home="$(run_sdk home java "$id")"
-    set_line "export JAVA_HOME_$v=" "export JAVA_HOME_$v=\"$home\""
+    lines+=("export JAVA_HOME_$v=\"$home\"")
   done
   run_sdk default java "$default"
-  add_line 'export JAVA_HOME="$HOME/.sdkman/candidates/java/current"'
+  mkdir -p "$SETUP_DIR/env.d"
+  printf '%s\n' "# written by install.sh (java step) on each run: the folder of each JDK" "${lines[@]}" > "$SETUP_DIR/env.d/java.sh"
 }
 
 step_secrets() {
@@ -241,8 +298,7 @@ step_secrets() {
 # export CLICKUP_TEAM_ID="..."            # only for custom task ids such as ABC-123
 EOF
   fi
-  chmod 600 "$SECRETS_FILE"
-  add_line '[ -f ~/.config/secrets.env ] && . ~/.config/secrets.env'
+  chmod 600 "$SECRETS_FILE"                              # shell/bashrc loads it
 }
 
 step_claude() {
@@ -301,9 +357,26 @@ step_projects_dir() {
   mkdir -p "$HOME/projects"
 }
 
+# Copies shell/bashrc to ~/.config/setup-linux/bashrc (a changed copy is kept as .bak), and adds the one
+# line to ~/.bashrc that loads it. Removes the lines that older versions of this script added to ~/.bashrc.
 step_shell_config() {
-  add_line 'export PATH="$HOME/.local/bin:$PATH"'
-  if is_wsl; then add_line "alias code='code-insiders'"; fi   # VS Code Insiders from Windows
+  local src="$SCRIPT_DIR/shell/bashrc" dst="$SETUP_DIR/bashrc" tmp
+  mkdir -p "$SETUP_DIR"
+  if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then
+    cp "$dst" "$dst.bak"
+    echo "backed up $dst -> $dst.bak"
+  fi
+  cp "$src" "$dst"
+  touch "$HOME/.bashrc"
+  tmp="$(mktemp)"
+  awk 'NR == FNR { old[$0] = 1; next } !($0 in old) && !/^export JAVA_HOME_[0-9]+=".*\/\.sdkman\/candidates\/java\//' \
+    <(printf '%s\n' "${OLD_BASHRC_LINES[@]}") "$HOME/.bashrc" > "$tmp"
+  if ! cmp -s "$tmp" "$HOME/.bashrc"; then
+    cat "$tmp" > "$HOME/.bashrc"                         # keeps the permissions of ~/.bashrc
+    echo "removed the lines of older versions of this script from ~/.bashrc"
+  fi
+  rm -f "$tmp"
+  add_line "$BASHRC_LINE"
 }
 
 step_wsl_networking() {
@@ -333,9 +406,13 @@ Usage:
 Steps, in order. A failed step does not stop the others. A step is skipped when a step it needs failed.
   With sudo (one password prompt):
     apt              build-essential, curl, git, zip, unzip, ca-certificates, ripgrep
-    podman           podman and podman-compose; short image names resolve to docker.io
-    terminal-tools   fzf, zoxide and jq, with their ~/.bashrc lines
+    podman           podman, podman-compose, and podman-docker (a "docker" command);
+                     short image names resolve to docker.io; the Podman socket
+                     for Docker tools (needs systemd)
+    terminal-tools   fzf, zoxide and jq
     vscode           VS Code stable, native Linux only                          needs: apt
+    wsl-settings     /etc/wsl.conf: systemd on, no Windows PATH (faster commands);
+                     the Windows folders you use on PATH, and wsl-open          WSL only
     apt-upgrade      apt-get upgrade                                            --update only
   As you:
     git-defaults     default branch main, push.autoSetupRemote, pull.rebase false,
@@ -349,13 +426,14 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     sdkman           SDKMAN with its native commands                            needs: apt
     java             latest Temurin ${JAVA_VERSIONS[*]}, the first as default; JAVA_HOME
                      and JAVA_HOME_<version> for each one                       needs: sdkman
-    secrets          ~/.config/secrets.env for the agent tokens, loaded by ~/.bashrc
+    secrets          ~/.config/secrets.env for the agent tokens
     claude           Claude Code                                                needs: apt
     claude-config    copies ./claude to ~/.claude (a changed file is kept as .bak)
     agent-hooks      self-checks of the agent hooks, notes for missing tokens   needs: claude-config, bun
     claude-plugins   ponytail, rust-analyzer-lsp, egm                           needs: claude
     projects-dir     ~/projects
-    shell-config     ~/.local/bin on PATH; on WSL also alias code=code-insiders
+    shell-config     copies shell/bashrc to ~/.config/setup-linux/bashrc and loads
+                     it from ~/.bashrc; removes the lines of older versions
     wsl-networking   prints a PowerShell command for mirrored networking        WSL only
 
 --update also runs the updater of each installed tool: fnm, bun upgrade, uv self update,
@@ -412,6 +490,9 @@ main() {
   run_step podman          step_podman
   run_step terminal-tools  step_terminal_tools
   run_step vscode          step_vscode          apt
+  if is_wsl; then
+  run_step wsl-settings    step_wsl_settings
+  fi
   if updating; then
   run_step apt-upgrade     step_apt_upgrade
   fi

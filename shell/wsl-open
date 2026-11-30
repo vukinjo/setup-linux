@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Opens a link or a file in Windows, with the program that Windows uses for it (the browser for a link).
+# For WSL: install.sh copies it to ~/.local/bin, and shell/bashrc sets BROWSER=wsl-open, so tools such
+# as "gh auth login" or "npm docs" open the browser of Windows.
+#   wsl-open https://example.com      wsl-open README.md      wsl-open .
+set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: wsl-open <link or file>" >&2; exit 2; }
+case "$1" in
+  *://*|mailto:*) target="$1" ;;                         # a link: as it is
+  *) target="$(wslpath -w "$1")" ;;                      # a file or folder: its Windows path
+esac
+# rundll32 gives the target to its Windows program; unlike cmd.exe "start", it needs no quoting of & in links
+"$(wslpath -u 'C:\Windows')/System32/rundll32.exe" url.dll,FileProtocolHandler "$target"

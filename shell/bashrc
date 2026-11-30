@@ -1,0 +1,39 @@
+# Shell settings of setup-linux. ~/.bashrc loads this file with one line.
+# install.sh copies it from shell/bashrc in the repository to ~/.config/setup-linux/bashrc.
+# Edit the file in the repository, then run install.sh: the next run replaces this copy.
+
+# ---------------------------------------------------------------- PATH
+# bun, then your own commands (uv, python, claude, wsl-open) first
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+# ---------------------------------------------------------------- written by install.sh
+# Files that depend on the machine, written again on each run: env.d/java.sh (JAVA_HOME_<version>),
+# env.d/wsl.sh (the Windows folders on PATH, on WSL).
+for f in "$HOME/.config/setup-linux/env.d/"*.sh; do [ -f "$f" ] && . "$f"; done
+unset f
+
+# ---------------------------------------------------------------- Java
+# the default JDK (sdk default java <id>); JAVA_HOME_<version> for each JDK comes from env.d/java.sh
+export JAVA_HOME="$HOME/.sdkman/candidates/java/current"
+
+# ---------------------------------------------------------------- terminal tools
+# fzf: Ctrl+R searches the history, Ctrl+T picks a file. zoxide: "z <folder>" jumps to a visited folder.
+command -v fzf >/dev/null && eval "$(fzf --bash)"
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+
+# ---------------------------------------------------------------- Podman as Docker
+# Tools that use the Docker API (Testcontainers, IDEs) find the Podman socket. The socket needs systemd.
+podman_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+[ -S "$podman_socket" ] && export DOCKER_HOST="unix://$podman_socket"
+unset podman_socket
+
+# ---------------------------------------------------------------- WSL
+if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then
+  alias code='code-insiders'                             # VS Code Insiders of Windows
+  export BROWSER=wsl-open                                # links open in the browser of Windows
+fi
+
+# ---------------------------------------------------------------- tokens for the Claude Code agents
+[ -f "$HOME/.config/secrets.env" ] && . "$HOME/.config/secrets.env"

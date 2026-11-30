@@ -33,7 +33,8 @@ bash install.sh
    `FAILED`, or `skipped`. If a step fails, the script continues with the other steps. It skips only
    the steps that need the failed step.
 
-4. Open a new terminal, or run `source ~/.bashrc`.
+4. On WSL, restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
+5. Open a new terminal, or run `source ~/.bashrc`.
 
 The script writes all output to a log file, `/tmp/setup-linux-<user>/install-<date>-<time>.log`. The
 summary shows the path. The log files stay until the machine or WSL restarts. If a step fails, look for
@@ -58,6 +59,30 @@ The `github`, `gitlab` and `clickup` agents read data from these services. Each 
 
 The script never changes `~/.config/secrets.env` after it makes the file.
 
+## WSL settings
+
+The `wsl-settings` step changes `/etc/wsl.conf`. It keeps your other settings:
+
+| Setting | Effect |
+| --- | --- |
+| `systemd=true` in `[boot]` | Turns on systemd. The Podman socket needs it. |
+| `appendWindowsPath=false` in `[interop]` | WSL does not add all Windows `PATH` folders to Linux. With all of them, each command that is not found and each tab completion takes longer, about 0.1 seconds for each try. |
+
+The step adds back only the Windows folders that you use: `System32`, `Windows`, PowerShell and VS
+Code Insiders. So `explorer.exe`, `cmd.exe`, `powershell.exe` and `code` continue to work. The step
+writes these folders to `~/.config/setup-linux/env.d/wsl.sh`. To use another Windows program, run it
+with its full path, for example `/mnt/c/Program\ Files/...`.
+
+WSL reads `/etc/wsl.conf` only when it starts. After the step changes the file, restart WSL:
+
+1. Run `wsl --shutdown` in Windows PowerShell. This command closes all WSL windows.
+2. Open WSL again.
+3. Run the script again. Now the `podman` step can turn on the Podman socket.
+
+The step also installs `wsl-open` in `~/.local/bin`. `wsl-open <link or file>` opens the link or
+file with the Windows program for it, for example the browser. The shell settings set
+`BROWSER=wsl-open`, so command-line tools that open a browser open the browser of Windows.
+
 ## Turn on mirrored networking (WSL only)
 
 With mirrored networking, ports work on `localhost` in both directions. For example, Windows can open
@@ -69,6 +94,18 @@ With mirrored networking, ports work on `localhost` in both directions. For exam
    your other settings.
 3. Run `wsl --shutdown` in PowerShell. This command closes all WSL windows.
 4. Open WSL again.
+
+## Podman as Docker
+
+Some tools use Docker, for example Testcontainers and the container tools of IDEs. The script sets up
+Podman for them:
+
+- The `docker` command runs Podman. The `podman-docker` package adds this command.
+- The Podman socket gives the Docker API. systemd starts Podman when a tool connects to the socket.
+- The shell settings set `DOCKER_HOST` to the socket, when the socket exists.
+
+The socket needs systemd. On WSL, the `wsl-settings` step turns on systemd. If systemd is not
+running, the `podman` step shows a note and does not turn on the socket.
 
 ## Python
 
@@ -98,6 +135,38 @@ example 3.16, the update installs it and makes it the default. The older Python 
 installed.
 
 To use the updated Claude Code plugins, restart Claude Code.
+
+## Change the shell settings
+
+The script does not add its settings to `~/.bashrc` one by one. It adds one line to `~/.bashrc`:
+
+```bash
+[ -f ~/.config/setup-linux/bashrc ] && . ~/.config/setup-linux/bashrc
+```
+
+`~/.config/setup-linux/bashrc` is a copy of `shell/bashrc` in the repository. It has the settings of
+the script: `PATH`, `JAVA_HOME`, fzf, zoxide, `DOCKER_HOST`, the WSL settings and the tokens.
+
+To change the shell settings:
+
+1. Edit `shell/bashrc`. Do not edit the copy in `~/.config/setup-linux`. The next run replaces it.
+2. Run `bash install.sh --install`.
+3. Open a new terminal.
+
+If the copy is different from `shell/bashrc`, the script saves the old copy as `bashrc.bak` before it
+copies the new file.
+
+Some settings depend on the machine. The script writes them again on each run, to files in
+`~/.config/setup-linux/env.d/`. The shell settings load these files:
+
+| File | Contents |
+| --- | --- |
+| `env.d/java.sh` | `JAVA_HOME_<version>` for each JDK |
+| `env.d/wsl.sh` | The Windows folders in `PATH` (WSL only) |
+
+Older versions of the script added their settings to `~/.bashrc` directly. The script removes these
+lines from `~/.bashrc`, because `shell/bashrc` has them now. Lines that tools add to `~/.bashrc`
+themselves, for example SDKMAN, fnm and Rust, stay in `~/.bashrc`.
 
 ## Change the Claude Code configuration
 
@@ -131,6 +200,8 @@ If a file in `~/.claude` is different from the file in `claude/`, the script sav
    ```
 
 3. In `usage()`, add a line that describes the step.
+   If the step needs a shell setting, for example a variable or a `PATH` folder, add it to
+   `shell/bashrc`. Do not add it to `~/.bashrc`.
 4. Run `bash install.sh` to make sure that the new step is in the list.
 5. In `tests/verify-install.sh`, add the checks for what the step installs.
 6. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
@@ -161,8 +232,8 @@ host, so on WSL the script also finds WSL in the container. To test native Linux
 
 | Test | Command | What the script does |
 | --- | --- | --- |
-| As WSL | `podman build -t setup-linux-test .` | Skips VS Code, adds the `code` alias, shows the `wsl-networking` step |
-| As native Linux | `podman build --target test-linux -t setup-linux-test-linux .` | Installs VS Code, skips the `wsl-networking` step |
+| As WSL | `podman build -t setup-linux-test .` | Skips VS Code, runs the `wsl-settings` and `wsl-networking` steps |
+| As native Linux | `podman build --target test-linux -t setup-linux-test-linux .` | Installs VS Code, skips the WSL steps |
 
 The "As WSL" test finds WSL only when you run it on WSL. On native Linux, it tests native Linux.
 
@@ -179,8 +250,10 @@ The build does these steps after the install:
 1. It runs `install.sh --update`. All tools are already new, so the update must not change
    `~/.bashrc`.
 2. It runs `tests/make-outdated.sh`. This script installs older versions and removes the newest
-   versions: Java 26, Node, Python, uv and bun.
-3. It runs `install.sh --update` again. The update must install the newest versions again.
+   versions: Java 26, Node, Python, uv and bun. It also changes `~/.bashrc` back to how an older
+   version of the script left it, with the settings in `~/.bashrc` and without `shell/bashrc`.
+3. It runs `install.sh --update` again. The update must install the newest versions again, and move
+   the settings from `~/.bashrc` to `shell/bashrc`.
 
 After each update, the build runs `tests/verify-install.sh --update`. With `--update`, the checks also
 make sure that uv and bun are the newest releases, and that only the newest Node LTS version is
@@ -223,6 +296,9 @@ podman run --rm -it setup-linux-test-update
 ```
 
 In this shell, `/proc/version` is not replaced. The script and the checks find WSL again on WSL.
+
+The container has no systemd and no Windows. The checks skip the Podman socket and the Windows
+folders in `PATH` there. To check them, run `bash tests/verify-install.sh` on your own machine.
 
 ### Run the script yourself
 
