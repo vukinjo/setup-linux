@@ -353,6 +353,26 @@ step_claude_plugins() {
   fi
 }
 
+# Starship prompt, in ~/.local/bin. The installer always installs the newest release, so --update runs it
+# again. shell/bashrc loads it. ~/.config/starship.toml gets the no-nerd-font preset (plain symbols, no
+# Nerd Font needed), only when the file does not exist: your own prompt settings stay.
+step_starship() {
+  local config="$HOME/.config/starship.toml"
+  if ! have starship || updating; then
+    mkdir -p "$HOME/.local/bin"
+    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes --bin-dir "$HOME/.local/bin"
+  else
+    echo "already installed"
+  fi
+  if [ ! -f "$config" ]; then
+    mkdir -p "$(dirname "$config")"
+    starship preset no-nerd-font -o "$config"
+    echo "wrote the no-nerd-font preset to $config"
+  else
+    echo "$config exists: not changed"
+  fi
+}
+
 step_projects_dir() {
   mkdir -p "$HOME/projects"
 }
@@ -431,6 +451,8 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     claude-config    copies ./claude to ~/.claude (a changed file is kept as .bak)
     agent-hooks      self-checks of the agent hooks, notes for missing tokens   needs: claude-config, bun
     claude-plugins   ponytail, rust-analyzer-lsp, egm                           needs: claude
+    starship         the Starship prompt, in ~/.local/bin; the no-nerd-font preset
+                     in ~/.config/starship.toml, if that file does not exist    needs: apt
     projects-dir     ~/projects
     shell-config     copies shell/bashrc to ~/.config/setup-linux/bashrc and loads
                      it from ~/.bashrc; removes the lines of older versions
@@ -438,7 +460,7 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
 
 --update also runs the updater of each installed tool: fnm, bun upgrade, uv self update,
 uv python upgrade and the newest Python, rustup update, sdk selfupdate and update, claude update,
-and the Claude plugin updates.
+the Claude plugin updates, and the Starship installer.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared on restart).
 EOF
 }
@@ -463,6 +485,7 @@ summary() {
   if have rustc;  then echo "  $(rustc --version)"; fi
   if have java;   then echo "  $(java -version 2>&1 | head -1)"; fi
   if have claude; then echo "  claude $(claude --version)"; fi
+  if have starship; then echo "  $(starship --version | head -n 1)"; fi
   echo
   echo "Open a new shell (or run: source ~/.bashrc). Log: $LOG_FILE"
   return "$failed"
@@ -510,6 +533,7 @@ main() {
   run_step claude-config   step_claude_config
   run_step agent-hooks     step_agent_hooks     claude-config bun
   run_step claude-plugins  step_claude_plugins  claude
+  run_step starship        step_starship        apt
   run_step projects-dir    step_projects_dir
   run_step shell-config    step_shell_config
   if is_wsl; then

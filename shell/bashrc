@@ -22,6 +22,8 @@ export JAVA_HOME="$HOME/.sdkman/candidates/java/current"
 # fzf: Ctrl+R searches the history, Ctrl+T picks a file. zoxide: "z <folder>" jumps to a visited folder.
 command -v fzf >/dev/null && eval "$(fzf --bash)"
 command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+# Starship: the prompt. It goes after the tools that add to PROMPT_COMMAND (zoxide).
+command -v starship >/dev/null && eval "$(starship init bash)"
 
 # ---------------------------------------------------------------- Podman as Docker
 # Tools that use the Docker API (Testcontainers, IDEs) find the Podman socket. The socket needs systemd.

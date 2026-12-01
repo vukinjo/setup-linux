@@ -117,6 +117,25 @@ The script does not change the Python of Ubuntu, `/usr/bin/python3`. `apt`, `sud
 Ubuntu continue to use it. Packages that you install with `apt install python3-<name>` are for the
 Python of Ubuntu only.
 
+## Starship prompt
+
+The `starship` step installs [Starship](https://starship.rs/) in `~/.local/bin`. The shell settings
+load it, so a new terminal shows the Starship prompt.
+
+If `~/.config/starship.toml` does not exist, the step makes it with the `no-nerd-font` preset:
+
+```bash
+starship preset no-nerd-font -o ~/.config/starship.toml
+```
+
+With this preset, the prompt uses plain symbols, so it works in every terminal font. You do not need
+a [Nerd Font](https://www.nerdfonts.com/).
+
+To change the prompt, edit `~/.config/starship.toml`. See the
+[Starship configuration](https://starship.rs/config/). The script makes this file only when it does
+not exist. It never changes the file after that. To get the preset again, delete the file and run
+the script.
+
 ## Update the tools
 
 ```bash
@@ -124,8 +143,8 @@ bash ~/projects/setup-linux/install.sh --update
 ```
 
 The `--update` option installs the tools that are missing. It also updates the tools that are
-installed: the `apt` packages, fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code and the
-Claude Code plugins.
+installed: the `apt` packages, fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the
+Claude Code plugins and Starship.
 
 The update keeps only the default Node version and removes the other Node versions. If a project
 needs an older Node version, run `fnm use` in that project. fnm installs the version again.
@@ -145,7 +164,7 @@ The script does not add its settings to `~/.bashrc` one by one. It adds one line
 ```
 
 `~/.config/setup-linux/bashrc` is a copy of `shell/bashrc` in the repository. It has the settings of
-the script: `PATH`, `JAVA_HOME`, fzf, zoxide, `DOCKER_HOST`, the WSL settings and the tokens.
+the script: `PATH`, `JAVA_HOME`, fzf, zoxide, Starship, `DOCKER_HOST`, the WSL settings and the tokens.
 
 To change the shell settings:
 

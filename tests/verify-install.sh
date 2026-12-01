@@ -160,6 +160,11 @@ for p in ponytail@ponytail rust-analyzer-lsp@anthropic-plugin-directory egm@egm;
   if grep -qF "$p" <<< "$plugins"; then pass "plugin $p"; else fail "plugin $p is not installed"; fi
 done
 
+section "starship"
+cmd starship
+if declare -F starship_precmd >/dev/null; then pass "starship is loaded (the prompt)"; else fail "starship is not loaded"; fi
+check "~/.config/starship.toml exists" test -f "$HOME/.config/starship.toml"
+
 section "projects-dir"
 check "~/projects exists" test -d "$HOME/projects"
 
