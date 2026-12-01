@@ -7,7 +7,8 @@
 # What the menu shows and main() runs, one item per line, in the order they run:
 #   id | group | flags | needs | label
 # flags: "sudo" for the items that need sudo (they run first, so the password is asked one time);
-#        "always" for the items that you cannot unselect.
+#        "always" for the items that you cannot unselect;
+#        "off" for the items that the menu does not select by default (--all selects them).
 # needs: the items that it needs, separated by spaces. Selecting the item in the menu selects them, and
 #        the item is skipped when one of them fails. An item can need only an item above it.
 # step_<id> runs the item (a "-" in the id becomes "_").
@@ -19,6 +20,7 @@ zoxide         | terminal   | sudo        |                   | zoxide: 'z <fold
 jq             | terminal   | sudo        |                   | jq: JSON on the command line
 ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fast search in files
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
+php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
 node           | langs      |             | apt               | fnm and the newest Node LTS
 bun            | langs      |             | apt               | bun
@@ -103,13 +105,18 @@ select_only() {                                          # $1: ids separated by 
   done
 }
 
-# the choice of the last menu; the items that the file does not list (new items) are selected
+# the choice of the last menu; the items that the file does not list (new items) get their default:
+# selected, except the items with the "off" flag
 load_selection() {
   local id value
-  select_all
+  for id in "${ITEMS[@]}"; do
+    if has_flag "$id" off; then SEL[$id]=0; else SEL[$id]=1; fi
+  done
   if [ -f "$SELECTION_FILE" ]; then
     while IFS='=' read -r id value; do
-      if [ -n "$id" ] && [ -n "${I_GROUP[$id]:-}" ] && [ "$value" = off ]; then SEL[$id]=0; fi
+      if [ -n "$id" ] && [ -n "${I_GROUP[$id]:-}" ]; then
+        case "$value" in on) SEL[$id]=1 ;; off) SEL[$id]=0 ;; esac
+      fi
     done < "$SELECTION_FILE"
   fi
   fix_selection

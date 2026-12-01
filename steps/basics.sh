@@ -10,5 +10,5 @@ step_apt() {
 }
 
 step_apt_upgrade() {
-  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq and ripgrep
+  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq, ripgrep and php
 }

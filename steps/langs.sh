@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # Group "Languages and runtimes": the version managers and the newest versions. install.sh loads this file.
-# Installs (as you, no sudo):
+# Installs (as you, no sudo, except php):
+#   php     PHP from the Ubuntu repository (apt, sudo; not a PPA): php-cli and the extensions curl,
+#           mbstring, xml, zip, intl and sqlite3. The version is the one of this Ubuntu release, for
+#           example 8.5 on Ubuntu 26.04. --update gets its patch releases with apt-get upgrade.
 #   node    fnm in ~/.local/share/fnm, the newest Node LTS as the default; --update removes the other
 #           Node versions
 #   bun     bun in ~/.bun
@@ -10,6 +13,11 @@
 #   sdkman  SDKMAN in ~/.sdkman, with its native commands
 #   java    the newest Temurin JDK of each version in JAVA_VERSIONS (install.sh), with SDKMAN; the first
 #           is the default; ~/.config/setup-linux/env.d/java.sh with JAVA_HOME_<version>
+
+# php-cli, not php: the php package also installs Apache and its PHP module
+step_php() {
+  sudo apt-get install -y php-cli php-curl php-mbstring php-xml php-zip php-intl php-sqlite3
+}
 
 step_node() {
   if ! have fnm; then

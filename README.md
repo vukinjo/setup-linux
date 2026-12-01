@@ -73,6 +73,10 @@ You cannot unselect `apt` and `shell-config`. The other items need them.
 The script saves your choice in `~/.config/setup-linux/selection`. The next time, the menu starts with
 this choice. Items that are new in the script are selected.
 
+Some items are not selected by default, for example `php`. Select them in the menu if you want them.
+`bash install.sh` marks them with `[off by default]`. After you select one, the saved choice keeps it
+selected.
+
 To install without the menu, use one of these options:
 
 | Command | What it installs |
@@ -83,7 +87,8 @@ To install without the menu, use one of these options:
 The options also work with `--update`. To see the names of the items, run `bash install.sh`.
 
 If the script does not run in a terminal, for example in a container build, it does not show the menu.
-It installs the saved choice, or all items when there is no saved choice.
+It installs the saved choice. When there is no saved choice, it installs all items, except the items
+that are not selected by default.
 
 ## Add the tokens for the Claude Code agents
 
@@ -160,6 +165,20 @@ before `/usr/bin` in your `PATH`.
 The script does not change the Python of Ubuntu, `/usr/bin/python3`. `apt`, `sudo` and the tools of
 Ubuntu continue to use it. Packages that you install with `apt install python3-<name>` are for the
 Python of Ubuntu only.
+
+## PHP
+
+The `php` item is not selected by default. Select it in the menu, or use `--only php`.
+
+The `php` item installs PHP from the Ubuntu repository, not from a PPA. You get the PHP version of
+your Ubuntu release, for example PHP 8.5 on Ubuntu 26.04. This can be older than the newest PHP
+release.
+
+The item installs `php-cli` and these extensions: curl, mbstring, xml, zip, intl and sqlite3. It does
+not install the `php` package, because that package also installs the Apache web server.
+
+To add an extension, install its package, for example `sudo apt install php-pgsql`. `--update` installs
+the patch releases of PHP with the other `apt` packages.
 
 ## Starship prompt
 
@@ -283,6 +302,7 @@ installs.
    - `<group>` is one of the groups in `GROUP_ORDER`. The menu and the help show the items by group.
      To add a group, add it to `GROUP_ORDER` and `GROUP_TITLE`, and make a `steps/<group>.sh` file.
    - `always` in `<flags>` makes an item that you cannot unselect.
+   - `off` in `<flags>` makes an item that the menu does not select by default. `--all` selects it.
    - Separate the items that it needs with spaces, for example `claude-config bun`.
 
    If the item needs a shell setting, for example a variable or a `PATH` folder, add it to

@@ -17,7 +17,8 @@ Usage:
                                           menu (also with --update), for example --only node,java
   bash install.sh [--help]                print this text and change nothing
 
-The menu starts with the choice of the last menu ($SELECTION_FILE), or with all items.
+The menu starts with the choice of the last menu ($SELECTION_FILE). Items that are not in that
+choice (all items on the first run) are selected, except the items marked [off by default].
 Without a terminal (for example in a container build), and without --all or --only, the script installs
 that choice without the menu. A failed item does not stop the others. An item is skipped when an item
 that it needs failed. The items with sudo run first, so the script asks for the password one time.
@@ -30,7 +31,7 @@ EOF
       [ "${I_GROUP[$id]}" = "$g" ] || continue
       needs="$(needs_of "$id")"
       printf '    %-15s %s%s%s%s\n' "$id" "${I_LABEL[$id]}" "$(has_flag "$id" sudo && echo ' [sudo]')" \
-        "$(has_flag "$id" always && echo ' [always]')" "${needs:+ [needs: ${needs% }]}"
+        "$(has_flag "$id" always && echo ' [always]')$(has_flag "$id" off && echo ' [off by default]')" "${needs:+ [needs: ${needs% }]}"
     done
   done
   cat <<EOF
@@ -63,6 +64,7 @@ summary() {
   if have uv;     then echo "  $(uv --version)"; fi
   if [ -x "$HOME/.local/bin/python3" ]; then echo "  $("$HOME/.local/bin/python3" --version) (Ubuntu: $(/usr/bin/python3 --version 2>&1))"; fi
   if have rustc;  then echo "  $(rustc --version)"; fi
+  if have php;    then echo "  $(php -v | head -n 1)"; fi
   if have java;   then echo "  $(java -version 2>&1 | head -1)"; fi
   if have claude; then echo "  claude $(claude --version)"; fi
   if have starship; then echo "  $(starship --version | head -n 1)"; fi

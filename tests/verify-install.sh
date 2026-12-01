@@ -95,6 +95,12 @@ if item git-defaults; then
   done
 fi
 
+if item php; then
+  cmd php
+  check "php-cli is the package of Ubuntu" dpkg -s php-cli
+  for e in curl mbstring xml zip intl sqlite3; do check "PHP extension $e" bash -c 'php -m | grep -qix "$1"' _ "$e"; done
+fi
+
 if item node; then
   cmd fnm
   cmd node
