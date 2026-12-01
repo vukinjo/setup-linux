@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev machine bootstrap for Ubuntu (WSL or native Linux). Safe to re-run: skips what is installed.
+# Dev machine bootstrap for Ubuntu on WSL 2. Safe to re-run: skips what is installed.
 #   bash install.sh --install   install what is missing
 #   bash install.sh --update    install what is missing and update what is installed
 #   bash install.sh [--help]    print what the script does, change nothing
@@ -10,7 +10,7 @@ shopt -s inherit_errexit
 
 # ================================================================ settings
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOG_DIR="${TMPDIR:-/tmp}/setup-linux-$USER"   # temp folder: cleared when the machine (or WSL) restarts
+LOG_DIR="${TMPDIR:-/tmp}/setup-linux-$USER"   # temp folder: cleared when WSL restarts
 LOG_FILE="$LOG_DIR/install-$(date +%Y%m%d-%H%M%S).log"
 SECRETS_FILE="$HOME/.config/secrets.env"
 SETUP_DIR="$HOME/.config/setup-linux"   # the copy of shell/bashrc, and env.d/ with the files written on each run
@@ -33,7 +33,6 @@ export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.bun/bin:$HOME/.cargo
 # ================================================================ helpers
 UPDATE=0
 have()     { command -v "$1" >/dev/null 2>&1; }
-is_wsl()   { [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; }
 updating() { [ "$UPDATE" = 1 ]; }
 step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
@@ -97,7 +96,7 @@ step_podman() {
   if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user enable --now podman.socket
   else
-    warn "note: systemd is not running, so the Podman socket for Docker tools is off. On WSL, the wsl-settings step turns systemd on: restart WSL, then run this script again."
+    warn "note: systemd is not running, so the Podman socket for Docker tools is off. The wsl-settings step turns systemd on: restart WSL, then run this script again."
   fi
 }
 
@@ -107,25 +106,7 @@ step_terminal_tools() {
   sudo apt-get install -y fzf zoxide jq
 }
 
-# VS Code stable, native Linux only. On WSL, the Windows install is used (alias code=code-insiders).
-step_vscode() {
-  if is_wsl; then echo "WSL: not needed, the Windows install is used"; return 0; fi
-  if have code; then echo "already installed"; return 0; fi
-  local arch dir
-  case "$(dpkg --print-architecture)" in
-    amd64) arch=x64 ;;
-    arm64) arch=arm64 ;;
-    *) echo "unsupported architecture $(dpkg --print-architecture): not installed"; return 0 ;;
-  esac
-  dir="$(mktemp -d)"
-  curl -fsSL -o "$dir/code.deb" "https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-$arch"
-  # let the package add Microsoft's apt repo, so "apt upgrade" keeps VS Code updated
-  echo "code code/add-microsoft-repo boolean true" | sudo debconf-set-selections
-  sudo apt-get install -y "$dir/code.deb"
-  rm -rf "$dir"
-}
-
-# WSL only. /etc/wsl.conf: systemd on (for the Podman socket), and no Windows PATH in Linux: WSL adds
+# /etc/wsl.conf: systemd on (for the Podman socket), and no Windows PATH in Linux: WSL adds
 # all Windows PATH folders, which makes command lookup and tab completion slow. env.d/wsl.sh adds back
 # the Windows folders that you use: System32, Windows, PowerShell and VS Code Insiders. wsl-open
 # opens links in the browser of Windows. /etc/wsl.conf takes effect after a restart of WSL.
@@ -149,7 +130,7 @@ step_wsl_settings() {
       if [ -d "$d" ]; then dirs+=("$d"); fi
     done
   else
-    echo "no wslpath (not a real WSL machine?): no Windows folders on PATH"
+    echo "no wslpath (the test container?): no Windows folders on PATH"
   fi
   mkdir -p "$SETUP_DIR/env.d" "$HOME/.local/bin"
   {
@@ -161,7 +142,7 @@ step_wsl_settings() {
 }
 
 step_apt_upgrade() {
-  sudo apt-get upgrade -y                                # also podman, the terminal tools and VS Code (Linux)
+  sudo apt-get upgrade -y                                # also podman and the terminal tools
 }
 
 # ================================================================ steps that run as you
@@ -416,7 +397,7 @@ EOF
 # ================================================================ help
 usage() {
   cat <<EOF
-Dev machine setup for Ubuntu (WSL or native Linux).
+Dev machine setup for Ubuntu on WSL 2.
 
 Usage:
   bash install.sh --install   install what is missing (safe to re-run)
@@ -430,9 +411,8 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
                      short image names resolve to docker.io; the Podman socket
                      for Docker tools (needs systemd)
     terminal-tools   fzf, zoxide and jq
-    vscode           VS Code stable, native Linux only                          needs: apt
     wsl-settings     /etc/wsl.conf: systemd on, no Windows PATH (faster commands);
-                     the Windows folders you use on PATH, and wsl-open          WSL only
+                     the Windows folders you use on PATH, and wsl-open
     apt-upgrade      apt-get upgrade                                            --update only
   As you:
     git-defaults     default branch main, push.autoSetupRemote, pull.rebase false,
@@ -456,7 +436,7 @@ Steps, in order. A failed step does not stop the others. A step is skipped when 
     projects-dir     ~/projects
     shell-config     copies shell/bashrc to ~/.config/setup-linux/bashrc and loads
                      it from ~/.bashrc; removes the lines of older versions
-    wsl-networking   prints a PowerShell command for mirrored networking        WSL only
+    wsl-networking   prints a PowerShell command for mirrored networking
 
 --update also runs the updater of each installed tool: fnm, bun upgrade, uv self update,
 uv python upgrade and the newest Python, rustup update, sdk selfupdate and update, claude update,
@@ -512,10 +492,7 @@ main() {
   run_step apt             step_apt
   run_step podman          step_podman
   run_step terminal-tools  step_terminal_tools
-  run_step vscode          step_vscode          apt
-  if is_wsl; then
   run_step wsl-settings    step_wsl_settings
-  fi
   if updating; then
   run_step apt-upgrade     step_apt_upgrade
   fi
@@ -536,9 +513,7 @@ main() {
   run_step starship        step_starship        apt
   run_step projects-dir    step_projects_dir
   run_step shell-config    step_shell_config
-  if is_wsl; then
   run_step wsl-networking  step_wsl_networking
-  fi
   summary
 }
 

@@ -20,7 +20,7 @@ INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
 REPO_DIR="$(dirname "$INSTALL_SH")"
 
 # settings of install.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR BASHRC_LINE OLD_BASHRC_LINES; is_wsl && echo WSL=1 || echo WSL=0; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
+eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR BASHRC_LINE OLD_BASHRC_LINES; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
@@ -57,23 +57,18 @@ for c in fzf zoxide jq; do cmd "$c"; done
 if declare -F __fzf_history__ >/dev/null; then pass "fzf is loaded (Ctrl+R)"; else fail "fzf is not loaded"; fi
 if [ "$(type -t z)" = function ]; then pass "zoxide is loaded (z)"; else fail "zoxide is not loaded"; fi
 
-if [ "$WSL" = 1 ]; then
-  section "wsl-settings"
-  check "/etc/wsl.conf: systemd=true" grep -qx 'systemd=true' /etc/wsl.conf
-  check "/etc/wsl.conf: appendWindowsPath=false" grep -qx 'appendWindowsPath=false' /etc/wsl.conf
-  check "$SETUP_DIR/env.d/wsl.sh exists" test -f "$SETUP_DIR/env.d/wsl.sh"
-  if alias code 2>/dev/null | grep -q code-insiders; then pass "alias code=code-insiders"; else fail "no alias code=code-insiders"; fi
-  if command -v wslpath >/dev/null; then                 # a real WSL machine, not the test container
-    for c in cmd.exe explorer.exe powershell.exe code-insiders; do cmd "$c"; done
-  else
-    skip "the Windows folders on PATH: no wslpath (not a real WSL machine)"
-  fi
-  if [ "$(command -v wsl-open)" = "$HOME/.local/bin/wsl-open" ]; then pass "command wsl-open"; else fail "wsl-open is not in ~/.local/bin"; fi
-  if [ "${BROWSER:-}" = wsl-open ]; then pass "BROWSER=wsl-open"; else fail "BROWSER is ${BROWSER:-unset}, not wsl-open"; fi
+section "wsl-settings"
+check "/etc/wsl.conf: systemd=true" grep -qx 'systemd=true' /etc/wsl.conf
+check "/etc/wsl.conf: appendWindowsPath=false" grep -qx 'appendWindowsPath=false' /etc/wsl.conf
+check "$SETUP_DIR/env.d/wsl.sh exists" test -f "$SETUP_DIR/env.d/wsl.sh"
+if alias code 2>/dev/null | grep -q code-insiders; then pass "alias code=code-insiders"; else fail "no alias code=code-insiders"; fi
+if command -v wslpath >/dev/null; then                   # a real WSL machine, not the test container
+  for c in cmd.exe explorer.exe powershell.exe code-insiders; do cmd "$c"; done
 else
-  section "vscode"
-  cmd code
+  skip "the Windows folders on PATH: no wslpath (the test container)"
 fi
+if [ "$(command -v wsl-open)" = "$HOME/.local/bin/wsl-open" ]; then pass "command wsl-open"; else fail "wsl-open is not in ~/.local/bin"; fi
+if [ "${BROWSER:-}" = wsl-open ]; then pass "BROWSER=wsl-open"; else fail "BROWSER is ${BROWSER:-unset}, not wsl-open"; fi
 
 section "git-defaults"
 for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do

@@ -10,7 +10,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # ---------------------------------------------------------------- written by install.sh
 # Files that depend on the machine, written again on each run: env.d/java.sh (JAVA_HOME_<version>),
-# env.d/wsl.sh (the Windows folders on PATH, on WSL).
+# env.d/wsl.sh (the Windows folders on PATH).
 for f in "$HOME/.config/setup-linux/env.d/"*.sh; do [ -f "$f" ] && . "$f"; done
 unset f
 
@@ -32,10 +32,8 @@ podman_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
 unset podman_socket
 
 # ---------------------------------------------------------------- WSL
-if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then
-  alias code='code-insiders'                             # VS Code Insiders of Windows
-  export BROWSER=wsl-open                                # links open in the browser of Windows
-fi
+alias code='code-insiders'                               # VS Code Insiders of Windows
+export BROWSER=wsl-open                                  # links open in the browser of Windows
 
 # ---------------------------------------------------------------- tokens for the Claude Code agents
 [ -f "$HOME/.config/secrets.env" ] && . "$HOME/.config/secrets.env"

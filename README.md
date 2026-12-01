@@ -1,6 +1,6 @@
 # setup-linux
 
-Set up an Ubuntu development machine with one script. The script works on WSL 2 and on native Linux.
+Set up an Ubuntu development machine on WSL 2 with one script.
 It installs the development tools, and it copies a global Claude Code configuration to `~/.claude`.
 
 To see each step and the tools that it installs, run the script without an option:
@@ -11,7 +11,7 @@ bash install.sh
 
 ## Before you start
 
-- Use Ubuntu. The script was written for Ubuntu 26.04.
+- Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. It does not support native Linux.
 - Use your normal user account. The account must have `sudo` access.
 - Do not run the script with `sudo`. The script asks for your password one time, for the `apt` steps.
 
@@ -33,11 +33,11 @@ bash install.sh
    `FAILED`, or `skipped`. If a step fails, the script continues with the other steps. It skips only
    the steps that need the failed step.
 
-4. On WSL, restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
+4. Restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
 5. Open a new terminal, or run `source ~/.bashrc`.
 
 The script writes all output to a log file, `/tmp/setup-linux-<user>/install-<date>-<time>.log`. The
-summary shows the path. The log files stay until the machine or WSL restarts. If a step fails, look for
+summary shows the path. The log files stay until WSL restarts. If a step fails, look for
 the cause in the log file. Then run the script again. The script skips the tools that are installed.
 
 ## Add the tokens for the Claude Code agents
@@ -83,7 +83,7 @@ The step also installs `wsl-open` in `~/.local/bin`. `wsl-open <link or file>` o
 file with the Windows program for it, for example the browser. The shell settings set
 `BROWSER=wsl-open`, so command-line tools that open a browser open the browser of Windows.
 
-## Turn on mirrored networking (WSL only)
+## Turn on mirrored networking
 
 With mirrored networking, ports work on `localhost` in both directions. For example, Windows can open
 `localhost:5432` for a container that you start with `podman run -p 5432:5432`.
@@ -104,7 +104,7 @@ Podman for them:
 - The Podman socket gives the Docker API. systemd starts Podman when a tool connects to the socket.
 - The shell settings set `DOCKER_HOST` to the socket, when the socket exists.
 
-The socket needs systemd. On WSL, the `wsl-settings` step turns on systemd. If systemd is not
+The socket needs systemd. The `wsl-settings` step turns on systemd. If systemd is not
 running, the `podman` step shows a note and does not turn on the socket.
 
 ## Python
@@ -181,7 +181,7 @@ Some settings depend on the machine. The script writes them again on each run, t
 | File | Contents |
 | --- | --- |
 | `env.d/java.sh` | `JAVA_HOME_<version>` for each JDK |
-| `env.d/wsl.sh` | The Windows folders in `PATH` (WSL only) |
+| `env.d/wsl.sh` | The Windows folders in `PATH` |
 
 Older versions of the script added their settings to `~/.bashrc` directly. The script removes these
 lines from `~/.bashrc`, because `shell/bashrc` has them now. Lines that tools add to `~/.bashrc`
@@ -243,19 +243,6 @@ You need Podman. The script installs it.
 The `Containerfile` has a stage for each test. The `--target <stage>` option of `podman build`
 selects the test. Without `--target`, Podman builds the last stage, `test`.
 
-### Choose WSL or native Linux
-
-The script finds WSL by the word `microsoft` in `/proc/version`. A container uses the kernel of its
-host, so on WSL the script also finds WSL in the container. To test native Linux on WSL, use the
-`test-linux` target. It replaces `/proc/version` with `tests/proc-version-linux` during the build.
-
-| Test | Command | What the script does |
-| --- | --- | --- |
-| As WSL | `podman build -t setup-linux-test .` | Skips VS Code, runs the `wsl-settings` and `wsl-networking` steps |
-| As native Linux | `podman build --target test-linux -t setup-linux-test-linux .` | Installs VS Code, skips the WSL steps |
-
-The "As WSL" test finds WSL only when you run it on WSL. On native Linux, it tests native Linux.
-
 ### Test the update
 
 The `test-update` target tests `bash install.sh --update` on the installed machine:
@@ -286,11 +273,10 @@ installed.
    cd ~/projects/setup-linux
    ```
 
-2. Build the image for the test. For example, for all tests on WSL:
+2. Build the image for the test. For example, for all tests:
 
    ```bash
    podman build -t setup-linux-test .
-   podman build --target test-linux -t setup-linux-test-linux .
    podman build --target test-update -t setup-linux-test-update .
    ```
 
@@ -310,11 +296,8 @@ To open a shell in the machine after a successful build, run one of these comman
 
 ```bash
 podman run --rm -it setup-linux-test
-podman run --rm -it setup-linux-test-linux
 podman run --rm -it setup-linux-test-update
 ```
-
-In this shell, `/proc/version` is not replaced. The script and the checks find WSL again on WSL.
 
 The container has no systemd and no Windows. The checks skip the Podman socket and the Windows
 folders in `PATH` there. To check them, run `bash tests/verify-install.sh` on your own machine.
