@@ -1,0 +1,18 @@
+---
+description: I6 and I16 (loop 2). Write or update the MR description and the ClickUp comment for the first push in the plan file.
+argument-hint: <ticket>
+---
+
+Arguments: $ARGUMENTS
+The first argument is the ticket number. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
+
+1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them.
+2. Do the gate check (rules.md rule 12.4).
+3. Find the MR description block `#mr` in the plan file (rules.md rule 5, "MR description"). If the plan file has no `#mr`, stop and tell me. Do not write the block structure yourself.
+4. Use the source code agent. Find the MR of the ticket branch. If it exists, write it in `#dependencies` and in `#mr-id`, for example `!2868` or `#412`. If it does not exist yet, keep `–`.
+5. Write the text to paste in `.mr-text`. If `data-written` is `no`, replace the skeleton. If it is `yes`, change the text so that it matches the current changes, and tell me what changed, or that nothing changed. Keep the order and the wording conventions of the skeleton. Follow its "How to fill it in" list and the MR rules of the project file.
+6. Get the content from the requirements, the plan in the plan file and the changes of the ticket branch, committed or not. Group the changes as the commit plan `~/ticket-flow/<ticket>/commits/commit-plan.md` groups them.
+7. Delete each section that has nothing to say, with its heading: do not leave a section that holds only a placeholder, "none" or "n/a". When a later run finds content for a deleted section, add it back in its place in the order of the skeleton. Tell me which sections you deleted or added back.
+8. Set `data-written="yes"` on `#mr`.
+9. Fill in `.mr-note`, the ClickUp comment for the first push, only before the first push. Keep its three lines. Write the MR link in the `MR:` line if the MR exists, otherwise keep the placeholder. Ask me who the reviewer is and write the name in the `Reviewer Assigned:` line. If I do not know yet, keep the placeholder. After the first push, change only a placeholder.
+10. Obey rule 10 of the reply rules (rules.md rule 10).

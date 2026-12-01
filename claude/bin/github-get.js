@@ -16,7 +16,8 @@
 //       come from GitHub's signed URLs, so they also download from a private repo.
 //   release-asset <owner/repo> <asset id>
 //       downloads one release asset (id from `get repos/o/r/releases`) with the token
-// REST only: GraphQL needs a POST. Exit 110: bad arguments, 111: GITHUB_TOKEN not set,
+// REST with GET only, plus one fixed GraphQL query (a POST) that `pr` sends to read the resolved state
+// of the review threads; no other GraphQL is sent. Exit 110: bad arguments, 111: GITHUB_TOKEN not set,
 // 112: GitHub answered with an error.
 import { apiUrl, body, check, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, nameFromUrl, now, parseArgs, print, run, saveDownload, saveText, token, usage } from './agent-http.js';
 
@@ -105,6 +106,51 @@ async function all(path, accept = 'json', maxPages = MAX_PAGES) {
 async function one(path, accept = 'json') {
   const url = apiUrl(BASE, path);
   return body(await get(url, headers(accept), { bareRedirect: isJobLog(url) }));
+}
+
+// The resolved state of the review threads of a PR. REST does not give it, so this reads it with one
+// GraphQL query. The query text is this constant and only reads (no mutation); the caller gives only
+// the owner, the repo and the number, which `pr` checks first. Returns a Map from the ID of the first
+// comment of each thread to { resolved, by }, or null when GitHub does not answer: the read goes on
+// without the state.
+const THREADS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { isResolved resolvedBy { login } comments(first: 1) { nodes { databaseId } } }
+      }
+    }
+  }
+}`;
+
+async function threadStates(r, number) {
+  const [owner, name] = r.split('/');
+  const states = new Map();
+  let after = null;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const response = await fetch(new URL('graphql', BASE), {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: THREADS_QUERY, variables: { owner, name, number: Number(number), after } }),
+      redirect: 'manual',
+    });
+    const data = response.ok ? await response.json().catch(() => null) : null;
+    const threads = data?.data?.repository?.pullRequest?.reviewThreads;
+    if (!threads) {
+      const why = response.ok ? (data?.errors ?? []).map((e) => e.message).join('; ').slice(0, 300) || 'no review threads in the answer' : `${response.status}`;
+      note(`POST /graphql (review thread states): ${why}; the resolved state of the review threads is not known.`);
+      return null;
+    }
+    for (const t of threads.nodes ?? []) {
+      const id = t.comments?.nodes?.[0]?.databaseId;
+      if (id) states.set(id, { resolved: t.isResolved, by: t.resolvedBy?.login });
+    }
+    if (!threads.pageInfo?.hasNextPage) return states;
+    after = threads.pageInfo.endCursor;
+  }
+  note(`stopped after ${MAX_PAGES} pages of review threads; the threads after them show "not known".`);
+  return states;
 }
 
 // A GET whose failure does not stop the read: null instead of the exit.
@@ -313,6 +359,15 @@ async function pr(repoName, number) {
   const events = await all(`repos/${r}/issues/${number}/timeline`);
   const checks = listOf(await all(`repos/${r}/commits/${p.head.sha}/check-runs`)) ?? [];
   const status = await all(`repos/${r}/commits/${p.head.sha}/status`);
+  const states = reviewComments.length ? await threadStates(r, number) : new Map();
+  // A reply names the first comment of its thread in in_reply_to_id; that comment's ID is the thread ID.
+  const threadOf = (c) => c.in_reply_to_id ?? c.id;
+  const resolvedText = (c) => {
+    const s = states?.get(threadOf(c));
+    return s ? (s.resolved ? `yes${s.by ? ` (by ${s.by})` : ''}` : 'no') : 'not known';
+  };
+  const roots = reviewComments.filter((c) => !c.in_reply_to_id);
+  const resolvedCount = roots.filter((c) => states?.get(c.id)?.resolved).length;
   const files = attachmentsIn([p, ...reviews, ...reviewComments, ...comments].map((x) => x.body));
   const { lines: history, referencedBy } = timeline(events);
 
@@ -360,6 +415,7 @@ async function pr(repoName, number) {
     `- Commit statuses: ${status.total_count ? `${status.state} (${status.total_count})` : 'none'}`,
     ...(await referenceHeader(sources, r, `${r}#${p.number}`, referencedBy)),
     `- Reviews: ${shown.length}, review comments: ${reviewComments.length}${partial(reviewComments)}, comments: ${comments.length}${partial(comments)}`,
+    `- Review threads: ${roots.length}, ${states ? `${resolvedCount} resolved` : 'resolved state not known'}`,
     `- Attachments: ${files.length}`,
     `- Read at: ${now()}`,
   ];
@@ -377,12 +433,13 @@ async function pr(repoName, number) {
       [`### Review ${v.id}`, `- Author: ${v.user?.login}`, `- State: ${v.state}`, `- Submitted: ${v.submitted_at}`, '', v.body || '(no text)'].join('\n'),
     ),
     '',
-    section(`Review comments (${reviewComments.length}; resolved state is not available through the REST API)`, reviewComments, (c) =>
+    section(`Review comments (${reviewComments.length}; a thread is the first comment and the comments that reply to it)`, reviewComments, (c) =>
       [
         `### Review comment ${c.id}`,
         `- Author: ${c.user?.login}`,
         `- File: ${place(c)}`,
         `- In reply to: ${c.in_reply_to_id ?? 'none'}`,
+        `- Thread: ${threadOf(c)}, resolved: ${resolvedText(c)}`,
         `- Review: ${c.pull_request_review_id ?? 'none'}`,
         `- Created: ${c.created_at}`,
         `- Last updated: ${c.updated_at}`,

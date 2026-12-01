@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TICKET}} · Plan file</title>
+<!--
+  Plan template for the ticket flow ({{CLAUDE_HOME}}/ticket-flow/rules.md).
+  /tf-analyze copies this file to ~/ticket-flow/{{TICKET}}/plan.html and replaces {{TICKET}} and {{TICKET_URL}}.
+  Add content only inside the marked containers. Do not change the <head>, the <nav> or the <script src>.
+  The blocks, their markup and the meaning of each attribute: rules.md, rule 5, "Plan file blocks".
+  The ref of a block is its id (S4, U24, CR3). Texts to paste are raw Markdown in <script type="text/markdown">: no escaping.
+  After each change, run: bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <this file>
+  The view (style and script) is shared by all plan files, in ~/.claude/ticket-flow/plan-view.css and plan-view.js.
+-->
+<link rel="stylesheet" href="../../.claude/ticket-flow/plan-view.css">
+<style>script[type="text/markdown"] { display: block; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; }</style>
+</head>
+<body>
+<p id="view-missing">The view of this plan file did not load: ~/.claude/ticket-flow/plan-view.js is missing. Install the ticket-flow item of setup-linux. All content is below.</p>
+<div class="layout">
+<nav id="side" aria-label="Contents"></nav>
+<main>
+
+<header>
+  <h1>Ticket <a href="{{TICKET_URL}}" target="_blank" rel="noopener">{{TICKET}}</a></h1>
+  <div class="meta">Plan file. Made from the ticket-flow template. The view script builds the page from the markup: the gate, the Needs me summary, the requirements, the step cards, the review threads, the navigation and the Copy buttons.</div>
+  <div class="meta">The steps of the flow and the rules: <a href="../../.claude/ticket-flow/README.md">README.md</a> and <a href="../../.claude/ticket-flow/rules.md">rules.md</a>.</div>
+</header>
+
+<section id="last-sync" class="box">
+  <h2>Last sync</h2>
+  <p>Ticket ID: <code>{{TICKET}}</code> · Description last updated: <span id="desc-updated">–</span> · Description read: <span id="desc-read">–</span></p>
+  <p>ClickUp last read: <span id="clickup-read">–</span> · Source code last read: <span id="source-read">–</span></p>
+  <p>Project folder: <code id="project-dir">–</code> · Repository: <code id="repo">–</code></p>
+  <details><summary>Description as read</summary><div id="description"><!-- the description as read: one script type="text/markdown" block --></div></details>
+</section>
+
+<section class="box"><h2>Requirements gate</h2><div id="gate" data-state="open"><!-- gate events, newest last --></div></section>
+<section class="box"><h2>Requirements</h2><div id="requirements"><!-- requirement blocks, the current state --></div></section>
+<section class="box"><h2>The problem in simple terms</h2><div id="explain"><!-- the problem, its cause, the fix and what is open, in plain words --></div></section>
+<section class="box"><h2 id="plan-h">Plan</h2><div id="plan"><!-- step sections --></div></section>
+<section class="box"><h2>Plan updates</h2><div id="plan-updates"><!-- plan updates, newest last --></div></section>
+<section class="box"><h2>Decisions</h2><div id="decisions"><!-- decision blocks, optional --></div></section>
+<section class="box"><h2>Plan questions</h2><div id="plan-questions"><!-- plan question blocks, optional --></div></section>
+<section class="box"><h2>Dependencies</h2><div id="dependencies"><!-- ticket, status, branch, MR state; ticket branch and base branch --></div></section>
+<section class="box"><h2>Open questions</h2><div id="open-questions"></div></section>
+<section class="box"><h2>MR description</h2><div id="mr" data-written="no">
+  <p class="mr-meta">For MR <span id="mr-id">–</span>. Paste the text into the MR description (on GitLab, in the source editor).</p>
+  <script type="text/markdown" class="mr-text"># Title
+
+<Title in the commit title pattern of the project file>
+
+# Description
+
+[ClickUp]({{TICKET_URL}})
+
+## Why
+
+<The problem and why it matters>
+
+## What changed
+
+- **<Area>:** <change>
+
+Behavior for <case> is unchanged.
+
+## Validation
+
+`<TestClass>`:
+
+| Acceptance | Test |
+|----|------|
+| 1. <criterion from the ticket> | `<test_method>` |
+
+Also:
+
+## Open questions answered with defaults
+
+- **<Question>**
+  Default: <what is built>.
+  Other answer: <what would change>.
+
+## Still open
+
+- **<Item>:** <what is open and what it blocks>
+
+## Rollout and recovery
+
+No migration and no config. Recovery is a revert of this MR.
+
+## Review focus
+
+- **<Point>:** <detail>
+
+## Ready for review
+
+- [ ] I reviewed the complete diff
+- [ ] Relevant checks pass
+- [ ] The validation evidence is included
+- [ ] Rollout and recovery are clear</script>
+  <p class="mr-meta mr-note-meta">ClickUp comment for the first push, to post after the push (I7). Not for pushes after review comments.</p>
+  <script type="text/markdown" class="mr-note">BRANCH PUSHED (Ready for Code Review)
+
+MR: <link to the MR>
+Reviewer Assigned: <person set as reviewer></script>
+  <details class="fold">
+    <summary class="label">How to fill it in</summary>
+    <dl>
+      <dt>Every section</dt>
+      <dd>Delete a section that has nothing to say, with its heading. Keep the order of the others.</dd>
+      <dt>Title</dt>
+      <dd>The commit title pattern of the project file. The MR rules of the project file apply to all sections.</dd>
+      <dt>Why</dt>
+      <dd>The problem in the current behavior and why it matters. Name the concrete failure: which input, which wrong result. Bullets when there are several. End with what the ticket asks for, or why it is needed now.</dd>
+      <dt>What changed</dt>
+      <dd>One bullet per area, led by a bold label. Name the classes, methods, queries and files. State the rules and edge cases (null, empty, single match, no match). Use a table for input → result mappings. State explicitly which behavior stays the same.</dd>
+      <dt>Validation</dt>
+      <dd>One row per acceptance criterion with its test. Dropped criteria: ~~criterion~~ | Crossed out (&lt;date&gt;). Criteria checked outside tests: "Staging check" or "Test harness run", marked "still open" while pending. Under "Also": further tests, existing tests changed and why, manual checks and how to run them, suites run locally. Do not mention failures that the changes of this ticket do not cause.</dd>
+      <dt>Open questions answered with defaults</dt>
+      <dd>Delete this section if there are none.</dd>
+      <dt>Still open</dt>
+      <dd>Delete this section if there is nothing. Decisions needed, staging checks, dependencies on other tickets.</dd>
+      <dt>Rollout and recovery</dt>
+      <dd>What the deploy does by itself: migrations, config, cache rebuilds, backfills. How to recover, and what stays behind after a revert. Manual steps after the deploy: follow the MR rules of the project file.</dd>
+      <dt>Review focus</dt>
+      <dd>Behavior changes a reviewer could miss, risky trade-offs, known limitations left in place.</dd>
+    </dl>
+  </details>
+</div></section>
+<section class="box"><h2>Review threads</h2><div id="threads"><!-- thread sections, newest thread last --></div></section>
+<section class="box"><h2>ClickUp comments</h2><div id="clickup-comments"><!-- comments and change entries --></div></section>
+<section class="box"><h2>My ClickUp replies</h2><div id="clickup-replies"><!-- reply blocks --></div></section>
+
+</main>
+</div>
+<script src="../../.claude/ticket-flow/plan-view.js"></script>
+</body>
+</html>

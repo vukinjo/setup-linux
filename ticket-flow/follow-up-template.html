@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{FOLLOW_UP}} · Follow-up ticket</title>
+<!--
+  Follow-up template for the ticket flow ({{CLAUDE_HOME}}/ticket-flow/rules.md, rule 12).
+  Copy this file to ~/ticket-flow/{{TICKET}}/follow-ups/<follow-up ticket number>-<short-name>.html,
+  or to xxxxx-<short-name>.html while the follow-up ticket does not exist yet.
+  Replace {{TICKET}} with this ticket's number and {{FOLLOW_UP}} with the follow-up ticket's number, or with "xxxxx" while it does not exist yet.
+  Do not change the <style> or the last <script>. Fill in each part; write "none" where a part does not apply.
+  The text to paste and the current description are raw Markdown in <script type="text/markdown">: no escaping.
+  The ticket box has the parts of a ClickUp ticket description, in the same order: introduction, Why, Change,
+  Acceptance criteria. The text to paste is that box as Markdown.
+-->
+<style>
+:root {
+  --bg: #F5F6F8; --surface: #FFFFFF; --fg: #18202C; --muted: #5A6475; --line: #D6DBE3;
+  --accent: #2E54C8; --accent-bg: #E7EDFC;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151C; --surface: #19202A; --fg: #E5E9F0; --muted: #9AA4B5; --line: #2D3643;
+    --accent: #89A6F6; --accent-bg: #1B2947;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); }
+code, pre { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
+main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.ticket h2 { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+a { color: var(--accent); }
+.meta { color: var(--muted); font-size: 0.85rem; }
+.meta ul { margin: 4px 0 0; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.box > :last-child { margin-bottom: 0; }
+.box > :first-child { margin-top: 0; }
+.paste { border-left: 3px solid var(--accent); }
+.paste-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.paste-text, .current-text { display: block; white-space: pre-wrap; margin: 8px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 6px; font: 0.9rem/1.5 var(--mono); }
+.copy { font: 500 0.82rem var(--sans); padding: 4px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.copy:disabled { color: var(--muted); cursor: default; }
+ol, ul { padding-left: 22px; }
+li { margin: 3px 0; }
+ul.checks { list-style: none; padding-left: 0; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1 id="title">{{FOLLOW_UP}}: Follow-up title</h1>
+  <div class="meta">
+    Follow-up ticket from {{TICKET}}. Made from the ticket-flow follow-up template. The Copy button copies the text to paste.
+    <ul id="links">
+      <li>Follow-up ticket: <a href="https://app.clickup.com/t/{{FOLLOW_UP}}">{{FOLLOW_UP}}</a> (write "not created yet" while the file is xxxxx-…)</li>
+      <li>This ticket: <a href="https://app.clickup.com/t/{{TICKET}}">{{TICKET}}</a></li>
+      <li>Came from: the ClickUp comment, or the review thread with the link to its first comment</li>
+      <li>The ticket flow: <a href="file://{{CLAUDE_HOME}}/ticket-flow/README.md">README.md</a></li>
+    </ul>
+  </div>
+</header>
+
+<article class="box ticket" id="ticket">
+  <div id="intro">
+    <p>Introduction, with no heading: where the work came from, why {{TICKET}} does not do it, and what it depends on.</p>
+  </div>
+
+  <h2 id="why">Why</h2>
+  <p>The current behavior and why it is a problem, as a user or a consumer of the code sees it. Files and lines (<code>file:line</code>, with the branch or commit) only as pointers to where it comes from.</p>
+
+  <h2 id="change">Change</h2>
+  <ol>
+    <li>One wanted behavior per item: what happens, for which input or case. Edge cases as behavior in their item. Optionally the files and lines to look at, as a guideline ("See <code>file:line</code>."). Not how to change the code.</li>
+  </ol>
+
+  <h2 id="acceptance">Acceptance criteria</h2>
+  <ul class="checks">
+    <li>[ ] One criterion per line, checkable from outside the code.</li>
+  </ul>
+</article>
+
+<section class="box" id="questions">
+  <h2>Questions for the ticket owner</h2>
+  <div class="meta">Not part of the ticket description. I ask them in a ClickUp comment.</div>
+  <ol>
+    <li>Questions to answer before the work starts.</li>
+  </ol>
+</section>
+
+<!-- Only when the follow-up ticket exists already: its description as it is now, copied verbatim.
+     Then the text to paste below is only the addition to its description. Remove this section otherwise. -->
+<section class="box" id="current">
+  <h2>Current description (verbatim)</h2>
+  <script type="text/markdown" class="current-text">The follow-up ticket's description as ClickUp shows it now.</script>
+</section>
+
+<section class="box paste" id="paste">
+  <div class="paste-bar">
+    <h2>Text to paste</h2>
+    <button class="copy" type="button">Copy</button>
+  </div>
+  <div class="meta">The ticket box as Markdown, or only the addition when the ticket exists already. You paste it into ClickUp.</div>
+  <script type="text/markdown" class="paste-text">Introduction.
+
+## Why
+
+The current behavior and why it is a problem.
+
+## Change
+
+1. The first wanted behavior. See `file:line`.
+
+## Acceptance criteria
+
+- [ ] First criterion.</script>
+</section>
+
+</main>
+<script>
+(() => {
+  // Copies only the text to paste.
+  const btn = document.querySelector("#paste .copy");
+  const source = document.querySelector("#paste .paste-text");
+  if (!source) { btn.disabled = true; btn.textContent = "No text to paste"; return; }
+  btn.addEventListener("click", () => {
+    const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1400); };
+    const fallback = () => {
+      const r = document.createRange(); r.selectNodeContents(source);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = "Selected, press Ctrl+C";
+    };
+    navigator.clipboard ? navigator.clipboard.writeText(source.textContent).then(done, fallback) : fallback();
+  });
+})();
+</script>
+</body>
+</html>

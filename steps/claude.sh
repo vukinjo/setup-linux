@@ -7,6 +7,9 @@
 #                   of the agents, hooks, settings.json (a changed file is kept as <file>.bak)
 #   agent-hooks     installs nothing: runs the self-checks of the agent hooks, notes missing tokens
 #   claude-plugins  the plugins ponytail, rust-analyzer-lsp and egm
+#   ticket-flow     the ticket flow (ticket-flow/README.md): the tf- slash commands in ~/.claude/commands,
+#                   rules.md, the templates and the README in ~/.claude/ticket-flow (a changed file is kept
+#                   as <file>.bak)
 
 step_secrets() {
   if [ ! -f "$SECRETS_FILE" ]; then                      # never overwrite tokens you already filled in
@@ -31,24 +34,47 @@ step_claude() {
   fi
 }
 
-# Copies everything in ./claude (next to this script) into ~/.claude. {{CLAUDE_HOME}} in a file
-# becomes the absolute path of ~/.claude (the agent hooks need it). A changed file is kept as <file>.bak.
+# copy_rendered <src> <dst>: copies one file. {{CLAUDE_HOME}} in it becomes the absolute path of ~/.claude
+# (the agent hooks and the ticket flow need it). A changed file is kept as <dst>.bak.
+copy_rendered() {
+  local src=$1 dst=$2 rendered
+  mkdir -p "$(dirname "$dst")"
+  rendered="$(mktemp)"
+  sed "s#{{CLAUDE_HOME}}#$HOME/.claude#g" "$src" > "$rendered"
+  if [ -f "$dst" ] && ! cmp -s "$rendered" "$dst"; then
+    cp "$dst" "$dst.bak"
+    echo "backed up $dst -> $dst.bak"
+  fi
+  cp "$rendered" "$dst"
+  chmod --reference="$src" "$dst"
+  rm -f "$rendered"
+}
+
+# Copies everything in ./claude (next to this script) into ~/.claude.
 step_claude_config() {
   if [ ! -d "$SCRIPT_DIR/claude" ]; then echo "no claude/ folder next to the script: nothing to copy"; return 0; fi
-  local src dst rendered
-  rendered="$(mktemp)"
+  local src
   while IFS= read -r -d '' src; do
-    dst="$HOME/.claude/${src#"$SCRIPT_DIR/claude/"}"
-    mkdir -p "$(dirname "$dst")"
-    sed "s#{{CLAUDE_HOME}}#$HOME/.claude#g" "$src" > "$rendered"
-    if [ -f "$dst" ] && ! cmp -s "$rendered" "$dst"; then
-      cp "$dst" "$dst.bak"
-      echo "backed up $dst -> $dst.bak"
-    fi
-    cp "$rendered" "$dst"
-    chmod --reference="$src" "$dst"
+    copy_rendered "$src" "$HOME/.claude/${src#"$SCRIPT_DIR/claude/"}"
   done < <(find "$SCRIPT_DIR/claude" -type f -print0)
-  rm -f "$rendered"
+}
+
+# Copies ./ticket-flow: the tf- commands to ~/.claude/commands, the other files to ~/.claude/ticket-flow.
+# A tf- command in ~/.claude/commands that ticket-flow/commands no longer has (an old command) is removed.
+step_ticket_flow() {
+  local src dst
+  for src in "$SCRIPT_DIR"/ticket-flow/*; do
+    if [ -f "$src" ]; then copy_rendered "$src" "$HOME/.claude/ticket-flow/$(basename "$src")"; fi
+  done
+  for src in "$SCRIPT_DIR"/ticket-flow/commands/tf-*.md; do
+    copy_rendered "$src" "$HOME/.claude/commands/$(basename "$src")"
+  done
+  for dst in "$HOME"/.claude/commands/tf-*.md; do
+    if [ -f "$dst" ] && [ ! -f "$SCRIPT_DIR/ticket-flow/commands/$(basename "$dst")" ]; then
+      rm "$dst"
+      echo "removed the old command $dst"
+    fi
+  done
 }
 
 step_agent_hooks() {

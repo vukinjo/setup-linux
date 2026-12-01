@@ -33,6 +33,7 @@ claude         | claude     |             | apt               | Claude Code
 claude-config  | claude     |             | secrets           | ~/.claude: CLAUDE.md, rules, agents, hooks, settings
 agent-hooks    | claude     |             | claude-config bun | self-checks of the agent hooks, notes for missing tokens
 claude-plugins | claude     |             | claude            | Claude Code plugins: ponytail, rust-analyzer-lsp, egm
+ticket-flow    | claude     | off         | claude-config     | ticket flow: requirements loop, then implementation and review
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
 projects-dir   | settings   |             |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens

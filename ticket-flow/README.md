@@ -1,0 +1,132 @@
+# Ticket flow
+
+The ticket flow takes a ClickUp ticket from the first read to the merged MR, with Claude Code. Each step is
+one slash command. Claude analyzes, plans, implements and writes texts. You post every text, run the commit
+script and push. All rules are in [rules.md](rules.md); this file lists the loops and their steps.
+
+The flow has two loops:
+
+1. **Loop 1, requirements.** Read the ticket, analyze it, ask the open questions in ClickUp and read the
+   answers, until the requirements are complete. It ends at the **requirements gate**: Claude checks that
+   nothing is open, and you confirm.
+2. **Loop 2, implementation.** Build the plan step by step, open the MR, then act on the review comments
+   in GitHub or GitLab, round after round, until the MR is merged. It can only start when the gate is
+   complete.
+
+If the ticket changes, or a review comment disagrees with the requirements, the gate opens again: loop 2
+pauses, loop 1 settles the point, and loop 2 continues where it stopped.
+
+```mermaid
+flowchart TD
+  subgraph L1["Loop 1: requirements (ClickUp)"]
+    A1["A1 Read and analyze<br>/tf-analyze"] --> A2["A2 Advisory review<br>/tf-check-plan"]
+    A2 --> A3["A3 Questions to post<br>/tf-ask · you post"]
+    A3 --> A4["A4 Read the answers<br>/tf-read-answers"]
+    A4 -- "new questions" --> A3
+    A4 --> A5{"A5 Requirements complete?<br>/tf-check-requirements · you confirm"}
+    A5 -- "something open" --> A3
+  end
+  A5 == "gate complete" ==> I1
+  subgraph L2["Loop 2: implementation (GitHub or GitLab)"]
+    I1["I1 Branch<br>/tf-branch"] --> I2["I2 Rubber ducky<br>/tf-check-step step"]
+    I2 --> I3["I3 Implement<br>/tf-implement step"]
+    I3 -- "next step" --> I2
+    I3 -- "last step" --> I4["I4 Code review"] --> I5["I5 Commits<br>/tf-commit-plan"] --> I6["I6 MR description<br>/tf-mr-description"]
+    I6 --> I7["I7 Commit, push, open MR · you"] --> I8["I8 Statuses<br>/tf-set-statuses"]
+    I8 --> I9["I9 Read the review<br>/tf-review-read"] --> I10["I10 Triage<br>/tf-review-triage"]
+    I10 --> I11["I11 Ask the reviewer<br>/tf-review-questions"] --> I12["I12 Advisory review<br>/tf-review-check-plan"]
+    I12 --> I13["I13 Rubber ducky<br>/tf-review-check-fixes"] --> I14["I14 Implement + I15 code review<br>/tf-review-implement"]
+    I14 --> I16["I16 MR description<br>/tf-mr-description"] --> I17["I17 Replies<br>/tf-review-replies"] --> I18["I18 Follow-up commit<br>/tf-review-commit"]
+    I18 --> I19["I19 Post, commit, push · you"] -- "next review round" --> I9
+  end
+  I9 -. "ClickUp changed: A4 first" .-> A4
+  I10 -. "comment disagrees with the requirements" .-> A3
+```
+
+## Before you start
+
+- Install the `ticket-flow` item of `install.sh`. It needs `claude-config`, which installs the agents that
+  the flow uses: `clickup`, `github` or `gitlab`, `plan-reviewer` and `rubber-ducky`.
+- Set `CLICKUP_TOKEN` and `GITHUB_TOKEN` or `GITLAB_TOKEN` (and `GITLAB_URL` if your GitLab is not
+  gitlab.com) in `~/.config/secrets.env`.
+- Start Claude Code in the project. The first `/tf-analyze` in a project makes the project file
+  `.claude/ticket-flow.md`: your usernames, the source code system and repository, the branch and commit
+  patterns, how to run the tests, and the code rules of the project. It asks you for what it cannot find
+  in the repository.
+
+## Loop 1: requirements
+
+`<ticket>` is the ClickUp task ID, for example `86c1abcd`. The loop 1 steps are numbered A1–A5, so that
+they are not confused with the requirement refs `R1`, `R2` of the plan file.
+
+| Step | Command | Who | What happens |
+|---|---|---|---|
+| A1 Read and analyze | `/tf-analyze <ticket>` | Claude | Reads the ticket, all comments and the dependent tickets with their branches and MRs, and saves the read in a new plan file. Then analyzes from that file: the requirements, and the plan steps checked against the code. Each unclear point becomes a question. Makes the project file on the first run. If a session ends during the analysis, run it again: it continues from the saved read. |
+| A2 Advisory review | `/tf-check-plan <ticket>` | `plan-reviewer` | Checks the requirements and the plan with no context from your session. Gaps become changes or questions. |
+| A3 Questions to post | `/tf-ask <ticket>` | Claude, then you | `plan-reviewer` checks each question. Claude writes one ClickUp comment with the questions that are still needed. You post it. |
+| A4 Read the answers | `/tf-read-answers <ticket>` | Claude | Reads the ticket again, records the answers and changes, and updates the requirements and the plan. New questions go back to A3. When an answer moves part of the ticket to later work, it offers a follow-up ticket. |
+| A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no Blocker from `plan-reviewer`. You confirm, and the gate is complete. |
+
+## Loop 2: implementation
+
+Each command of loop 2 first checks the gate, and stops if it is open (except `/tf-review-read`,
+`/tf-review-triage`, `/tf-set-statuses` and `/tf-set-status`). `<step>` is a step number of the plan.
+
+| Step | Command | Who | What happens |
+|---|---|---|---|
+| I1 Branch | `/tf-branch <ticket>` | Claude | Checks that the base branch is up to date (you pull if not) and creates the ticket branch. |
+| I2 Rubber ducky | `/tf-check-step <ticket> <step>` | `rubber-ducky` | Claude writes the planned changes of one step. The Rubber ducky checks them in the code before any code is written. |
+| I3 Implement | `/tf-implement <ticket> <step>` | Claude | Implements the step and runs the tests until they pass. Then I2 for the next step. After the last step, the code review starts. |
+| I4 Code review | `/tf-code-review <ticket>` | Claude | Runs `/code-review` on the ticket branch and fixes the findings. Starts by itself after I3. |
+| I5 Commits | `/tf-commit-plan <ticket>` | Claude, then you | Does the "Before the MR" work of the project file, groups the changes into commits and writes `commits.sh`. You approve the groups. |
+| I6 MR description | `/tf-mr-description <ticket>` | Claude | Writes the MR description and the ClickUp comment for the first push. Finds the MR once it exists. |
+| I7 Commit and push | none | You | Run `commits.sh`, push, open the MR, paste the description and post the ClickUp comment. |
+| I8 Statuses | `/tf-set-statuses <ticket>` | You | Claude lists the steps and proposes `pushed` for the pushed ones. You confirm. |
+| I9 Read the review | `/tf-review-read <ticket>` | Claude | Reads the new review comments on GitHub or GitLab into their threads. Checks ClickUp: a change pauses loop 2 until A4 has processed it; A4 opens the gate only if a requirement changed. |
+| I10 Triage | `/tf-review-triage <ticket>` | Claude | Gives each review comment an outcome: `answer`, `change`, `ask reviewer`, `requirements` (opens the gate, then A3), `follow-up` (an improvement for a separate ticket, after you agree) or `no change needed`. |
+| I11 Ask the reviewer | `/tf-review-questions <ticket>` | Claude, then you | Writes the questions for the reviewer, checked by `plan-reviewer`. You post them. |
+| I12 Advisory review | `/tf-review-check-plan <ticket>` | `plan-reviewer` | Checks the steps that the review changed. |
+| I13 Rubber ducky | `/tf-review-check-fixes <ticket>` | `rubber-ducky` | Checks the planned review fixes in the code. |
+| I14, I15 Implement and review | `/tf-review-implement <ticket>` | Claude | Implements the fixes with the test loop, then the code review starts (`/tf-review-code-review` runs it again). |
+| I16 MR description | `/tf-mr-description <ticket>` | Claude | Updates the MR description if the fixes change it. |
+| I17 Replies | `/tf-review-replies <ticket>` | Claude | Writes a confirmation reply for each fix and a reply for each settled requirement conflict. |
+| I18 Follow-up commit | `/tf-review-commit <ticket>` | Claude | Writes the message of the one commit of the round. |
+| I19 Post, commit, push | none | You | Post the replies, commit, push. The next review comments start the next round at I9. |
+
+The flow ends when `/tf-review-read` finds the MR merged or closed.
+
+## Any time
+
+| Command | What happens |
+|---|---|
+| `/tf-follow-up <ticket> [<ref>]` | Writes a follow-up ticket for work that moves out of this ticket: a requirement that the ticket owner moved to later work, or a review comment with the outcome `follow-up`. You create the ticket in ClickUp and paste the text; when you give its number, `/tf-review-replies` answers the review thread with its link. |
+| `/tf-set-status <ticket> <step> <status>` | Sets the status of one step. |
+
+## Files
+
+| File | What it is |
+|---|---|
+| `~/.claude/commands/tf-*.md` | The 23 commands. |
+| `~/.claude/ticket-flow/rules.md` | All rules. Each command reads it first. |
+| `~/.claude/ticket-flow/plan-template.html`, `follow-up-template.html` | The templates of the plan file and of a follow-up ticket. A plan file holds only the ticket content. Open it in a browser to see the gate and what needs you. |
+| `~/.claude/ticket-flow/plan-view.css`, `plan-view.js` | The view of every plan file: its style and the script that builds the page. A change here changes all plan files. |
+| `~/.claude/ticket-flow/check-plan.js` | Checks a plan file against `rules.md` rule 5. A hook in `~/.claude/settings.json` runs it after each edit of a plan file; `bun ~/.claude/ticket-flow/check-plan.js <plan.html>` runs it by hand. |
+| `~/.claude/ticket-flow/project-template.md` | The template of the project file. |
+| `<project>/.claude/ticket-flow.md` | The project file. Edit it to change the values of a project. If it is lost, the next `/tf-analyze` makes it again. |
+| `~/ticket-flow/<ticket>/` | The files of one ticket: `plan.html`, `commits/` and `follow-ups/`. |
+
+The ticket files are in your home folder, outside every repository: deleting `.claude`, `git clean -fdx`
+or a new clone of the project does not touch them. A ClickUp task ID is unique, so the tickets of all
+projects share `~/ticket-flow`. Each plan file records its project folder, and the commands stop when they
+run in another folder. `/tf-analyze` adds the project file to `.git/info/exclude`, so it is never committed.
+
+## What keeps it safe
+
+- Claude never commits, pushes or checks out: `rules.md` rule 2 forbids it, and the deny list of
+  `~/.claude/settings.json` blocks `git commit`, `git push` and `git checkout`.
+- The `clickup`, `github` and `gitlab` agents can only read. Their hooks block every other command.
+- Every text for ClickUp, GitHub or GitLab is saved in the plan file with a Copy button. You post it.
+- Loop 2 cannot start, and pauses, while the requirements gate is open.
+
+To change the flow, edit the files in `ticket-flow/` of the setup-linux repository and run
+`bash install.sh --install`. A changed file in `~/.claude` is kept as `<file>.bak`.

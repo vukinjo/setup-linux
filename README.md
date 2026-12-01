@@ -271,6 +271,17 @@ To change the configuration:
 If a file in `~/.claude` is different from the file in `claude/`, the script saves the old file as
 `<file>.bak` before it copies the new file.
 
+## Ticket flow
+
+The `ticket-flow` item installs the ticket flow: slash commands that take a ClickUp ticket to the merged MR
+on GitHub or GitLab, in two loops. Loop 1 settles the requirements with questions in ClickUp; loop 2
+implements and acts on the review comments, and starts only when the requirements are complete. It is not
+selected by default. Its loops, steps and files are in [ticket-flow/README.md](ticket-flow/README.md).
+
+The item copies `ticket-flow/commands/` to `~/.claude/commands/`, and the other files of `ticket-flow/` to
+`~/.claude/ticket-flow/`. To change the flow, edit the files in `ticket-flow/` and run
+`bash install.sh --install`, as for the Claude Code configuration.
+
 ## The files of the script
 
 `install.sh` has the settings and the main part. It loads the other files from `lib/` and `steps/`, so

@@ -191,6 +191,22 @@ if item claude-plugins; then
   done
 fi
 
+if item ticket-flow; then
+  missing=0
+  for src in "$REPO_DIR"/ticket-flow/* "$REPO_DIR"/ticket-flow/commands/tf-*.md; do
+    [ -f "$src" ] || continue
+    case "$src" in */commands/*) dst="$HOME/.claude/commands/${src##*/}" ;; *) dst="$HOME/.claude/ticket-flow/${src##*/}" ;; esac
+    [ -f "$dst" ] || { fail "missing $dst"; missing=1; }
+  done
+  [ "$missing" = 1 ] || pass "every file of ticket-flow/ is installed"
+  old=""
+  for dst in "$HOME"/.claude/commands/tf-*.md; do
+    [ -f "$dst" ] && [ ! -f "$REPO_DIR/ticket-flow/commands/${dst##*/}" ] && old+=" ${dst##*/}"
+  done
+  if [ -z "$old" ]; then pass "no old tf- commands in ~/.claude/commands"; else fail "old tf- commands in ~/.claude/commands:$old"; fi
+  check "no {{CLAUDE_HOME}} left in the ticket flow" bash -c '! grep -rqF "{{CLAUDE_HOME}}" "$HOME/.claude/ticket-flow" "$HOME"/.claude/commands/tf-*.md'
+fi
+
 if item starship; then
   cmd starship
   if declare -F starship_precmd >/dev/null; then pass "starship is loaded (the prompt)"; else fail "starship is not loaded"; fi

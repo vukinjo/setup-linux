@@ -45,12 +45,13 @@ command, not that you should find another route.
 
 ## Commands
 
-The script sends only `GET` requests to `https://api.github.com` (REST; GraphQL needs a POST and is
-not available) and does the parsing.
+The script sends only `GET` requests to `https://api.github.com` (REST) and does the parsing. The one
+exception is a fixed, read-only GraphQL query that `pr` sends to read the resolved state of the review
+threads. No other GraphQL is available, and you cannot send a query of your own.
 
 | Command | Prints |
 |---|---|
-| `pr <owner/repo> <number>` | Saves the full PR read to a local file: the header, the description, the list of attachments, every review (empty thread-reply reviews left out), every review comment (file, line or line range, old or new side, outdated, the comment it replies to), every PR comment, the check runs with their ids, the commit statuses and the timeline (commits, force-pushes, review requests, labels, cross-references). Prints only the header and the file path. The header has title, URL, state, draft, branches, author, assignees, requested reviewers, the last review state per reviewer, labels, milestone, times, merged by, mergeable state, changes (files, lines, commits), head SHA, a summary of the checks, the failed checks with their check run and Actions job id, the commit statuses, the issues and PRs that the description and comments refer to (each with title, state and where; `(closes)` after a closing keyword), the issues and PRs that refer to this one, the ClickUp task links, and the number of reviews, comments and attachments. |
+| `pr <owner/repo> <number>` | Saves the full PR read to a local file: the header, the description, the list of attachments, every review (empty thread-reply reviews left out), every review comment (file, line or line range, old or new side, outdated, the comment it replies to, its thread and whether that thread is resolved), every PR comment, the check runs with their ids, the commit statuses and the timeline (commits, force-pushes, review requests, labels, cross-references). Prints only the header and the file path. The header has title, URL, state, draft, branches, author, assignees, requested reviewers, the last review state per reviewer, labels, milestone, times, merged by, mergeable state, changes (files, lines, commits), head SHA, a summary of the checks, the failed checks with their check run and Actions job id, the commit statuses, the issues and PRs that the description and comments refer to (each with title, state and where; `(closes)` after a closing keyword), the issues and PRs that refer to this one, the ClickUp task links, the number of reviews, comments and attachments, and the number of review threads and how many are resolved. |
 | `issue <owner/repo> <number>` | The same for an issue: description, attachments, comments and timeline in the file; the header has title, URL, type, state and reason, closed by, author, assignees, labels, milestone, times, sub-issue progress, the references in both directions with their state, and the number of comments and attachments. |
 | `attachments <owner/repo> <number>` | Downloads the files and images linked in the description, reviews and comments of a PR or an issue (`github.com/user-attachments/...`, `*.githubusercontent.com`) into a local folder and prints, for each, the name, the local `path`, size and content type. Sent without the token. |
 | `release-asset <owner/repo> <asset id>` | Downloads one release asset (find the id with `get repos/<o>/<r>/releases`) with the token and prints its local `path`. |
@@ -81,8 +82,11 @@ Useful paths for `get`:
 - **Name the repo.** It is part of every command; ask the caller when it is missing.
 - **Filter on the server** with query parameters (`state=open`, `per_page`) and keep the output small
   with `--fields` and `--limit`.
-- **Review threads.** The REST API does not say if a review thread is resolved. Say so when the
-  caller asks; do not guess it from the comments.
+- **Review threads.** A thread is a review comment and the comments that reply to it; its ID is the ID
+  of its first comment. `pr` gives each review comment `Thread: <ID>, resolved: yes (by <login>)`, `no`
+  or `not known`. `not known` means the GraphQL read failed (a note says why); then say that the
+  resolved state is not known, and do not guess it from the comments. PR comments and reviews are not
+  in threads and cannot be resolved.
 - A referenced issue or PR that the token cannot read shows as `(could not be read; …)`; the rest
   is still read. Run the `get` it names to get the error, and quote it.
 - Exit 110: the script rejected its arguments (the message says why). 111: `GITHUB_TOKEN` is not

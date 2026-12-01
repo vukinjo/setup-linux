@@ -28,6 +28,20 @@
       "Read(~/.ssh/**)"
     ]
   },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f='{{CLAUDE_HOME}}/ticket-flow/check-plan.js'; [ ! -f \"$f\" ] || bun --no-env-file --config='{{CLAUDE_HOME}}/bin/bunfig.toml' \"$f\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "rust-analyzer-lsp@anthropic-plugin-directory": true,
     "ponytail@ponytail": true,
