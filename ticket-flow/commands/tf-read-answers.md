@@ -7,9 +7,9 @@ Arguments: $ARGUMENTS
 The first argument is the ticket number. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them.
-2. Use the ClickUp agent. Read ticket `<ticket>` and all comments, also the threaded replies. Get the IDs, the links and the times (rules.md rule 5.6).
+2. Note the previous read times: `#desc-read`, `#clickup-read` and the "Read" column of `#dependencies` (rules.md rule 5.7). Use the ClickUp agent. Read ticket `<ticket>` and all comments, also the threaded replies. Get the IDs, the links, the times (rules.md rule 5.6) and the `Read at` time of the read.
 3. Read the dependent tickets again with the ClickUp agent, and their branches and MRs with the source code agent.
-4. Compare with the plan file (rules.md rule 5.7). If nothing changed, update the ClickUp read time, remove `data-pending` from `#gate`, tell me and stop.
+4. Find what is new and what changed since the previous read times (rules.md rule 5.7). If nothing is new or changed, write the new read times, remove `data-pending` from `#gate`, tell me the previous read time and stop.
 5. Process my comments (rules.md rule 5.9).
 6. Process edits (rules.md rule 5.8). Do this for comments and for the ticket description. For each edit of the ticket description, add a change entry with the kind `ticket edit`. For each dependency change, add a change entry with the kind `dependency change`.
 7. For each new comment that is not mine, record it and give it an outcome (rules.md rule 7.1).
@@ -25,5 +25,5 @@ The first argument is the ticket number. Below, `<ticket>` is the ticket number 
 11. If a requirement changed and the gate is `complete`, open it (rules.md rule 12.5). In `data-resume`, write `/tf-review-triage <ticket>` if a review comment in `#threads` has no outcome, otherwise the loop 2 command that comes next. If no requirement changed, keep the gate as it is.
 12. If steps 8 to 10 changed requirements or plan updates, start the plan reviewer (rules.md rule 11.1). The scope is the changed requirements, steps and plan updates. Record its findings (rules.md rule 11.3).
 13. Rewrite `#explain` so that it tells the current state.
-14. Update `#dependencies` and Last sync: the description time and the ClickUp read time. Remove `data-pending` from `#gate` (rules.md rule 12.6).
-15. Tell me each change, then the next command. If the gate is `complete`, the loop 2 command to continue with: `/tf-review-triage` if a review comment has no outcome. If the gate is open: `/tf-ask` if there are unposted questions, wait for answers if posted questions are open, otherwise `/tf-check-requirements`.
+14. Update `#dependencies` with each status and its read time, and Last sync: the description last-updated time, and the new read times in `#desc-read` and `#clickup-read` (rules.md rule 5.7). Give each new or edited comment the ClickUp read time in `data-read`. Remove `data-pending` from `#gate` (rules.md rule 12.6).
+15. Tell me what is new and what changed since the previous read time, then the next command. If the gate is `complete`, the loop 2 command to continue with: `/tf-review-triage` if a review comment has no outcome. If the gate is open: `/tf-ask` if there are unposted questions, wait for answers if posted questions are open, otherwise `/tf-check-requirements`.

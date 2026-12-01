@@ -92,7 +92,14 @@ Use these words with these meanings only.
 4. Do not renumber steps. Give a new step the next free number, its own step section and the status `open`.
 5. Set the status `implemented, not pushed` only in `/tf-implement`. I set all other statuses.
 6. For each comment, record: the comment ID, the link to the comment (rule 1) in `data-url`, the author, the created time, the last-updated time, the time that you read it and the outcome. A ClickUp reply is a comment too. Its link needs the ID of the comment it replies to.
-7. A comment is new if its ID is not in the plan file. A comment or the ticket description is edited if its last-updated time is later than the recorded time.
+7. **Read times.** Each read records when it happened, so that the next read knows what is new and what changed.
+   - The read time is the `Read at` line of the agent's output (UTC, with seconds and `Z`, for example `2026-12-02T09:15:42Z`). If the output has none, take the UTC time right before the read (`date -u +%Y-%m-%dT%H:%M:%SZ`).
+   - Record it in each place that the read covers: the ticket description in `#desc-read`, the ClickUp comments in `#clickup-read`, the MR (its state, head commit and review comments) in `#source-read`, each comment in its `data-read`, each thread section in its `data-read` (with its resolved state), and each dependency in the "Read" column of `#dependencies`.
+   - Before you overwrite a read time, keep its previous value: the comparison below uses it. Overwrite it only when the read is recorded in the plan file.
+   - **New since the previous read:** a comment whose ID is not in the plan file, or whose created time is later than the previous read time of its source.
+   - **Changed since the previous read:** a comment or the ticket description whose last-updated time is later than the recorded last-updated time; a value without a last-updated time (the MR state, the head commit, the resolved state of a thread, the status of a dependency) that differs from the recorded value.
+   - The ID and the recorded last-updated times come from the system that was read, so a wrong local clock does not hide a change. Compare all times as UTC; a time without `Z` from an older read counts as UTC.
+   - Tell me what is new and what changed, with the previous read time that you compared against.
 8. An edit does not change the idea of a comment. For an edit, update the text and the last-updated time in place. Keep the outcome. Do not move it.
 9. My comments are reply blocks that I posted. Find the saved reply block. Mark it `posted`. Record the link to my comment (rule 1) in `data-url` of the reply block. Do not give my comments an outcome. If my posted review comment is the first comment of a thread that has no section, move its reply block into a new thread section at the end of `#threads`. The ID of my comment is the thread ID.
 10. When a fetch is complete, update only the parts of Last sync that you fetched.
@@ -144,7 +151,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Plan update | `#plan-updates`, newest last |
 | Decision (optional) | `#decisions` |
 | Plan question (optional) | `#plan-questions` |
-| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR, and a table with each related ticket, its relation, its status, its branch and its MR state |
+| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR, and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7) |
 | ClickUp comment, change entry | `#clickup-comments`, in date order |
 | ClickUp reply block | `#clickup-replies` |
 | MR description | `#mr`: the MR in `#mr-id` and the text to paste in `.mr-text` |
@@ -157,7 +164,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 
 No command writes decisions or plan questions on its own. Add them when I ask, or when a step cites `D` or `Q` refs that the file does not hold yet. The page hides their boxes while they are empty.
 
-Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them. Write `not given` when the source has no value. The page shows a time as written and does not convert it.
+Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them. Read times (rule 5.7) always have seconds and `Z`. Write `not given` when the source has no value. The page shows a time as written and does not convert it.
 
 **Gate**
 
@@ -198,7 +205,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - Write it for a reader who does not know the code. Name a file, a function or a field only when the reader needs it to follow the problem, and explain it in the same sentence.
 - Keep it short: about ten sentences. Use a list only for things that are compared or counted.
 - `/tf-analyze` writes it. Every command that changes a requirement, adds a plan update, answers a question or changes a step rewrites it so that it tells the current state. It has no ref and no history.
-- Name the person who decides an open point by name, not by role: "Pascal decides", not "the ticket creator decides".
+- Name the person who decides an open point by name, not by role: "Nora decides", not "the ticket creator decides".
 
 **MR description**
 
@@ -295,7 +302,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 **Thread section and review comment**
 
 ```html
-<section class="thread" id="T1" data-thread="146376" data-discussion="DISCUSSION-ID" data-resolved="no">
+<section class="thread" id="T1" data-thread="146376" data-discussion="DISCUSSION-ID" data-resolved="no" data-read="2026-10-24T10:00:12Z">
   <h3>Short title</h3>
   <article class="comment" id="GC1" data-kind="comment" data-id="146376" data-url="MR-COMMENT-LINK" data-author="name" data-file="src/x.ts"
            data-line="42" data-created="..." data-updated="..." data-read="..." data-head="MR-HEAD-SHA" data-outcome="change">Text</article>
@@ -306,6 +313,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `data-thread`: the thread ID (rule 4). Set it once. Do not change it.
 - `data-discussion`: the full thread key (rule 5.13).
 - `data-resolved`: `yes` or `no` when the source code system gives the resolved state (rule 5.13). Leave it out otherwise.
+- `data-read`: the read time (rule 5.7) of the read that wrote `data-resolved`.
 - `<h3>`: a short title for the thread.
 - `data-head` of a review comment: the full MR head commit when you first record the comment. Do not change it on an edit or on a later read.
 - `data-file` and `data-line`: the file and line of a comment on the code. Leave them out for a general comment.
@@ -314,7 +322,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 **Reply block**
 
 ```html
-<div class="reply" id="GR7" data-kind="question" data-for="Tobi" data-comment="COMMENT-ID"
+<div class="reply" id="GR7" data-kind="question" data-for="Felix" data-comment="COMMENT-ID"
      data-posted="no" data-answered="no" data-contains="" data-url="">
   <script type="text/markdown" class="reply-text">Only the text to paste.</script>
   <p class="answer"></p>

@@ -24,9 +24,9 @@ The first argument is the ticket number. Below, `<ticket>` is the ticket number 
 6. Use the source code agent. Find the branches whose name contains the number of this ticket or of those tickets, and their MRs. Get the state of each MR.
 7. Create the ticket folder `~/ticket-flow/<ticket>/` (with `~/ticket-flow` itself) if it does not exist. Copy the plan template (rules.md rule 1) to the plan file. Replace `{{TICKET}}` with the ticket number and `{{TICKET_URL}}` with the ticket link (rules.md rule 1).
 8. Save the read in the plan file before you analyze it:
-   a. The ticket description as read in `#description`, its last-updated time, the time that you read it, the ClickUp read time and the source code read time in Last sync.
-   b. Each comment and reply in `#clickup-comments` (rules.md rule 5.6), without an outcome yet.
-   c. `#dependencies`: each ticket, its relation, its status, its branch and its MR state.
+   a. The ticket description as read in `#description` and its last-updated time in Last sync. The read times (rules.md rule 5.7): the `Read at` time of the ClickUp agent in `#desc-read` and `#clickup-read`, the `Read at` time of the source code agent in `#source-read`.
+   b. Each comment and reply in `#clickup-comments` (rules.md rule 5.6), with the ClickUp read time in `data-read`, without an outcome yet.
+   c. `#dependencies`: each ticket, its relation, its status, its branch, its MR state and its read time.
    d. The project: the absolute path of the project folder (the folder where the session runs) in `#project-dir` and the repository in `#repo` (rules.md rule 5.18).
    e. The gate event "Loop 1 started" with the state `open`. Keep the gate `open`.
 

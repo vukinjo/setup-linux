@@ -44,6 +44,8 @@ const kids = (el, test) => (el.children ?? []).filter((c) => c.tag !== "#text" &
 
 const TIME = /^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?Z?)?$/;
 const DATE = /^\d{4}-\d\d-\d\d$/;
+// A read time (rules.md rule 5.7): UTC with seconds and Z, as the agents print it in their "Read at" line.
+const READ = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
 const OUTCOMES = {
   clickup: ["answer", "in plan", "requirement", "question", "no change needed", "my comment"],
   review: ["answer", "change", "ask reviewer", "requirements", "follow-up", "no change needed", "my comment"],
@@ -65,6 +67,8 @@ export function check(html) {
   const container = (id) => byId.get(id);
   const inside = (el, id) => !!up(el, (n) => n.attrs.id === id);
   const isTime = (v) => v === "not given" || TIME.test(v ?? "");
+  const isRead = (v) => READ.test(v ?? "");
+  const readMsg = "a read time is UTC with seconds and Z, the agent's Read at time (rule 5.7)";
 
   // The page structure from the template
   for (const id of CONTAINERS) if (!byId.has(id)) say(null, `the container #${id} is missing: the page structure of the template was changed (rule 5.1)`);
@@ -125,6 +129,8 @@ export function check(html) {
       need(el, "data-thread"); need(el, "data-discussion");
       if ("data-resolved" in el.attrs && !["yes", "no"].includes(el.attrs["data-resolved"])) say(el, `data-resolved="${el.attrs["data-resolved"]}" is not allowed: "yes", "no", or leave it out`);
       if (!kids(el, (c) => c.tag === "h3").length) say(el, "a thread section needs an <h3> title");
+      if ("data-read" in el.attrs && !isRead(el.attrs["data-read"])) say(el, `data-read="${el.attrs["data-read"]}": ${readMsg}`);
+      if ("data-resolved" in el.attrs && !("data-read" in el.attrs)) say(el, "a thread with data-resolved needs data-read: when the resolved state was read");
     } else if (hasClass(el, "comment")) {
       const review = inside(el, "threads");
       if (review) { parentIs((p) => hasClass(p, "thread"), "a thread section"); idIs(/^GC\d+$/, "review comment"); }
@@ -132,7 +138,8 @@ export function check(html) {
       need(el, "data-kind", ...oneOf(["comment", "ticket edit", "dependency change"]));
       if (el.attrs["data-kind"] === "comment") {
         need(el, "data-id"); need(el, "data-url"); need(el, "data-author");
-        for (const a of ["data-created", "data-updated", "data-read"]) need(el, a, isTime, "write YYYY-MM-DDTHH:MM or \"not given\"");
+        for (const a of ["data-created", "data-updated"]) need(el, a, isTime, "write YYYY-MM-DDTHH:MM or \"not given\"");
+        need(el, "data-read", isRead, readMsg);
       }
       if (review) need(el, "data-head", (v) => /^[0-9a-f]{7,40}$/i.test(v), "the MR head commit SHA");
       const o = el.attrs["data-outcome"], list = OUTCOMES[review ? "review" : "clickup"];
@@ -179,7 +186,8 @@ export function check(html) {
   }
   for (const id of ["desc-updated", "desc-read", "clickup-read", "source-read"]) {
     const t = container(id) && textOf(container(id)).trim();
-    if (t && t !== "–" && !isTime(t)) say(container(id), `#${id} is "${t}": write YYYY-MM-DDTHH:MM or "not given"`);
+    if (!t || t === "–") continue;
+    if (id === "desc-updated" ? !isTime(t) : !isRead(t)) say(container(id), `#${id} is "${t}": ${id === "desc-updated" ? "write YYYY-MM-DDTHH:MM or \"not given\"" : readMsg}`);
   }
   if (all.some((e) => hasClass(e, "req")) && textOf(container("project-dir") ?? { tag: "#text", text: "–" }).trim() === "–") say(container("project-dir"), "#project-dir is empty: write the absolute path of the project folder (rule 5.18)");
 

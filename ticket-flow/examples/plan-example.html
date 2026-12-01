@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>86c1abcd · Plan file</title>
+<!--
+  Example plan file of the ticket flow: a ticket after loop 1, loop 2 and one review round, with the MR open and
+  waiting for the next review. The ticket, the people and the code are made up.
+  It links the view as ../plan-view.css and ../plan-view.js, so that it opens from ticket-flow/examples/ in the
+  repository. A real plan file in ~/ticket-flow/<ticket>/ links ../../.claude/ticket-flow/plan-view.css and .js.
+  Check it with: bun ticket-flow/check-plan.js ticket-flow/examples/plan-example.html
+-->
+<link rel="stylesheet" href="../plan-view.css">
+<style>script[type="text/markdown"] { display: block; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; }</style>
+</head>
+<body>
+<p id="view-missing">The view of this plan file did not load: plan-view.js is missing. All content is below.</p>
+<div class="layout">
+<nav id="side" aria-label="Contents"></nav>
+<main>
+
+<header>
+  <h1>Ticket <a href="https://app.clickup.com/t/90000001/86c1abcd" target="_blank" rel="noopener">86c1abcd</a></h1>
+  <div class="meta">Plan file. Made from the ticket-flow template. The view script builds the page from the markup: the gate, the Needs me summary, the requirements, the step cards, the review threads, the navigation and the Copy buttons.</div>
+  <div class="meta">The steps of the flow and the rules: <a href="../README.md">README.md</a> and <a href="../rules.md">rules.md</a>.</div>
+</header>
+
+<section id="last-sync" class="box">
+  <h2>Last sync</h2>
+  <p>Ticket ID: <code>86c1abcd</code> · Description last updated: <span id="desc-updated">2026-11-25T14:02:11Z</span> · Description read: <span id="desc-read">2026-12-02T09:15:42Z</span></p>
+  <p>ClickUp last read: <span id="clickup-read">2026-12-02T09:15:42Z</span> · Source code last read: <span id="source-read">2026-12-02T09:20:31Z</span></p>
+  <p>Project folder: <code id="project-dir">/home/lena/projects/shop-core</code> · Repository: <code id="repo">laravel/shop/shop-core</code></p>
+  <details><summary>Description as read</summary><div id="description"><script type="text/markdown">Orders from the marketplace sometimes arrive without a shipping address. The import rejects them today, so they are lost until someone re-sends them by hand. The address usually follows a few hours later through the address webhook.
+
+## Changes
+
+1. Import an order without a shipping address and give it the status `address_missing`.
+2. When the address webhook brings the address later, complete the order without a new import.
+3. In the admin order list, add a filter "Address missing" with the number of such orders.
+
+## Acceptance criteria
+
+- [ ] An order without a shipping address is imported, not rejected.
+- [ ] Its status is `address_missing`.
+- [ ] A later address webhook completes the order; no second import runs.
+- [ ] The admin filter "Address missing" lists these orders and shows their number.
+- [ ] ~~The customer gets an email that asks for the address.~~</script></div></details>
+</section>
+
+<section class="box"><h2>Requirements gate</h2><div id="gate" data-state="complete">
+  <article class="gate-event" id="G1" data-state="open" data-date="2026-11-24T09:40">Loop 1 started.</article>
+  <article class="gate-event" id="G2" data-state="complete" data-date="2026-11-26T10:05">Requirements confirmed complete.</article>
+  <article class="gate-event" id="G3" data-state="open" data-date="2026-12-01T11:20">Review comment GC3 asks to reject orders without a postcode, which R1 does not allow. Question CR4 for Nora.</article>
+  <article class="gate-event" id="G4" data-state="complete" data-date="2026-12-02T09:30">Requirements confirmed complete again: Nora keeps R1 (answer CC7).</article>
+</div></section>
+
+<section class="box"><h2>Requirements</h2><div id="requirements">
+  <article class="req" id="R1" data-state="clear" data-source="CH1, AC1, CC7">An order without a shipping address is imported, not rejected. This also covers an address without a postcode: it counts as a missing address.</article>
+  <article class="req" id="R2" data-state="clear" data-source="CH1, AC2, CC2, Q1">Such an order gets the status <code>address_missing</code>, in line with the other state names.</article>
+  <article class="req" id="R3" data-state="clear" data-source="CH2, AC3, CC4">A later address webhook completes the order: the address is stored and the order moves to <code>open</code>. No second import runs. A webhook that arrives twice changes nothing the second time.</article>
+  <article class="req" id="R4" data-state="clear" data-source="CH3, AC4, CC1, CC6">The admin order list has a filter "Address missing" that lists these orders and shows their number.</article>
+  <article class="req" id="R5" data-state="clear" data-source="AC5, CC5">Dropped: the email to the customer moved to the follow-up ticket 86c1ffff (CC5).</article>
+</div></section>
+
+<section class="box"><h2>The problem in simple terms</h2><div id="explain">
+  <p>Marketplace orders that arrive without a shipping address are lost: the shop rejects them, and someone has to ask for them again.</p>
+  <p>The import treats a missing address as an error, although the address almost always follows a few hours later through a second message from the marketplace.</p>
+  <p><b>The fix:</b> the shop keeps such an order with the status "address missing", completes it when the address arrives, and shows these orders to the admins with their number.</p>
+  <p><b>Open:</b> nothing. The email to the customer is a separate ticket (R5).</p>
+  <p><b>One technical catch:</b> the marketplace sometimes sends the address message twice, so completing the order must not run twice (U1).</p>
+</div></section>
+
+<section class="box"><h2 id="plan-h">Plan</h2><div id="plan">
+  <section class="step" id="S1" data-status="pushed">
+    <h3>1. Import orders without a shipping address</h3>
+    <p>Requirements: R1, R2. Changes: 1. Acceptance criteria: 1, 2. Decisions: D1. Files: app/Services/Import/OrderImporter.php, app/Services/Models/OrderStateService.php, app/Models/Order.php. Reuses: OrderStateService::setState(), the state list in config/order-states.php. Checked: OrderImporter.php:88 throws MissingAddressException when shipping_address is null; config/order-states.php:12 lists the states. Assumed: nothing.</p>
+    <ul class="tests"><li>Test: an imported order without a shipping address is stored with the status address_missing.</li><li>Test: an address without a postcode is stored the same way.</li></ul>
+    <div class="impl">
+      <article class="impl-entry" data-date="2026-11-26">OrderImporter::import() no longer throws for a missing address; it calls OrderStateService::markAddressMissing(). New state address_missing in config/order-states.php. Scope whereAddressMissing on Order for the filter. Tests in tests/Feature/Import/OrderWithoutAddress86c1abcdTest.php.</article>
+    </div>
+  </section>
+  <section class="step" id="S2" data-status="pushed">
+    <h3>2. Complete the order when the address arrives</h3>
+    <p>Requirements: R3. Changes: 2. Acceptance criteria: 3. Files: app/Services/Webhooks/AddressWebhookHandler.php, app/Services/Models/OrderStateService.php. Reuses: the existing address webhook route. Checked: AddressWebhookHandler.php:34 stores the address but does not look at the order state. Assumed: nothing.</p>
+    <ul class="tests"><li>Test: an address webhook for an address_missing order stores the address and sets the status open.</li><li>Test: a second, identical webhook changes nothing.</li></ul>
+    <div class="impl">
+      <article class="impl-entry" data-date="2026-11-26">AddressWebhookHandler::handle() calls OrderStateService::completeAddress() when the order is address_missing; completeAddress() returns early when the address is already stored (U1). No import job is dispatched.</article>
+    </div>
+  </section>
+  <section class="step" id="S3" data-status="pushed">
+    <h3>3. Admin filter "Address missing"</h3>
+    <p>Requirements: R4. Changes: 3. Acceptance criteria: 4. Files: app/Http/Admin/OrderFilter.php, resources/views/admin/orders/index.blade.php. Reuses: the filter pattern of OrderFilter::paymentPending(). Checked: OrderFilter.php:23 builds the filter list. Assumed: nothing.</p>
+    <ul class="tests"><li>Test: the filter lists only address_missing orders and shows their number.</li></ul>
+    <div class="impl">
+      <article class="impl-entry" data-date="2026-11-27">New filter addressMissing() in OrderFilter with the count from Order::whereAddressMissing()->count(); one entry in the filter menu of the order list view.</article>
+    </div>
+  </section>
+</div></section>
+
+<section class="box"><h2>Plan updates</h2><div id="plan-updates">
+  <article class="update" id="U1" data-date="2026-11-24" data-step="2" data-implemented="yes" data-hold="no">
+    <p>The plan reviewer found that the marketplace can send the address webhook twice (Gap). completeAddress() must do nothing when the address is already stored, and a test proves it.</p>
+    <div class="impl"></div>
+  </article>
+  <article class="update" id="U2" data-date="2026-11-25" data-step="2" data-implemented="yes" data-hold="no" data-comment="cu-90002">
+    <p>Nora answered 1.1 to question CR1 (in CC4): the webhook address completes the order and the status moves to open, without a check by an admin.</p>
+    <div class="impl"></div>
+  </article>
+  <article class="update" id="U3" data-date="2026-11-25" data-step="3" data-implemented="yes" data-hold="no" data-comment="edit-2026-11-25">
+    <p>The ticket edit CC6 adds the number of orders to change 3: the filter shows how many orders miss their address.</p>
+    <div class="impl"></div>
+  </article>
+  <article class="update" id="U4" data-date="2026-12-01" data-step="1" data-implemented="yes" data-hold="no" data-comment="9101" data-thread="9101">
+    <p>Review comment GC1 in T1: rename the scope to whereAddressMissing, like the other scopes of Order.</p>
+    <div class="impl">
+      <article class="impl-entry" data-date="2026-12-01">Rename Order::scopeMissingAddress() to scopeWhereAddressMissing() and its two callers in OrderFilter and the test.</article>
+    </div>
+  </article>
+  <article class="update" id="U5" data-date="2026-12-01" data-step="3" data-implemented="dropped" data-hold="GR1" data-comment="9102" data-thread="9102">
+    <p>Review comment GC2 in T2 asks if the filter should also list orders whose address was removed later. On hold for question GR1. Felix answered 1.2 (GC4): only orders that arrive without an address, so this update is dropped.</p>
+    <div class="impl"></div>
+  </article>
+</div></section>
+
+<section class="box"><h2>Decisions</h2><div id="decisions">
+  <article class="decision" id="D1" data-date="2026-11-25">
+    <h3>Where the missing-address check lives</h3>
+    <ul><li>A. In OrderStateService, next to the other state checks</li><li>B. In the import job</li></ul>
+    <p class="picked">Picked: A. The project keeps state rules in OrderStateService (code rules of the project file), and the webhook needs the same check.</p>
+  </article>
+</div></section>
+
+<section class="box"><h2>Plan questions</h2><div id="plan-questions">
+  <article class="pq" id="Q1" data-date="2026-11-24">
+    <h3>Name of the new status</h3>
+    <p>Default: address_missing, like payment_missing. Alternatives: incomplete, on_hold.</p>
+    <p class="answer">Default accepted</p>
+  </article>
+</div></section>
+
+<section class="box"><h2>Dependencies</h2><div id="dependencies">
+  <p>Ticket branch <code>feature/y26/cw48/86c1abcd-orders_without_address</code> from <code>development</code>. MR <a href="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931">!2931</a>, open, waiting for review (read 2026-12-02T09:20:31Z).</p>
+  <table>
+    <tr><th>Ticket</th><th>Relation</th><th>Status</th><th>Branch</th><th>MR state</th><th>Read</th></tr>
+    <tr><td>86c1aaaa: Address webhook handler</td><td>uses its webhook route</td><td>complete</td><td>merged</td><td>!2902 merged</td><td>2026-12-02T09:15:42Z</td></tr>
+    <tr><td>86c1ffff: Email the customer about a missing address</td><td>follow-up, from R5 (file 86c1ffff-email-missing-address.html)</td><td>to do</td><td>none</td><td>none</td><td>2026-12-02T09:15:42Z</td></tr>
+    <tr><td>86c1fffe: One method for the order state checks</td><td>follow-up, from GC5 (file 86c1fffe-state-checks-one-method.html)</td><td>to do</td><td>none</td><td>none</td><td>2026-12-02T09:15:42Z</td></tr>
+  </table>
+</div></section>
+
+<section class="box"><h2>Open questions</h2><div id="open-questions"></div></section>
+
+<section class="box"><h2>MR description</h2><div id="mr" data-written="yes">
+  <p class="mr-meta">For MR <span id="mr-id">!2931</span>. Paste the text into the MR description (on GitLab, in the source editor).</p>
+  <script type="text/markdown" class="mr-text"># Title
+
+FEAT: [86c1abcd] Import orders without a shipping address
+
+# Description
+
+[ClickUp](https://app.clickup.com/t/90000001/86c1abcd)
+
+## Why
+
+Marketplace orders without a shipping address are rejected by the import (`MissingAddressException` in `OrderImporter`). They are lost until someone re-sends them, although the address arrives a few hours later through the address webhook.
+
+## What changed
+
+- **Import:** an order without a shipping address, or without a postcode, is stored with the new status `address_missing` instead of being rejected.
+- **Address webhook:** for an `address_missing` order, the webhook stores the address and sets the status `open`. A second identical webhook changes nothing. No import runs again.
+- **Admin:** the order list has a filter "Address missing" with the number of such orders.
+
+Behavior for orders that arrive with an address is unchanged.
+
+## Validation
+
+`OrderWithoutAddress86c1abcdTest`:
+
+| Acceptance | Test |
+|----|------|
+| 1. An order without a shipping address is imported | `test_order_without_address_is_imported` |
+| 2. Its status is `address_missing` | `test_order_without_address_is_imported` |
+| 3. A later address webhook completes the order | `test_address_webhook_completes_order`, `test_second_webhook_changes_nothing` |
+| 4. The admin filter lists them with their number | `test_admin_filter_lists_address_missing_orders` |
+| ~~5. The customer gets an email~~ | Crossed out (2026-11-25): moved to a separate ticket |
+
+Also: `test_address_without_postcode_counts_as_missing`. The import and webhook suites pass locally.
+
+## Open questions answered with defaults
+
+- **Name of the new status**
+  Default: `address_missing`, like `payment_missing`.
+  Other answer: `incomplete` would need a second translation key.
+
+## Rollout and recovery
+
+The deploy adds the status `address_missing` to the state config; no migration. Recovery is a revert of this MR; orders already stored as `address_missing` stay and can be completed by the webhook or by hand.
+
+## Review focus
+
+- **Webhook twice:** `OrderStateService::completeAddress()` returns early when the address is already stored.
+- **Postcode:** an address without a postcode counts as missing, as the ticket owner confirmed.
+
+## Ready for review
+
+- [x] I reviewed the complete diff
+- [x] Relevant checks pass
+- [x] The validation evidence is included
+- [x] Rollout and recovery are clear</script>
+  <p class="mr-meta mr-note-meta">ClickUp comment for the first push, to post after the push (I7). Not for pushes after review comments.</p>
+  <script type="text/markdown" class="mr-note">BRANCH PUSHED (Ready for Code Review)
+
+MR: https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931
+Reviewer Assigned: Felix</script>
+  <details class="fold">
+    <summary class="label">How to fill it in</summary>
+    <dl>
+      <dt>Every section</dt>
+      <dd>Delete a section that has nothing to say, with its heading. Keep the order of the others.</dd>
+      <dt>Title</dt>
+      <dd>The commit title pattern of the project file. The MR rules of the project file apply to all sections.</dd>
+    </dl>
+  </details>
+</div></section>
+
+<section class="box"><h2>Review threads</h2><div id="threads">
+  <section class="thread" id="T1" data-thread="9101" data-discussion="3f1c9a7e2b0d4c18a6e5" data-resolved="yes" data-read="2026-12-02T09:20:31Z">
+    <h3>Scope name</h3>
+    <article class="comment" id="GC1" data-kind="comment" data-id="9101" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9101" data-author="Felix" data-file="app/Models/Order.php" data-line="41"
+             data-created="2026-11-28T15:10:04Z" data-updated="2026-11-28T15:10:04Z" data-read="2026-11-29T08:30:10Z" data-head="a41f0c9e7d2b" data-outcome="change">Could this be called whereAddressMissing, like the other scopes?</article>
+    <div class="reply" id="GR2" data-kind="confirmation" data-for="Felix" data-comment="9101" data-posted="yes" data-answered="no" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9140">
+      <script type="text/markdown" class="reply-text">Renamed it to `scopeWhereAddressMissing()` in the follow-up.</script>
+      <p class="answer"></p>
+    </div>
+  </section>
+  <section class="thread" id="T2" data-thread="9102" data-discussion="8b27d0e41f6a9c35e0b1" data-resolved="yes" data-read="2026-12-02T09:20:31Z">
+    <h3>Filter scope</h3>
+    <article class="comment" id="GC2" data-kind="comment" data-id="9102" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9102" data-author="Felix" data-file="app/Http/Admin/OrderFilter.php" data-line="23"
+             data-created="2026-11-28T15:16:40Z" data-updated="2026-11-28T15:16:40Z" data-read="2026-11-29T08:30:01Z" data-head="a41f0c9e7d2b" data-outcome="ask reviewer">Should this also catch orders where the address was removed later?</article>
+    <div class="reply" id="GR1" data-kind="question" data-for="Felix" data-comment="9102" data-posted="yes" data-answered="yes" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9121">
+      <script type="text/markdown" class="reply-text">1. The filter uses the status `address_missing`, which only the import sets (`OrderImporter.php:88`). An address removed later leaves the order `open`. Should the filter list those orders too?
+   - 1.1 Yes: a removed address also sets `address_missing`, and the filter lists the order.
+   - 1.2 No: the filter lists only orders that arrive without an address, as the ticket describes.
+
+   Without an answer: 1.2.</script>
+      <p class="answer">1.2, only at import. Removing an address is an admin action anyway.</p>
+    </div>
+    <article class="comment" id="GC4" data-kind="comment" data-id="9125" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9125" data-author="Felix"
+             data-created="2026-11-30T09:02:51Z" data-updated="2026-11-30T09:02:51Z" data-read="2026-12-01T08:45:28Z" data-head="a41f0c9e7d2b" data-outcome="answer">1.2, only at import. Removing an address is an admin action anyway.</article>
+  </section>
+  <section class="thread" id="T3" data-thread="9103" data-discussion="c0d93b5a7e18f2466a2d" data-resolved="no" data-read="2026-12-02T09:20:31Z">
+    <h3>Missing postcode</h3>
+    <article class="comment" id="GC3" data-kind="comment" data-id="9103" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9103" data-author="Ann" data-file="app/Services/Import/OrderImporter.php" data-line="88"
+             data-created="2026-11-29T10:44:12Z" data-updated="2026-11-29T10:44:12Z" data-read="2026-12-01T08:45:07Z" data-head="a41f0c9e7d2b" data-outcome="requirements">Orders without a postcode should still be rejected, we can't ship them.</article>
+    <div class="reply" id="GR3" data-kind="confirmation" data-for="Ann" data-comment="9103" data-posted="yes" data-answered="no" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9142">
+      <script type="text/markdown" class="reply-text">The ticket now says an address without a postcode counts as a missing address: the order is kept as `address_missing` and shows up in the admin filter until the webhook brings the full address. So the importer stays as it is.</script>
+      <p class="answer"></p>
+    </div>
+  </section>
+  <section class="thread" id="T4" data-thread="9104" data-discussion="5e8a2f61c9d07b34e1f8" data-resolved="yes" data-read="2026-12-02T09:20:31Z">
+    <h3>State checks in one method</h3>
+    <article class="comment" id="GC5" data-kind="comment" data-id="9104" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9104" data-author="Ann" data-file="app/Services/Models/OrderStateService.php" data-line="57"
+             data-created="2026-11-29T10:51:30Z" data-updated="2026-11-29T10:51:30Z" data-read="2026-12-01T08:45:10Z" data-head="a41f0c9e7d2b" data-outcome="follow-up">While you're here, the other missing-data checks could go into one method too.</article>
+    <div class="reply" id="GR4" data-kind="confirmation" data-for="Ann" data-comment="9104" data-posted="yes" data-answered="no" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9143">
+      <script type="text/markdown" class="reply-text">That moves to a separate ticket: https://app.clickup.com/t/90000001/86c1fffe</script>
+      <p class="answer"></p>
+    </div>
+  </section>
+  <section class="thread" id="T5" data-thread="9105" data-discussion="91b4e7c03a5d28f6c7e0">
+    <h3>General</h3>
+    <article class="comment" id="GC6" data-kind="comment" data-id="9105" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9105" data-author="Ann"
+             data-created="2026-11-29T11:02:08Z" data-updated="2026-11-29T11:02:08Z" data-read="2026-12-01T08:45:01Z" data-head="a41f0c9e7d2b" data-outcome="no change needed">Nice clean split between import and state service.</article>
+  </section>
+</div></section>
+
+<section class="box"><h2>ClickUp comments</h2><div id="clickup-comments">
+  <article class="comment" id="CC1" data-kind="comment" data-id="cu-90001" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90001" data-author="Nora"
+           data-created="2026-11-20T08:12:00Z" data-updated="2026-11-20T08:12:00Z" data-read="2026-11-24T09:35:28Z" data-outcome="in plan">Please make sure the admins can find these orders.</article>
+  <article class="comment" id="CC2" data-kind="comment" data-id="cu-90003" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90003" data-author="Felix"
+           data-created="2026-11-21T13:40:00Z" data-updated="2026-11-21T13:40:00Z" data-read="2026-11-24T09:35:07Z" data-outcome="requirement">Name the status like the existing ones, e.g. address_missing.</article>
+  <article class="comment" id="CC3" data-kind="comment" data-id="cu-90010" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010" data-author="Lena Park"
+           data-created="2026-11-24T15:02:00Z" data-updated="2026-11-24T15:02:00Z" data-read="2026-11-25T09:00:10Z" data-outcome="my comment">1. When the address arrives later through the address webhook, the order still has the status address_missing. What should happen then?</article>
+  <article class="comment" id="CC4" data-kind="comment" data-id="cu-90002" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010&amp;threadedComment=cu-90002" data-author="Nora"
+           data-created="2026-11-25T08:31:00Z" data-updated="2026-11-25T08:31:00Z" data-read="2026-11-25T09:00:01Z" data-outcome="answer">1.1 and 2.1</article>
+  <article class="comment" id="CC5" data-kind="comment" data-id="cu-90011" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90011" data-author="Nora"
+           data-created="2026-11-25T08:35:00Z" data-updated="2026-11-25T08:35:00Z" data-read="2026-11-25T09:00:28Z" data-outcome="requirement">Let's do the email in a separate ticket, the template needs marketing first.</article>
+  <article class="comment" id="CC6" data-kind="ticket edit" data-id="edit-2026-11-25"
+           data-created="2026-11-25T14:02:11Z" data-updated="2026-11-25T14:02:11Z" data-read="2026-11-25T15:00:07Z" data-outcome="requirement">Change 3 now asks for the number of orders in the filter, and criterion 5 (email) is struck.</article>
+  <article class="comment" id="CC8" data-kind="comment" data-id="cu-90020" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90020" data-author="Lena Park"
+           data-created="2026-11-28T09:10:00Z" data-updated="2026-11-28T09:10:00Z" data-read="2026-11-29T08:30:10Z" data-outcome="my comment">BRANCH PUSHED (Ready for Code Review)</article>
+  <article class="comment" id="CC9" data-kind="comment" data-id="cu-90030" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90030" data-author="Lena Park"
+           data-created="2026-12-01T13:00:00Z" data-updated="2026-12-01T13:00:00Z" data-read="2026-12-02T09:15:01Z" data-outcome="my comment">1. A review comment asks to keep rejecting orders without a postcode. What should happen with them?</article>
+  <article class="comment" id="CC7" data-kind="comment" data-id="cu-90031" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90030&amp;threadedComment=cu-90031" data-author="Nora"
+           data-created="2026-12-02T08:58:00Z" data-updated="2026-12-02T08:58:00Z" data-read="2026-12-02T09:15:28Z" data-outcome="answer">1.1, keep them like a missing address.</article>
+</div></section>
+
+<section class="box"><h2>My ClickUp replies</h2><div id="clickup-replies">
+  <div class="reply" id="CR1" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
+    <script type="text/markdown" class="reply-text">1. When the address arrives later through the address webhook, the order still has the status `address_missing`. What should happen then?
+   - 1.1 The order is completed: the address is stored and the status moves to `open`.
+   - 1.2 The address is stored, and an admin moves the order to `open` by hand.
+
+   Without an answer: 1.2.</script>
+    <p class="answer">1.1</p>
+  </div>
+  <div class="reply" id="CR2" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
+    <script type="text/markdown" class="reply-text">2. The marketplace sometimes sends the same address webhook twice. How should a second, identical webhook be handled?
+   - 2.1 It changes nothing: the order is already complete.
+   - 2.2 It is logged as a warning, and nothing else changes.
+
+   Without an answer: 2.1.</script>
+    <p class="answer">2.1</p>
+  </div>
+  <div class="reply" id="CR3" data-kind="combined" data-for="Nora" data-posted="yes" data-answered="no" data-contains="CR1, CR2" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
+    <script type="text/markdown" class="reply-text">1. When the address arrives later through the address webhook, the order still has the status `address_missing`. What should happen then?
+   - 1.1 The order is completed: the address is stored and the status moves to `open`.
+   - 1.2 The address is stored, and an admin moves the order to `open` by hand.
+
+   Without an answer: 1.2.
+2. The marketplace sometimes sends the same address webhook twice. How should a second, identical webhook be handled?
+   - 2.1 It changes nothing: the order is already complete.
+   - 2.2 It is logged as a warning, and nothing else changes.
+
+   Without an answer: 2.1.</script>
+    <p class="answer"></p>
+  </div>
+  <div class="reply" id="CR4" data-kind="question" data-for="Nora" data-comment="9103" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90030">
+    <script type="text/markdown" class="reply-text">1. A review comment asks to keep rejecting orders without a postcode, because they cannot be shipped. The ticket only says that orders without a shipping address are kept. What should happen with an address that has no postcode?
+   - 1.1 It counts as a missing address: the order is kept as `address_missing` and appears in the admin filter.
+   - 1.2 The order is rejected, as today.
+
+   Without an answer: 1.1, the requirement as it is now.</script>
+    <p class="answer">1.1, keep them like a missing address.</p>
+  </div>
+</div></section>
+
+</main>
+</div>
+<script src="../plan-view.js"></script>
+</body>
+</html>

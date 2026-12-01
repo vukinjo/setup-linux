@@ -347,7 +347,7 @@
     `<div><span class="label">Requirements</span><span>${reqs.length ? `${reqs.length - openReqs.length} clear · ${openReqs.length} open` : "none yet"}</span></div>` +
     `<div><span class="label">Steps</span><span class="bar">${steps.map(s => `<i class="${stepTone(stepStatus(s))}" title="${esc(headingText(s))}: ${esc(stepStatus(s))}"></i>`).join("")}</span><span>${counts(tally(steps, stepStatus))}</span></div>` +
     `<div><span class="label">Plan updates</span><span>${counts(tally(updates, u => updState(u).startsWith("on hold") ? "on hold" : updState(u)))}</span></div>` +
-    `<div><span class="label">Review</span><span>${threads.length} threads, ${pushes.length} rounds</span></div>` +
+    `<div><span class="label">Review</span><span>${threads.length} threads, ${pushes.length} round${pushes.length === 1 ? "" : "s"}</span></div>` +
     `<div><span class="label">Replies</span><span>${posted} of ${replies.length} posted</span></div>`));
   const needs = make("div", "needs");
   needs.append(block("Replies to post", listOf(replies.filter(r => r.dataset.kind !== "question" && needsMe(r)).map(r => row(r)), "Nothing to post.")));
