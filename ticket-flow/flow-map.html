@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The ticket flow as a metro map: the two loops, the gate, every step, what each step writes and the states.
+     A copy of the claude.ai artifact "Ticket flow map". Open it in a browser. -->
+<title>Ticket flow map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference for the person who runs the flow
+   IDEA a metro map: loop 1 is a line that ends at a barrier, loop 2 a line that feeds a circle line of review rounds
+   PICTURE the network: requirements line, the gate, the implementation line and the review circle, stations marked by who acts
+   COLOUR white or night ground, ink, blue (loop 1), green (loop 2 build), red (review round), amber (you, the gate)
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: title and figures, then the full-width network; phone: title, one vertical line with the loops as arcs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e8eaed);--mute:light-dark(#5b6270,#9aa3b2);--rule:light-dark(#e3e6eb,#262c36);--soft:light-dark(#f4f6f9,#151a22);--u:light-dark(#0a5cff,#5b93ff);--b:light-dark(#00a05a,#2fc584);--s:light-dark(#e6261f,#ff6a63);--y:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-weight:800;font-size:clamp(22px,2.6vw,30px);line-height:1.1;letter-spacing:-.015em;margin:0 0 6px}
+h3{font-size:18px;margin:0}
+p{margin:0 0 10px;max-width:72ch}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.lead{font-size:18px;color:var(--mute);max-width:64ch}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:14px}
+.figs div{border-top:3px solid var(--ink);padding-top:8px}
+.figs b{display:block;font-size:34px;font-weight:800;line-height:1}
+.figs span{font-size:14px;color:var(--mute)}
+.fig{position:relative;min-height:680px;margin-top:22px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Figtree,system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.legend .st{width:14px;height:14px;border-radius:50%;border:3px solid var(--ink);background:var(--bg)}
+.legend .gate{border-color:var(--y)}
+.legend .you{border-radius:3px;border-color:var(--y);background:var(--y)}
+.legend .dia{width:13px;height:13px;border-radius:2px;border:3px solid var(--y);background:var(--bg);transform:rotate(45deg)}
+.legend .dash{height:0;border-top:3px dashed var(--y);border-radius:0}
+.alt{background:var(--soft)}
+.loops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:18px}
+.loop h3{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.line{width:28px;height:8px;border-radius:4px}
+.step{border-top:1px solid var(--rule);padding:14px 0}
+.step header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:4px solid currentColor;font-weight:800;font-size:12px;background:var(--bg)}
+.badge span{color:var(--ink)}
+.step dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+.step dt{color:var(--mute)}
+.step dd{margin:0}
+.wait{background:color-mix(in srgb,var(--y) 22%,transparent);border-radius:4px;padding:0 4px}
+.gatebox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:18px}
+.checks{margin:0;padding-left:22px;display:grid;gap:6px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;font-size:14px;width:100%;min-width:900px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:center}
+th{font-weight:600;color:var(--mute);vertical-align:bottom}
+td:first-child,th:first-child{text-align:left;white-space:nowrap}
+tr.sep td{border-bottom:2px solid var(--ink)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%}
+.states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:18px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.chip{border:2px solid var(--ink);border-radius:20px;padding:4px 12px;font-weight:600;white-space:nowrap}
+.chip.ok{border-color:var(--b)}.chip.no{border-color:var(--s);text-decoration:line-through}.chip.hold{border-color:var(--y)}
+.arr{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.arr::after{content:"→";font-size:18px;color:var(--ink)}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:900px){.loops,.states,.gatebox{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{min-height:0}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Ticket flow map</h1>
+        <p class="lead">Two loops take a ClickUp ticket to a merged MR. Loop 1 asks in ClickUp until the requirements are complete; only then does loop 2 build, open the MR and work through the review rounds on GitHub or GitLab.</p>
+      </div>
+      <div class="figs">
+        <div><b>2</b><span>loops, joined by one gate</span></div>
+        <div><b>23</b><span>commands, one of them any time</span></div>
+        <div><b>8</b><span>stops that wait for you</span></div>
+        <div><b>2</b><span>steps only you do: I7, I19</span></div>
+      </div>
+    </div>
+    <figure style="margin:0">
+      <div class="fig" id="map" role="img" aria-label="Metro map of the two-loop ticket flow. Loop 1, the requirements line: A1 read and analyze, A2 advisory review, A3 post questions, A4 read answers, A5 requirements complete. A4 loops back to A3 for new questions, A5 back to A3 when something is open. A5 passes the requirements gate down to loop 2: I1 branch to I8 statuses, with I2 and I3 repeating per step. I8 feeds the review circle, I9 read review to I19 post and push, which repeats until the MR is merged. From I9 and I10 a dashed route reopens the gate back to loop 1."></div>
+      <figcaption class="legend">
+        <span><i style="background:var(--u)"></i>Loop 1: requirements</span>
+        <span><i style="background:var(--b)"></i>Loop 2: build</span>
+        <span><i style="background:var(--s)"></i>Loop 2: review rounds</span>
+        <span><i class="st"></i>Claude works alone</span>
+        <span><i class="st gate"></i>waits for you</span>
+        <span><i class="st you"></i>you do it</span>
+        <span><i class="dia"></i>the gate check</span>
+        <span><i class="dash"></i>gate reopens</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>What happens at each stop</h2>
+    <p>Each command reads <code>~/.claude/ticket-flow/rules.md</code> and the project file <code>.claude/ticket-flow.md</code> first. Every loop 2 command except I9, I10 and the status commands also checks the gate and stops if it is open. Highlighted text is where a step stops for you.</p>
+    <div class="loops" id="loops"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The gate decides when loop 2 may run</h2>
+    <div class="gatebox">
+      <div>
+        <h3>A5 closes it when all of these hold, and you confirm</h3>
+        <ol class="checks">
+          <li>Every change item and acceptance criterion sits in a requirement, and every requirement in a step.</li>
+          <li>No requirement is marked open.</li>
+          <li>No question for the ticket creator is unposted or waiting for an answer.</li>
+          <li>Every plan question has an answer or an accepted default.</li>
+          <li>No step rests on an assumption that decides the design.</li>
+          <li>No plan update is on hold for a ClickUp question.</li>
+          <li>ClickUp was read after the last question was posted.</li>
+          <li><code>plan-reviewer</code> finds no requirement that two developers could build differently.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Three things open it again</h3>
+        <ol class="checks">
+          <li>A4 finds that a ClickUp change (a ticket edit, a new or edited comment, a dependency change) changes a requirement. I9 only pauses loop 2 until A4 has looked; a change that touches no requirement lets loop 2 go on.</li>
+          <li>I10 marks a review comment <code>requirements</code>: it disagrees with the ticket. A question for the ticket creator goes to A3.</li>
+          <li>A review agent finds a question that only the ticket creator can answer.</li>
+        </ol>
+        <p class="note">On opening, the gate stores the loop 2 command to resume with. Once A5 is confirmed again, it tells you to run that command, so loop 2 continues where it stopped.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>The plan file is the only shared memory</h2>
+    <p>Steps never pass data to each other directly: each one reads <code>~/ticket-flow/&lt;ticket&gt;/plan.html</code> and adds to it. Loop 1 writes the ClickUp side and the requirements; loop 2 writes the code side and the review threads. A1 saves its read of the ticket in the plan file before it analyzes, so the analysis can continue in a new session.</p>
+    <div class="scroll"><table id="matrix"></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Four kinds of state move through the file</h2>
+    <div class="states">
+      <div>
+        <h3>The gate</h3>
+        <div class="flow"><span class="chip hold">open</span><span class="arr">A5 checks pass, you confirm</span><span class="chip ok">complete</span></div>
+        <div class="flow"><span class="chip ok">complete</span><span class="arr">A4, I10 or a review agent</span><span class="chip hold">open</span></div>
+        <div class="flow"><span class="chip ok">complete</span><span class="arr">I9: ClickUp changed</span><span class="chip hold">complete, paused</span><span class="arr">A4: no requirement changed</span><span class="chip ok">complete</span></div>
+        <p class="note">Each change of the state adds a gate event with its reason and date. The pause is a mark on the gate, not a new state: it needs no new confirmation.</p>
+      </div>
+      <div>
+        <h3>A requirement</h3>
+        <div class="flow"><span class="chip hold">open</span><span class="arr">A4 records the answer</span><span class="chip ok">clear</span></div>
+        <p class="note">Requirements always show the current state: A4 rewrites them and adds the source. A dropped one keeps its ref.</p>
+      </div>
+      <div>
+        <h3>A step</h3>
+        <div class="flow"><span class="chip">open</span><span class="arr">I3: tests pass</span><span class="chip">implemented, not pushed</span><span class="arr">you, I8</span><span class="chip ok">pushed</span></div>
+        <p class="note">Only I3 sets a status on its own; I8 proposes pushed for steps whose commits are on the remote.</p>
+      </div>
+      <div>
+        <h3>A plan update</h3>
+        <div class="flow"><span class="chip">not implemented</span><span class="arr">I3 or I14</span><span class="chip ok">implemented</span></div>
+        <div class="flow"><span class="chip hold">on hold</span><span class="arr">answer accepts</span><span class="chip">not implemented</span><span class="arr">answer declines</span><span class="chip no">dropped</span></div>
+        <p class="note">A4 lifts holds for ClickUp answers, I10 for answers on a review thread.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const P={u:"var(--u)",b:"var(--b)",s:"var(--s)",y:"var(--y)"};
+const L1=[
+ {id:"A1",n:"Read and analyze",p:"u",m:"gate",cmd:"/tf-analyze <ticket>",ag:"clickup · source agent",reads:"The ticket, every comment and reply, the dependent tickets, their branches and MRs; then, for the analysis, only the read saved in the plan file, and the code each step depends on.",writes:"First the read: plan.html with the description, comments, dependencies, last sync and gate event 'loop 1 started'. Then the analysis: requirements (clear or open), steps, problem text, comment outcomes, a question for each unclear point. First run in a project: the project file.",wait:"First run only: you confirm the project values and give the missing ones.",next:"A2. If the session ends during the analysis, run it again: it continues from the saved read."},
+ {id:"A2",n:"Advisory review",p:"u",m:"st",cmd:"/tf-check-plan <ticket>",ag:"plan-reviewer · clickup",reads:"Requirements and the whole plan, summaries of the dependent tickets.",writes:"Changed requirements, plan updates, question replies, comment outcomes.",wait:"",next:"A3 if there are questions, otherwise A5."},
+ {id:"A3",n:"Post questions",p:"u",m:"gate",cmd:"/tf-ask <ticket>",ag:"plan-reviewer · clickup",reads:"Every unposted question for the ticket creator.",writes:"One combined ClickUp comment; posted marks once you confirm.",wait:"You decide on questions judged not needed, post the comment and confirm.",next:"A4, once the answers are in ClickUp."},
+ {id:"A4",n:"Read answers",p:"u",m:"st",cmd:"/tf-read-answers <ticket>",ag:"clickup · source agent · plan-reviewer",reads:"The ticket, comments, replies and dependencies again.",writes:"Answers, requirements set clear or rewritten, holds lifted or updates dropped, new plan updates or steps, conflict questions, last sync. Work that the owner moves to later becomes a dropped requirement and an offered follow-up ticket.",wait:"",next:"A3 for new questions, otherwise A5."},
+ {id:"A5",n:"Complete?",p:"y",m:"dia",cmd:"/tf-check-requirements <ticket>",ag:"plan-reviewer",reads:"Requirements, questions, plan questions, Assumed lines, holds, read times.",writes:"Gate complete and a gate event, after you confirm.",wait:"You confirm that the requirements are complete.",next:"I1, or the loop 2 command stored when the gate reopened."}
+];
+const L2=[
+ {id:"I1",n:"Branch",p:"b",m:"gate",cmd:"/tf-branch <ticket>",ag:"",reads:"Base branch and branch pattern of the project file, dependencies.",writes:"The local branch, its name and base in dependencies.",wait:"You pull if the base is behind; you see the branch name first.",next:"I2 for the first step."},
+ {id:"I2",n:"Rubber ducky",p:"b",m:"st",cmd:"/tf-check-step <ticket> <step>",ag:"rubber-ducky",reads:"One step, its requirements and active plan updates.",writes:"A dated implementation details entry. No code.",wait:"",next:"I3 for the same step."},
+ {id:"I3",n:"Implement",p:"b",m:"st",cmd:"/tf-implement <ticket> <step>",ag:"",reads:"The latest implementation details entry.",writes:"Code and tests; status implemented, not pushed; plan updates implemented.",wait:"",next:"I2 for the next step; after the last one I4 starts by itself."},
+ {id:"I4",n:"Code review",p:"b",m:"st",cmd:"/tf-code-review <ticket>",ag:"/code-review",reads:"The ticket branch against its base, committed or not.",writes:"Fixes through the test loop, a list of findings.",wait:"",next:"I5."},
+ {id:"I5",n:"Commits",p:"b",m:"gate",cmd:"/tf-commit-plan <ticket>",ag:"",reads:"Uncommitted changes; Before the MR, title pattern, local files of the project file.",writes:"Before-the-MR files, commits/commit-plan.md, commits/commits.sh.",wait:"You approve the groups and titles.",next:"I6. Claude never runs the script."},
+ {id:"I6",n:"MR description",p:"b",m:"gate",cmd:"/tf-mr-description <ticket>",ag:"source agent",reads:"Requirements, plan, branch changes, commit plan, MR rules; the MR if it exists.",writes:"MR text and the first-push ClickUp comment; the MR in dependencies.",wait:"You name the reviewer.",next:"I7."},
+ {id:"I7",n:"Push, open MR",p:"b",m:"you",cmd:"none",ag:"you",reads:"commits.sh.",writes:"Commits, push, the MR, the ClickUp comment.",wait:"All of it is yours.",next:"I8."},
+ {id:"I8",n:"Statuses",p:"b",m:"gate",cmd:"/tf-set-statuses <ticket>",ag:"",reads:"Steps, and which commits are on the remote branch.",writes:"The statuses you confirm.",wait:"You confirm or change the proposed statuses.",next:"I9 when review comments arrive."}
+];
+const RV=[
+ {id:"I9",n:"Read review",p:"s",m:"st",cmd:"/tf-review-read <ticket>",ag:"source agent · clickup",reads:"The MR and all review comments; the ClickUp ticket for changes.",writes:"New review comments in their threads with the head commit, the resolved state of each thread (GitLab discussions, GitHub review threads), the MR in dependencies. A ClickUp change marks the gate pending, which pauses loop 2 without a new confirmation.",wait:"",next:"I10, or A4 first if ClickUp changed. Ends when the MR is merged."},
+ {id:"I10",n:"Triage",p:"s",m:"st",cmd:"/tf-review-triage <ticket>",ag:"",reads:"Review comments without an outcome.",writes:"Outcomes (answer, change, ask reviewer, requirements, follow-up, no change needed), plan updates, ClickUp questions for conflicts, the gate if needed.",wait:"You agree that each follow-up comment moves to a separate ticket (then /tf-follow-up).",next:"A3 if the gate opened, else I11 or I12."},
+ {id:"I11",n:"Ask reviewer",p:"s",m:"gate",cmd:"/tf-review-questions <ticket>",ag:"plan-reviewer · clickup",reads:"Comments marked ask reviewer.",writes:"Question replies in their threads.",wait:"You decide on questions judged not needed, post them and confirm.",next:"I12. Answers come back through I9."},
+ {id:"I12",n:"Advisory review",p:"s",m:"st",cmd:"/tf-review-check-plan <ticket>",ag:"plan-reviewer · clickup",reads:"Steps with active plan updates.",writes:"Plan updates, question replies, holds.",wait:"",next:"I13."},
+ {id:"I13",n:"Rubber ducky",p:"s",m:"st",cmd:"/tf-review-check-fixes <ticket>",ag:"rubber-ducky",reads:"Active plan updates.",writes:"Implementation details of each fix.",wait:"",next:"I14."},
+ {id:"I14",n:"Implement fixes",p:"s",m:"st",cmd:"/tf-review-implement <ticket>",ag:"/code-review",reads:"The implementation details of each fix.",writes:"Code, tests, plan updates implemented; then the code review I15 by itself.",wait:"",next:"I16."},
+ {id:"I16",n:"MR update",p:"s",m:"st",cmd:"/tf-mr-description <ticket>",ag:"",reads:"The MR text and the changes.",writes:"The MR text, if the fixes change it.",wait:"",next:"I17."},
+ {id:"I17",n:"Replies",p:"s",m:"st",cmd:"/tf-review-replies <ticket>",ag:"",reads:"Implemented fixes with a thread, settled requirement conflicts.",writes:"Confirmation replies, replies on settled conflicts.",wait:"",next:"I18."},
+ {id:"I18",n:"Follow-up commit",p:"s",m:"st",cmd:"/tf-review-commit <ticket>",ag:"",reads:"Uncommitted changes, plan updates.",writes:"Nothing: the commit message in chat.",wait:"",next:"I19."},
+ {id:"I19",n:"Post, push",p:"s",m:"you",cmd:"none",ag:"you",reads:"The replies and the commit message.",writes:"Posted replies, the commit, the push.",wait:"All of it is yours.",next:"I8 statuses, then I9 for the next round."}
+];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* map */
+const box=document.getElementById("map");
+const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+box.append(svg);
+const station=(x,y,s)=>{
+  if(s.m==="you")return `<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="var(--y)" stroke="var(--y)" stroke-width="3"/>`;
+  if(s.m==="dia")return `<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="3" fill="var(--bg)" stroke="var(--y)" stroke-width="4" transform="rotate(45 ${x} ${y})"/>`;
+  return `<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="${s.m==="gate"?"var(--y)":"var(--ink)"}" stroke-width="4"/>`;
+};
+const tri=(x,y,a,c)=>`<polygon points="0,-6 11,0 0,6" fill="${c}" transform="translate(${x} ${y}) rotate(${a})"/>`;
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||"middle"}" font-size="${o.s||13}"${o.w?` font-weight="${o.w}"`:""} fill="${o.c||"var(--ink)"}">${esc(t)}</text>`;
+const label=(x,y,s,up)=>{
+  const y0=up?y-48:y+30;
+  return T(x,y0,s.id,{s:14,w:800})+T(x,y0+16,s.n)+(s.ag&&s.ag!=="you"?T(x,y0+31,s.ag,{s:12,c:"var(--mute)"}):"");
+};
+const seg=(a,b,c,w=8)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`+tri((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,c);
+const arcBelow=(x1,x2,y,d,c,txt)=>`<path d="M${x1} ${y+12} C ${x1} ${y+d}, ${x2} ${y+d}, ${x2} ${y+14}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="7 6"/>`+tri(x2,y+16,-90,c)+(txt?T((x1+x2)/2,y+d*.78+14,txt,{s:12}):"");
+
+const wide=W=>{
+  const L=90,R=W-70,yA=96,yG=214,yB=318,c1=452,c2=612,H=c2+84;
+  let g="";
+  /* loop 1 */
+  const xa=i=>L+i*(R-L)/4;
+  for(let i=0;i<4;i++)g+=seg([xa(i),yA],[xa(i+1),yA],P.u);
+  g+=arcBelow(xa(3),xa(2),yA,52,P.u,"new questions");
+  g+=arcBelow(xa(4),xa(2),yA,92,P.u,"something open");
+  L1.forEach((s,i)=>{g+=station(xa(i),yA,s)+label(xa(i),yA,s,true);});
+  g+=T(L-40,yA+5,"ticket",{a:"end",s:12,c:"var(--mute)"});
+  /* gate */
+  g+=`<line x1="${L-50}" y1="${yG}" x2="${R+40}" y2="${yG}" stroke="var(--y)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+  g+=T(R-30,yG-10,"Requirements gate",{a:"end",s:13,w:800});
+  g+=seg([R,yA+16],[R,yB-14],P.b);
+  g+=`<rect x="${R-26}" y="${yG-6}" width="52" height="12" rx="3" fill="var(--y)"/>`+T(R-34,yG+22,"passes when complete",{a:"end",s:12});
+  /* loop 2 build, right to left */
+  const xb=i=>R-i*(R-L)/7;
+  for(let i=0;i<7;i++)g+=seg([xb(i),yB],[xb(i+1),yB],P.b);
+  g+=arcBelow(xb(2),xb(1),yB,46,P.b,"next step");
+  L2.forEach((s,i)=>{g+=station(xb(i),yB,s)+label(xb(i),yB,s,true);});
+  g+=T((xb(2)+xb(3))/2,yB+30,"by itself after the last step",{s:12,c:"var(--mute)"});
+  /* review circle */
+  const r=40,xl=L,xr=R;
+  g+=`<path d="M${xl} ${yB+12} L${xl} ${c2-r} Q${xl} ${c2} ${xl+r} ${c2} L${xr-r} ${c2} Q${xr} ${c2} ${xr} ${c2-r} L${xr} ${c1+r} Q${xr} ${c1} ${xr-r} ${c1} L${xl+r} ${c1} Q${xl} ${c1} ${xl} ${c1+r}" fill="none" stroke="${P.s}" stroke-width="8" stroke-linejoin="round"/>`;
+  g+=`<line x1="${xl}" y1="${yB+12}" x2="${xl}" y2="${c1}" stroke="${P.b}" stroke-width="8"/>`;
+  g+=tri(xl,(yB+c1)/2,90,P.b)+tri(xr,(c1+c2)/2,90,P.s)+tri(xl,(c1+c2)/2+20,-90,P.s);
+  const top=RV.slice(0,5),bot=RV.slice(5),xt=i=>xl+90+i*(xr-xl-180)/4;
+  top.forEach((s,i)=>{g+=station(xt(i),c1,s)+label(xt(i),c1,s,false);});
+  bot.forEach((s,i)=>{g+=station(xt(4-i),c2,s)+label(xt(4-i),c2,s,false);});
+  for(let i=0;i<4;i++)g+=tri((xt(i)+xt(i+1))/2,c1,0,P.s)+tri((xt(4-i)+xt(3-i))/2,c2,180,P.s);
+  g+=T(xl-14,(c1+c2)/2+46,"next round",{a:"end",s:12});
+  g+=T((xl+xr)/2,(c1+c2)/2+14,"Review round: repeats until the MR is merged",{s:13,c:"var(--mute)"});
+  /* gate reopens: from I9 and I10 up the left margin to the gate */
+  const xm=L-46;
+  g+=`<path d="M${xt(0)} ${c1-14} L${xt(0)} ${c1-30} L${xm} ${c1-30} L${xm} ${yG+8}" fill="none" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 6"/>`+tri(xm,yG+10,-90,"var(--y)");
+  g+=`<path d="M${xt(1)} ${c1-14} L${xt(1)} ${c1-30}" fill="none" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 6"/>`;
+  g+=T(xm+8,yG+24,"I9 ClickUp changed: pause for A4, gate reopens only if a requirement changed · I10 comment disagrees: gate reopens, back to A3",{a:"start",s:12});
+  return [H,g];
+};
+
+const tall=W=>{
+  const X=48,rh=62;
+  const rows=[...L1.map(s=>({s})),{gate:1},...L2.map(s=>({s})),...RV.map(s=>({s}))];
+  const y=i=>36+i*rh,H=36+rows.length*rh+10;
+  const idx=id=>rows.findIndex(r=>r.s&&r.s.id===id);
+  let g="";
+  for(let i=1;i<rows.length;i++){
+    const c=rows[i].gate?P.y:rows[i].s.p==="y"?P.u:P[rows[i].s.p];
+    if(rows[i].gate||rows[i-1].gate){g+=`<line x1="${X}" y1="${y(i-1)}" x2="${X}" y2="${y(i)}" stroke="${P.b}" stroke-width="8"/>`;continue;}
+    g+=seg([X,y(i-1)],[X,y(i)],c);
+  }
+  const back=(from,to,d,c)=>`<path d="M${X-12} ${y(from)} C ${X-d} ${y(from)}, ${X-d} ${y(to)}, ${X-12} ${y(to)}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="6 5"/>`+tri(X-14,y(to),0,c);
+  g+=back(idx("A4"),idx("A3"),30,P.u)+back(idx("A5"),idx("A3"),42,P.u)+back(idx("I3"),idx("I2"),30,P.b)+back(idx("I19"),idx("I9"),44,P.s);
+  rows.forEach((r,i)=>{
+    if(r.gate){g+=`<rect x="${X-24}" y="${y(i)-6}" width="48" height="12" rx="3" fill="var(--y)"/>`+T(X+34,y(i)-2,"Requirements gate",{a:"start",s:14,w:800})+T(X+34,y(i)+15,"I9 pauses for A4; A4 or I10 reopens it",{a:"start",s:12,c:"var(--mute)"});return;}
+    const s=r.s;
+    g+=station(X,y(i),s)+`<text x="${X+28}" y="${y(i)-2}" font-size="14" font-weight="800" fill="var(--ink)">${esc(s.id)} <tspan font-weight="400">${esc(s.n)}</tspan></text>`+
+      (s.ag&&s.ag!=="you"?T(X+28,y(i)+15,s.ag,{a:"start",s:12,c:"var(--mute)"}):"");
+  });
+  return [H,g];
+};
+
+const draw=()=>{
+  const W=box.clientWidth;
+  const [H,g]=W>=900?wide(W):tall(W);
+  box.style.height=H+"px";
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.innerHTML=g;
+};
+const mapObserver=new ResizeObserver(draw);
+mapObserver.observe(box);
+
+/* step cards */
+const col=s=>P[s.p];
+const card=s=>`<article class="step"><header><span class="badge" style="color:${col(s)}"><span>${esc(s.id)}</span></span><h3>${esc(s.n)}</h3><code>${esc(s.cmd)}</code></header><dl>`+
+  `<dt>Who</dt><dd>${esc(s.ag||"Claude")}</dd><dt>Reads</dt><dd>${esc(s.reads)}</dd><dt>Writes</dt><dd>${esc(s.writes)}</dd>`+
+  (s.wait?`<dt>Stops</dt><dd><span class="wait">${esc(s.wait)}</span></dd>`:"")+`<dt>Next</dt><dd>${esc(s.next)}</dd></dl></article>`;
+const groups=[["Loop 1: requirements","u",L1],["Loop 2: build","b",L2],["Loop 2: review round","s",RV]];
+document.getElementById("loops").innerHTML=groups.map(([t,p,list])=>`<div class="loop"><h3><span class="line" style="background:${P[p]}"></span>${t}</h3>${list.map(card).join("")}</div>`).join("");
+
+/* write matrix */
+const C=["Project file","Gate","Require&shy;ments","Problem text","Steps","Plan updates","Impl. details","ClickUp comments","ClickUp replies","Review threads","Dependen&shy;cies","MR text","Status","Code","commits/"];
+const Wm={A1:[0,1,2,3,4,7,8,10],A2:[2,3,5,7,8],A3:[8],A4:[1,2,3,4,5,7,8,10],A5:[1],
+  I1:[10],I2:[6],I3:[5,12,13],I4:[13],I5:[13,14],I6:[10,11],I7:[],I8:[12],
+  I9:[1,9,10],I10:[1,2,5,8,9],I11:[9],I12:[5,9],I13:[6],I14:[5,13],I16:[11],I17:[9],I18:[],I19:[]};
+const all=[...L1,...L2,...RV];
+const last=new Set(["A5","I8"]);
+document.getElementById("matrix").innerHTML=`<thead><tr><th>Step</th>${C.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>`+
+  all.map(s=>`<tr${last.has(s.id)?' class="sep"':""}><td><b>${esc(s.id)}</b> ${esc(s.n)}</td>${C.map((_,i)=>`<td>${Wm[s.id].includes(i)?`<span class="dot" style="background:${col(s)}" title="${esc(s.id)} writes this"></span>`:""}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+}
+</script>
+</body>
+</html>
