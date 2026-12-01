@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{FOLLOW_UP}} · Follow-up ticket</title>
 <!--
-  Follow-up template for the ticket flow ({{CLAUDE_HOME}}/ticket-flow/rules.md, rule 12).
+  Follow-up template for the ticket flow ({{CLAUDE_HOME}}/ticket-flow/rules.md, rule 13).
   Copy this file to ~/ticket-flow/{{TICKET}}/follow-ups/<follow-up ticket number>-<short-name>.html,
   or to xxxxx-<short-name>.html while the follow-up ticket does not exist yet.
   Replace {{TICKET}} with this ticket's number and {{FOLLOW_UP}} with the follow-up ticket's number, or with "xxxxx" while it does not exist yet.
@@ -62,7 +62,7 @@ ul.checks { list-style: none; padding-left: 0; }
       <li>Follow-up ticket: <a href="https://app.clickup.com/t/{{FOLLOW_UP}}">{{FOLLOW_UP}}</a> (write "not created yet" while the file is xxxxx-…)</li>
       <li>This ticket: <a href="https://app.clickup.com/t/{{TICKET}}">{{TICKET}}</a></li>
       <li>Came from: the ClickUp comment, or the review thread with the link to its first comment</li>
-      <li>The ticket flow: <a href="file://{{CLAUDE_HOME}}/ticket-flow/README.md">README.md</a></li>
+      <li>The ticket flow: <a href="../../../.claude/ticket-flow/README.md">README.md</a></li>
     </ul>
   </div>
 </header>

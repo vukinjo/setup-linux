@@ -112,6 +112,7 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 | `~/.claude/ticket-flow/plan-view.css`, `plan-view.js` | The view of every plan file: its style and the script that builds the page. A change here changes all plan files. |
 | `~/.claude/ticket-flow/check-plan.js` | Checks a plan file against `rules.md` rule 5. A hook in `~/.claude/settings.json` runs it after each edit of a plan file; `bun ~/.claude/ticket-flow/check-plan.js <plan.html>` runs it by hand. |
 | `ticket-flow/examples/plan-example.html` (in this repository only) | An example plan file: a made-up ticket after both loops and one review round, with the MR waiting for review. Open it in a browser from the repository. |
+| `ticket-flow/examples/follow-ups/86c1ffff-email-missing-address.html` (in this repository only) | An example follow-up ticket of that plan file: the email to the customer, which the ticket owner moved to later work. It describes the wanted behavior, not the implementation. |
 | `~/.claude/ticket-flow/project-template.md` | The template of the project file. |
 | `<project>/.claude/ticket-flow.md` | The project file. Edit it to change the values of a project. If it is lost, the next `/tf-analyze` makes it again. |
 | `~/ticket-flow/<ticket>/` | The files of one ticket: `plan.html`, `commits/` and `follow-ups/`. |
