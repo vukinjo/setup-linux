@@ -1,0 +1,50 @@
+# shellcheck shell=bash
+# The helpers that all files use, and run_step, which runs one item. install.sh loads this file.
+# Installs nothing.
+
+# ================================================================ helpers
+UPDATE=0
+have()     { command -v "$1" >/dev/null 2>&1; }
+updating() { [ "$UPDATE" = 1 ]; }
+step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
+add_line() { grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"; }   # once
+# ini_set <section> <key> <value>: prints the INI text from stdin with key=value in [section]
+# (the line of the key replaced, or the key added at the end of the section, or a new section)
+ini_set() {
+  awk -v sec="[$1]" -v key="$2" -v val="$3" '
+    function trim(t) { gsub(/^[ \t]+|[ \t\r]+$/, "", t); return t }
+    function put()   { if (!done) { print key "=" val; done = 1 } }
+    /^[ \t]*\[/      { if (in_sec) put(); in_sec = (trim($0) == sec); print; next }
+    in_sec && index($0, "=") { k = $0; sub(/=.*/, "", k); if (trim(k) == key) { put(); next } }
+                     { print }
+    END              { if (in_sec) put(); if (!done) { if (NR) print ""; print sec; print key "=" val } }'
+}
+
+# ================================================================ step runner
+declare -A STATUS=()
+STEPS=()
+
+# run_step <name> <function> [<step it needs>...]
+# Runs the function in a subshell with "exit on error", so a failure ends only this step.
+run_step() {
+  local name=$1 fn=$2 dep rc
+  shift 2
+  STEPS+=("$name")
+  for dep in "$@"; do
+    if [ "${STATUS[$dep]:-}" != ok ]; then
+      STATUS[$name]="skipped: needs $dep"
+      step "$name: skipped, because $dep did not succeed"
+      return 0
+    fi
+  done
+  step "$name"
+  ( set -e; "$fn" )
+  rc=$?
+  if [ "$rc" = 0 ]; then
+    STATUS[$name]=ok
+  else
+    STATUS[$name]="FAILED (exit $rc)"
+    printf '\033[1;31m!! %s failed (exit %s); continuing with the next step\033[0m\n' "$name" "$rc"
+  fi
+}

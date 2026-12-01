@@ -35,7 +35,7 @@ CMD ["bash", "install.sh", "--install"]
 # ---------------------------------------------------------------- installed: install, then check
 FROM clean AS installed
 
-RUN bash install.sh --install
+RUN bash install.sh --install --all
 RUN bash tests/verify-install.sh
 
 CMD ["bash", "-l"]

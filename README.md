@@ -3,7 +3,7 @@
 Set up an Ubuntu development machine on WSL 2 with one script.
 It installs the development tools, and it copies a global Claude Code configuration to `~/.claude`.
 
-To see each step and the tools that it installs, run the script without an option:
+To see each item and the tools that it installs, run the script without an option:
 
 ```bash
 bash install.sh
@@ -13,7 +13,7 @@ bash install.sh
 
 - Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. It does not support native Linux.
 - Use your normal user account. The account must have `sudo` access.
-- Do not run the script with `sudo`. The script asks for your password one time, for the `apt` steps.
+- Do not run the script with `sudo`. The script asks for your password one time, for the items that need `sudo`.
 
 ## Set up a new machine
 
@@ -29,16 +29,61 @@ bash install.sh
    bash ~/projects/setup-linux/install.sh --install
    ```
 
-3. Read the summary at the end of the output. The summary shows the result of each step: `ok`,
-   `FAILED`, or `skipped`. If a step fails, the script continues with the other steps. It skips only
-   the steps that need the failed step.
+3. In the menu, select what to install, then press Enter. See
+   [Choose what to install](#choose-what-to-install).
+4. Read the summary at the end of the output. The summary shows the result of each item: `ok`,
+   `FAILED`, or `skipped`. If an item fails, the script continues with the other items. It skips only
+   the items that need the failed item.
 
-4. Restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
-5. Open a new terminal, or run `source ~/.bashrc`.
+5. Restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
+6. Open a new terminal, or run `source ~/.bashrc`.
 
 The script writes all output to a log file, `/tmp/setup-linux-<user>/install-<date>-<time>.log`. The
-summary shows the path. The log files stay until WSL restarts. If a step fails, look for
+summary shows the path. The log files stay until WSL restarts. If an item fails, look for
 the cause in the log file. Then run the script again. The script skips the tools that are installed.
+
+## Choose what to install
+
+The script shows a menu with the items in groups, for example "Languages and runtimes":
+
+```text
+Select what to install (21 of 23 selected)
+↑↓ move   space select   a all   n none   enter start   q quit
+Languages and runtimes
+  [x] node            fnm and the newest Node LTS
+  [ ] sdkman          SDKMAN, the Java version manager
+> [ ] java            Temurin JDK 26 27 (the first is the default) (needs: sdkman)
+```
+
+| Key | Effect |
+| --- | --- |
+| `↑` `↓` (or `k` `j`) | Go to the previous or next item |
+| Space | Select or unselect the item |
+| `a` | Select all items |
+| `n` | Unselect all items, except the items that are always installed |
+| Enter | Install the selected items |
+| `q` | Quit. The script changes nothing. |
+
+Some items need other items. When you select an item, the menu also selects the items that it needs.
+For example, `java` needs `sdkman`. When you unselect an item, the menu also unselects the items that
+need it. The menu shows what it changed at the bottom of the screen.
+
+You cannot unselect `apt` and `shell-config`. The other items need them.
+
+The script saves your choice in `~/.config/setup-linux/selection`. The next time, the menu starts with
+this choice. Items that are new in the script are selected.
+
+To install without the menu, use one of these options:
+
+| Command | What it installs |
+| --- | --- |
+| `bash install.sh --install --all` | All items. The script saves this choice. |
+| `bash install.sh --install --only node,java` | Only these items, and the items that they need. The script does not save this choice. |
+
+The options also work with `--update`. To see the names of the items, run `bash install.sh`.
+
+If the script does not run in a terminal, for example in a container build, it does not show the menu.
+It installs the saved choice, or all items when there is no saved choice.
 
 ## Add the tokens for the Claude Code agents
 
@@ -53,7 +98,6 @@ The `github`, `gitlab` and `clickup` agents read data from these services. Each 
    | `GITLAB_TOKEN` | A GitLab token with the `read_api` scope only |
    | `GITLAB_URL` | The address of your GitLab instance. Set it only if it is not `https://gitlab.com`. |
    | `CLICKUP_TOKEN` | Your ClickUp API token |
-   | `CLICKUP_TEAM_ID` | Optional. Set it only if you use custom task IDs, for example `ABC-123`. |
 
 3. Open a new terminal.
 
@@ -142,9 +186,9 @@ the script.
 bash ~/projects/setup-linux/install.sh --update
 ```
 
-The `--update` option installs the tools that are missing. It also updates the tools that are
-installed: the `apt` packages, fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the
-Claude Code plugins and Starship.
+The `--update` option shows the same menu as `--install`. It installs the selected tools that are
+missing. It also updates the selected tools that are installed: fnm, Node, bun, uv, Python, Rust,
+SDKMAN, Java, Claude Code, the Claude Code plugins and Starship. It always updates the `apt` packages.
 
 The update keeps only the default Node version and removes the other Node versions. If a project
 needs an older Node version, run `fnm use` in that project. fnm installs the version again.
@@ -208,22 +252,45 @@ To change the configuration:
 If a file in `~/.claude` is different from the file in `claude/`, the script saves the old file as
 `<file>.bak` before it copies the new file.
 
-## Add a step to the script
+## The files of the script
 
-1. In `install.sh`, add a function with the name `step_<name>`. The function stops at the first
-   command that fails.
-2. In `main()`, add a `run_step` line. Put the steps that need `sudo` before the `sudo -k` line:
+`install.sh` has the settings and the main part. It loads the other files from `lib/` and `steps/`, so
+run it from a clone of the repository. The first lines of each file describe what it does and what it
+installs.
 
-   ```bash
-   run_step <name>  step_<name>  <step that it needs>
+| File | Contents |
+| --- | --- |
+| `install.sh` | The settings, for example `JAVA_VERSIONS`, and the options. It loads the other files and runs the selected items. |
+| `lib/common.sh` | The helpers, and `run_step`, which runs one item |
+| `lib/items.sh` | `ITEM_TABLE`: the items, their groups and the items that they need. The selection and the saved choice. |
+| `lib/menu.sh` | The menu |
+| `lib/output.sh` | The help and the summary |
+| `steps/<group>.sh` | The `step_<name>` function of each item in the group, for example `steps/langs.sh` for "Languages and runtimes" |
+
+## Add an item to the script
+
+1. In `steps/<group>.sh`, add a function with the name `step_<name>`. If the name has a `-`, use `_`
+   in the function name. The function stops at the first command that fails. Add the item to the
+   list at the top of the file.
+2. In `ITEM_TABLE` in `lib/items.sh`, add a line for the item:
+
+   ```text
+   <name> | <group> | <flags> | <items that it needs> | <description>
    ```
 
-3. In `usage()`, add a line that describes the step.
-   If the step needs a shell setting, for example a variable or a `PATH` folder, add it to
+   - The lines are in the order that the items run. Put the items that need `sudo` before the
+     other items, and give them the `sudo` flag. Put the item after the items that it needs.
+   - `<group>` is one of the groups in `GROUP_ORDER`. The menu and the help show the items by group.
+     To add a group, add it to `GROUP_ORDER` and `GROUP_TITLE`, and make a `steps/<group>.sh` file.
+   - `always` in `<flags>` makes an item that you cannot unselect.
+   - Separate the items that it needs with spaces, for example `claude-config bun`.
+
+   If the item needs a shell setting, for example a variable or a `PATH` folder, add it to
    `shell/bashrc`. Do not add it to `~/.bashrc`.
-4. Run `bash install.sh` to make sure that the new step is in the list.
-5. In `tests/verify-install.sh`, add the checks for what the step installs.
-6. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
+3. Run `bash install.sh` to make sure that the new item is in the list.
+4. In `tests/verify-install.sh`, add the checks for what the item installs, in an
+   `if item <name>; then ... fi` block. The checks of an item run only when the item is selected.
+5. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
 
 To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `install.sh`.
 The first version becomes the default.
@@ -233,9 +300,9 @@ points to each version.
 ## Test the script in a container
 
 The `Containerfile` makes a clean Ubuntu 26.04 machine with a user that has `sudo` access. When you
-build the image, the build runs `bash install.sh --install` on that machine. Then it runs
+build the image, the build runs `bash install.sh --install --all` on that machine. Then it runs
 `tests/verify-install.sh`. The checks make sure that each tool is installed, and that a new terminal
-has the environment variables and the `PATH` from `~/.bashrc`. If a step or a check fails, the build
+has the environment variables and the `PATH` from `~/.bashrc`. If an item or a check fails, the build
 fails.
 
 You need Podman. The script installs it.
@@ -313,5 +380,5 @@ podman run --rm -it setup-linux-clean bash           # opens a shell
 ```
 
 To run the checks on your own machine, run `bash tests/verify-install.sh`. After an update, run
-`bash tests/verify-install.sh --update`. Do not run `tests/make-outdated.sh` on your own machine. It
+`bash tests/verify-install.sh --update`. The checks skip the items that you did not select. Do not run `tests/make-outdated.sh` on your own machine. It
 removes the newest versions of the tools.

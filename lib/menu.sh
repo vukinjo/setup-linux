@@ -1,0 +1,89 @@
+# shellcheck shell=bash
+# The menu: a full-screen checklist of the items, by group, in the terminal. install.sh loads this file.
+# Installs nothing.
+
+# A full-screen checklist: the items by group. Selecting an item selects the items that it needs,
+# unselecting an item unselects the items that need it. It uses the alternate screen of the terminal,
+# so the terminal shows its old content again after the menu. Returns 1 when you quit.
+M_ROWS=()                                                # one per line of the list: "group:<group>" or an item id
+M_TOP=0                                                  # the first row on the screen
+
+menu_close() { printf '\033[?25h\033[?1049l'; stty echo 2>/dev/null; trap - INT TERM; }
+
+menu_next() {                                            # $1: a row, $2: 1 or -1. Prints the next item row, or $1
+  local i=$(( $1 + $2 ))
+  while [ "$i" -ge 0 ] && [ "$i" -lt "${#M_ROWS[@]}" ]; do
+    if [[ ${M_ROWS[$i]} != group:* ]]; then echo "$i"; return; fi
+    i=$(( i + $2 ))
+  done
+  echo "$1"
+}
+
+menu_draw() {                                            # $1: the current row, $2: the message
+  local cur=$1 msg=$2 h w body i row line needs out n=0
+  read -r h w < <(stty size </dev/tty 2>/dev/null) || true
+  [[ ${h:-} =~ ^[0-9]+$ ]] && [ "$h" -gt 0 ] || h=24
+  [[ ${w:-} =~ ^[0-9]+$ ]] && [ "$w" -gt 0 ] || w=80
+  body=$(( h - 4 )); [ "$body" -ge 3 ] || body=3
+  # keep the current row on the screen, with the title of its group when it is the first item
+  if [ "$cur" -lt "$M_TOP" ]; then M_TOP=$cur; fi
+  if [[ ${M_ROWS[cur - 1]} == group:* ]] && [ "$(( cur - 1 ))" -lt "$M_TOP" ]; then M_TOP=$(( cur - 1 )); fi
+  if [ "$cur" -ge $(( M_TOP + body )) ]; then M_TOP=$(( cur - body + 1 )); fi
+  for row in "${ITEMS[@]}"; do [ "${SEL[$row]}" != 1 ] || n=$(( n + 1 )); done
+  printf -v out '\033[H\033[1mSelect what to %s\033[0m (%d of %d selected)\033[K\n' \
+    "$(updating && echo 'install and update' || echo install)" "$n" "${#ITEMS[@]}"
+  out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit\033[0m\033[K\n'
+  for (( i = M_TOP; i < M_TOP + body; i++ )); do
+    row=${M_ROWS[i]:-}
+    if [ -z "$row" ]; then
+      out+=$'\033[K\n'
+    elif [[ $row == group:* ]]; then
+      out+=$'\033[1;34m'"${GROUP_TITLE[${row#group:}]}"$'\033[0m\033[K\n'
+    else
+      needs="$(needs_of "$row")"
+      printf -v line '[%s] %-15s %s%s%s' "$([ "${SEL[$row]}" = 1 ] && echo x || echo ' ')" "$row" "${I_LABEL[$row]}" \
+        "$(has_flag "$row" always && echo ' (always)')" "${needs:+ (needs: ${needs% })}"
+      line=${line:0:$(( w - 3 ))}
+      if [ "$i" = "$cur" ]; then out+=$'\033[7m> '"$line"$'\033[0m\033[K\n'; else out+="  $line"$'\033[K\n'; fi
+    fi
+  done
+  out+=$'\n\033[33m'"${msg:0:$(( w - 1 ))}"$'\033[0m\033[K\033[J'
+  printf '%s' "$out"
+}
+
+menu() {
+  local cur key rest id msg="" g
+  M_ROWS=(); M_TOP=0
+  for g in "${GROUP_ORDER[@]}"; do
+    M_ROWS+=("group:$g")
+    for id in "${ITEMS[@]}"; do if [ "${I_GROUP[$id]}" = "$g" ]; then M_ROWS+=("$id"); fi; done
+  done
+  cur=$(menu_next -1 1)
+  trap 'menu_close; echo "quit: nothing changed"; exit 130' INT TERM
+  printf '\033[?1049h\033[?25l'                          # the alternate screen, no cursor
+  while :; do
+    menu_draw "$cur" "$msg"
+    msg=""
+    IFS= read -rsn1 key || { menu_close; return 1; }
+    if [ "$key" = $'\033' ]; then rest=""; IFS= read -rsn2 -t 0.05 rest || true; key+=$rest; fi
+    case $key in
+      $'\033[A'|$'\033OA'|k) cur=$(menu_next "$cur" -1) ;;
+      $'\033[B'|$'\033OB'|j) cur=$(menu_next "$cur" 1) ;;
+      ' ')
+        id=${M_ROWS[cur]}
+        CHANGED=()
+        if [ "${SEL[$id]}" = 1 ]; then
+          if ! unselect_item "$id"; then msg="$id is always installed: other items need it"
+          elif [ "${#CHANGED[@]}" -gt 0 ]; then msg="also unselected: ${CHANGED[*]} (needs $id)"; fi
+        else
+          select_item "$id"
+          if [ "${#CHANGED[@]}" -gt 0 ]; then msg="also selected: ${CHANGED[*]} ($id needs it)"; fi
+        fi ;;
+      a|A) select_all;  msg="all items selected" ;;
+      n|N) select_none; msg="only the items that are always installed" ;;
+      '')  break ;;                                      # Enter
+      q|Q) menu_close; return 1 ;;
+    esac
+  done
+  menu_close
+}

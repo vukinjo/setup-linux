@@ -1,0 +1,63 @@
+# shellcheck shell=bash
+# Group "Terminal and shell": command-line tools, the prompt and the shell settings. install.sh loads this file.
+# Installs:
+#   fzf           fzf (apt, sudo): Ctrl+R searches the history, Ctrl+T picks a file
+#   zoxide        zoxide (apt, sudo): "z <folder>" jumps to a folder that you visited
+#   jq            jq (apt, sudo): JSON on the command line
+#   ripgrep       ripgrep (apt, sudo): the rg command, fast search in files
+#   starship      the Starship prompt in ~/.local/bin; ~/.config/starship.toml with the no-nerd-font
+#                 preset, only when that file does not exist
+#   shell-config  shell/bashrc copied to ~/.config/setup-linux/bashrc, and one line in ~/.bashrc that
+#                 loads it; removes the lines that older versions of this script added to ~/.bashrc
+
+# fzf: Ctrl+R history search, Ctrl+T file picker. zoxide: "z <dir>" jumps to a visited folder.
+# shell/bashrc loads fzf and zoxide, when they are installed.
+step_fzf()     { sudo apt-get install -y fzf; }
+
+step_zoxide()  { sudo apt-get install -y zoxide; }
+
+step_jq()      { sudo apt-get install -y jq; }
+
+step_ripgrep() { sudo apt-get install -y ripgrep; }
+
+# Starship prompt, in ~/.local/bin. The installer always installs the newest release, so --update runs it
+# again. shell/bashrc loads it. ~/.config/starship.toml gets the no-nerd-font preset (plain symbols, no
+# Nerd Font needed), only when the file does not exist: your own prompt settings stay.
+step_starship() {
+  local config="$HOME/.config/starship.toml"
+  if ! have starship || updating; then
+    mkdir -p "$HOME/.local/bin"
+    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes --bin-dir "$HOME/.local/bin"
+  else
+    echo "already installed"
+  fi
+  if [ ! -f "$config" ]; then
+    mkdir -p "$(dirname "$config")"
+    starship preset no-nerd-font -o "$config"
+    echo "wrote the no-nerd-font preset to $config"
+  else
+    echo "$config exists: not changed"
+  fi
+}
+
+# Copies shell/bashrc to ~/.config/setup-linux/bashrc (a changed copy is kept as .bak), and adds the one
+# line to ~/.bashrc that loads it. Removes the lines that older versions of this script added to ~/.bashrc.
+step_shell_config() {
+  local src="$SCRIPT_DIR/shell/bashrc" dst="$SETUP_DIR/bashrc" tmp
+  mkdir -p "$SETUP_DIR"
+  if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then
+    cp "$dst" "$dst.bak"
+    echo "backed up $dst -> $dst.bak"
+  fi
+  cp "$src" "$dst"
+  touch "$HOME/.bashrc"
+  tmp="$(mktemp)"
+  awk 'NR == FNR { old[$0] = 1; next } !($0 in old) && !/^export JAVA_HOME_[0-9]+=".*\/\.sdkman\/candidates\/java\//' \
+    <(printf '%s\n' "${OLD_BASHRC_LINES[@]}") "$HOME/.bashrc" > "$tmp"
+  if ! cmp -s "$tmp" "$HOME/.bashrc"; then
+    cat "$tmp" > "$HOME/.bashrc"                         # keeps the permissions of ~/.bashrc
+    echo "removed the lines of older versions of this script from ~/.bashrc"
+  fi
+  rm -f "$tmp"
+  add_line "$BASHRC_LINE"
+}

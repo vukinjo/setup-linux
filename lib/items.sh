@@ -1,0 +1,126 @@
+# shellcheck shell=bash
+# The list of items: ITEM_TABLE, the groups of the menu, and what each item needs. Also the selection:
+# which items are selected, selecting the items they need, and the saved choice in SELECTION_FILE.
+# install.sh loads this file after its settings (ITEM_TABLE uses JAVA_VERSIONS). Installs nothing.
+
+# ================================================================ items
+# What the menu shows and main() runs, one item per line, in the order they run:
+#   id | group | flags | needs | label
+# flags: "sudo" for the items that need sudo (they run first, so the password is asked one time);
+#        "always" for the items that you cannot unselect.
+# needs: the items that it needs, separated by spaces. Selecting the item in the menu selects them, and
+#        the item is skipped when one of them fails. An item can need only an item above it.
+# step_<id> runs the item (a "-" in the id becomes "_").
+ITEM_TABLE="
+apt            | basics     | sudo always |                   | build-essential, curl, git, zip, unzip, ca-certificates
+podman         | containers | sudo        |                   | podman, podman-compose, a 'docker' command, the Docker API socket
+fzf            | terminal   | sudo        |                   | fzf: Ctrl+R searches the history, Ctrl+T picks a file
+zoxide         | terminal   | sudo        |                   | zoxide: 'z <folder>' jumps to a folder that you visited
+jq             | terminal   | sudo        |                   | jq: JSON on the command line
+ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fast search in files
+wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
+git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
+node           | langs      |             | apt               | fnm and the newest Node LTS
+bun            | langs      |             | apt               | bun
+uv             | langs      |             | apt               | uv, and the newest Python as python and python3
+rust           | langs      |             | apt               | rustup, the stable toolchain, rust-analyzer
+sdkman         | langs      |             | apt               | SDKMAN, the Java version manager
+java           | langs      |             | sdkman            | Temurin JDK ${JAVA_VERSIONS[*]} (the first is the default)
+secrets        | claude     |             |                   | ~/.config/secrets.env for the agent tokens
+claude         | claude     |             | apt               | Claude Code
+claude-config  | claude     |             | secrets           | ~/.claude: CLAUDE.md, rules, agents, hooks, settings
+agent-hooks    | claude     |             | claude-config bun | self-checks of the agent hooks, notes for missing tokens
+claude-plugins | claude     |             | claude            | Claude Code plugins: ponytail, rust-analyzer-lsp, egm
+starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
+projects-dir   | settings   |             |                   | ~/projects
+shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
+wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking
+"
+GROUP_ORDER=(basics langs containers terminal claude wsl settings)   # the order in the menu and the help
+declare -A GROUP_TITLE=(
+  [basics]="Build basics"           [langs]="Languages and runtimes"   [containers]="Containers"
+  [terminal]="Terminal and shell"   [claude]="Claude Code"             [wsl]="WSL integration"
+  [settings]="Settings and folders"
+)
+
+ITEMS=()                                                 # the ids, in the order they run
+declare -A I_GROUP=() I_FLAGS=() I_NEEDS=() I_LABEL=()
+trim_var() { local -n v=$1; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; }
+while IFS='|' read -r _id _group _flags _needs _label; do
+  trim_var _id
+  [ -n "$_id" ] || continue
+  trim_var _group; trim_var _flags; trim_var _needs; trim_var _label
+  ITEMS+=("$_id")
+  I_GROUP[$_id]=$_group; I_FLAGS[$_id]=$_flags; I_NEEDS[$_id]=$_needs; I_LABEL[$_id]=$_label
+done <<< "$ITEM_TABLE"
+unset _id _group _flags _needs _label
+
+has_flag() { [[ " ${I_FLAGS[$1]} " == *" $2 "* ]]; }
+needs_of() { local d; for d in ${I_NEEDS[$1]}; do has_flag "$d" always || printf '%s ' "$d"; done; }   # not the "always" ones
+
+# ================================================================ selection
+declare -A SEL=()                                        # SEL[<id>]=1: selected
+CHANGED=()                                               # the items that select_item and unselect_item changed besides the one asked for
+
+select_item() {                                          # the item and the items it needs
+  local d
+  SEL[$1]=1
+  for d in ${I_NEEDS[$1]}; do
+    if [ "${SEL[$d]:-0}" != 1 ]; then CHANGED+=("$d"); select_item "$d"; fi
+  done
+}
+
+unselect_item() {                                        # the item and the items that need it; 1 for an "always" item
+  local o
+  if has_flag "$1" always; then return 1; fi
+  SEL[$1]=0
+  for o in "${ITEMS[@]}"; do
+    if [ "${SEL[$o]:-0}" = 1 ] && [[ " ${I_NEEDS[$o]} " == *" $1 "* ]]; then CHANGED+=("$o"); unselect_item "$o"; fi
+  done
+  return 0
+}
+
+fix_selection() {                                        # the "always" items, and the items that the selected ones need
+  local id
+  for id in "${ITEMS[@]}"; do
+    if has_flag "$id" always; then SEL[$id]=1; fi
+    if [ "${SEL[$id]:-0}" = 1 ]; then select_item "$id"; fi
+  done
+}
+
+select_all()  { local id; for id in "${ITEMS[@]}"; do SEL[$id]=1; done; }
+select_none() { local id; for id in "${ITEMS[@]}"; do SEL[$id]=0; done; fix_selection; }
+
+select_only() {                                          # $1: ids separated by commas
+  local id ids=()
+  [ -n "$1" ] || { echo "--only needs a list of items, for example: --only node,java" >&2; return 1; }
+  select_none
+  IFS=',' read -ra ids <<< "$1"
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash install.sh --help lists the items)" >&2; return 1; }
+    select_item "$id"
+  done
+}
+
+# the choice of the last menu; the items that the file does not list (new items) are selected
+load_selection() {
+  local id value
+  select_all
+  if [ -f "$SELECTION_FILE" ]; then
+    while IFS='=' read -r id value; do
+      if [ -n "$id" ] && [ -n "${I_GROUP[$id]:-}" ] && [ "$value" = off ]; then SEL[$id]=0; fi
+    done < "$SELECTION_FILE"
+  fi
+  fix_selection
+}
+
+save_selection() {
+  local id
+  mkdir -p "$SETUP_DIR"
+  for id in "${ITEMS[@]}"; do
+    if [ "${SEL[$id]}" = 1 ]; then echo "$id=on"; else echo "$id=off"; fi
+  done > "$SELECTION_FILE"
+}
+
+selected_items() { local id; for id in "${ITEMS[@]}"; do [ "${SEL[$id]}" != "$1" ] || printf '%s ' "$id"; done; }   # $1: 1 or 0

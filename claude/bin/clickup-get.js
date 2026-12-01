@@ -9,8 +9,8 @@
 //   attachments <id>             downloads the task's attachments and those in its comments to a
 //                                local folder; prints the local path of each
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
-// <id> is a ClickUp id (86c1abcd) or a custom id (ABC-123), looked up in workspace $CLICKUP_TEAM_ID.
-// Exit 110: bad arguments, 111: CLICKUP_TOKEN (or CLICKUP_TEAM_ID for a custom id) not set, 112: ClickUp answered with an error.
+// <id> is a ClickUp id (86c1abcd). Custom ids (ABC-123) are not supported.
+// Exit 110: bad arguments, 111: CLICKUP_TOKEN not set, 112: ClickUp answered with an error.
 import { check, fail, EXIT, get, getJson, httpsUrl, isoSeconds, json, nameFromUrl, now, parseArgs, print, run, saveDownload, saveText, token, usage } from './agent-http.js';
 
 const BASE = 'https://api.clickup.com/api/v2/';
@@ -22,8 +22,7 @@ const headers = () => ({ Authorization: token('CLICKUP_TOKEN') });
 
 function taskId(id) {
   if (/^[A-Za-z0-9]{1,32}$/.test(id ?? '')) return { id, query: [] };
-  if (/^[A-Za-z0-9]{1,16}-[0-9]{1,10}$/.test(id ?? '')) return { id, query: ['custom_task_ids=true', `team_id=${token('CLICKUP_TEAM_ID')}`] };
-  return fail(EXIT.USAGE, `Invalid task id: ${id ?? '(missing)'}. Use a ClickUp id such as 86c1abcd or a custom id such as ABC-123.`);
+  return fail(EXIT.USAGE, `Invalid task id: ${id ?? '(missing)'}. Use a ClickUp id such as 86c1abcd. Custom ids such as ABC-123 are not supported.`);
 }
 
 function url(path, query = []) {
@@ -201,27 +200,22 @@ async function attachments(id) {
 
 // A related task (parent, dependency, link, subtask or reference) in one line, read once. A task this
 // token cannot read does not stop the ticket read; the line says so, and `task <id>` shows the error.
-// `team` is the workspace id from a task link; a custom id without it uses $CLICKUP_TEAM_ID.
 const briefs = new Map();
-async function brief(id, team) {
-  if (!briefs.has(id)) briefs.set(id, await readBrief(id, team));
+async function brief(id) {
+  if (!briefs.has(id)) briefs.set(id, await readBrief(id));
   return briefs.get(id);
 }
 
-async function readBrief(id, team) {
-  const custom = /^[A-Za-z0-9]{1,16}-[0-9]{1,10}$/.test(id);
-  if (!custom && !/^[A-Za-z0-9]{1,32}$/.test(id)) return `${id}: (not a task id)`;
-  const teamId = custom ? (team ?? process.env.CLICKUP_TEAM_ID) : null;
-  if (custom && !teamId) return `${id}: (could not be read; CLICKUP_TEAM_ID is not set)`;
-  const query = custom ? ['custom_task_ids=true', `team_id=${teamId}`] : [];
-  const response = await get(url(`task/${id}`, query), headers(), { soft: true });
+async function readBrief(id) {
+  if (!/^[A-Za-z0-9]{1,32}$/.test(id)) return `${id}: (not a task id)`;
+  const response = await get(url(`task/${id}`), headers(), { soft: true });
   if (!response) return `${id}: (could not be read; run \`task ${id}\` for the error)`;
   const r = await json(response);
   return `${r.id}${r.custom_id ? ` (${r.custom_id})` : ''}: ${r.name} (${r.status?.status ?? 'unknown'}, list ${r.list?.name ?? 'unknown'})`;
 }
 
-// A ClickUp task link: /t/<id>, or /t/<workspace id>/<custom id>.
-const TASK_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:([0-9]+)\/)?([A-Za-z0-9]+(?:-[0-9]+)?)/g;
+// A ClickUp task link: /t/<id> or /t/<workspace id>/<id>. A link to a custom id (ABC-123) is not matched.
+const TASK_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+)(?![\w-]|\/\w)/g;
 const MAX_REFS = 30;
 
 // The tasks (task mentions and task links) and the people (@mentions) that the description and the
@@ -234,7 +228,7 @@ function references(t, comments) {
     map.get(key).where.add(where);
   };
   const links = (text, where) => {
-    for (const m of String(text ?? '').matchAll(TASK_LINK)) add(tasks, m[2], { id: m[2], team: m[1] }, where);  };
+    for (const m of String(text ?? '').matchAll(TASK_LINK)) add(tasks, m[1], { id: m[1] }, where);  };
   links(t.markdown_description || t.description, 'description');
   for (const c of comments) {
     for (const x of [c, ...c.replies]) {
@@ -281,7 +275,7 @@ async function ticket(id) {
   const refs = references(t, comments);
   const refLines = [];
   for (const [i, r] of refs.tasks.entries()) {
-    const line = i < MAX_REFS ? await brief(r.id, r.team) : `${r.id}: (not read; only the first ${MAX_REFS} references are read)`;
+    const line = i < MAX_REFS ? await brief(r.id) :`${r.id}: (not read; only the first ${MAX_REFS} references are read)`;
     refLines.push(`  - ${line}, ${places(r.where)}`);
   }
   const items = (t.checklists ?? []).flatMap((l) => l.items ?? []);

@@ -175,7 +175,7 @@ async function releaseAsset(repoName, id) {
 const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
 const REF_URL = /https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/(?:issues|pull)\/([0-9]{1,10})/g;
 const REF_SHORT = /(?<![A-Za-z0-9_&/#.-])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#([0-9]{1,10})(?![A-Za-z0-9_])/g;
-const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+(?:-[0-9]+)?)/g;
+const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+)(?![\w-]|\/\w)/g;   // not custom ids (ABC-123)
 const CLOSING = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+$/i;
 
 function references(sources, current, self) {

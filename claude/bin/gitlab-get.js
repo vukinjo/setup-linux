@@ -240,7 +240,7 @@ async function attachments(kind, projectPath, iid) {
 const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
 const REF_URL = new RegExp(`${escapeRe(ORIGIN)}/([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)/-/(issues|merge_requests|work_items)/([0-9]{1,10})`, 'g');
 const REF_SHORT = /(?<![A-Za-z0-9_&/#!.-])((?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+)?([#!])([0-9]{1,10})(?![A-Za-z0-9_])/g;
-const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+(?:-[0-9]+)?)/g;
+const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+)(?![\w-]|\/\w)/g;   // not custom ids (ABC-123)
 
 // The issues and MRs (and ClickUp tasks) that the sources refer to, each with the places it is in.
 // `current` is the project of the item, for `#12` and `!12`; `self` is the item's own reference.

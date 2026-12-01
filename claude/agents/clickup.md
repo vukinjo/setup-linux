@@ -52,10 +52,9 @@ The script sends only `GET` requests to `https://api.clickup.com/api/v2` and doe
 | `attachments <id>` | Downloads every attachment of the task and of its comments and replies into a local folder and prints, for each, the title, where it was found, the local `path`, size and content type. |
 | `download <url>` | Downloads one attachment URL (https, a `clickup.com` host) the same way. |
 
-- The id is a ClickUp id (letters and digits, e.g. `86c1abcd`) or a custom id (`ABC-123`), which
-  the script looks up in the workspace it is set up for. Strip a leading `#` or a URL
-  (`https://app.clickup.com/t/86c1abcd` → `86c1abcd`,
-  `https://app.clickup.com/t/<workspace>/ABC-123` → `ABC-123`).
+- The id is a ClickUp id (letters and digits, e.g. `86c1abcd`). Strip a leading `#` or a URL
+  (`https://app.clickup.com/t/86c1abcd` → `86c1abcd`). Custom ids (`ABC-123`) are not supported:
+  if the caller gives one, say so and ask for the ClickUp id or the task link.
 - Comments keep their formatting: bold, italic, strike, code, links, lists, headers, quotes and code
   blocks. A mention stays `@Name`, a link mention becomes its URL, a task mention its task id; any
   other part keeps its text with `[unknown part: <type>]`.
@@ -70,7 +69,7 @@ The script sends only `GET` requests to `https://api.clickup.com/api/v2` and doe
 - A related or referenced task that the token cannot read shows as `(could not be read; …)`.
   The rest of the ticket is still read. Run the `task <id>` it names to get the error, and quote it.
 - Exit 110: the script rejected its arguments (the message says why). 111: `CLICKUP_TOKEN` is not
-  set, or `CLICKUP_TEAM_ID` is not set for a custom id. 112: ClickUp answered with an error; the
+  set. 112: ClickUp answered with an error; the
   message has the status and endpoint (401 invalid token, 404 wrong id or no access, 429 rate limit
   of 100 calls a minute). Report it as-is. Never report "nothing found" without quoting the error.
 
