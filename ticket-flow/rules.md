@@ -399,7 +399,7 @@ These rules apply to the text of each reply block. They do not apply to this fil
 3. Write like a person: short sentences, no headings, no bullet list for one point, no em-dashes, no closing summary.
 4. Do not use stock phrases, for example "You're right!", "You're absolutely right", "Great catch!", "Good point!", "Great question!", "Absolutely!", "Certainly!", "Thanks for pointing that out!", "I apologize for the confusion", "Hope this helps!" or "Let me know if you have any questions". Start with the content.
 5. The reply must not read as text from an LLM.
-6. Write one reply for one comment, with one to four sentences, unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the combined reply of `/tf-ask`.
+6. Write one reply for one comment, with one to three short sentences (rule 10.12), unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the combined reply of `/tf-ask`.
 7. Write each question so that it is asked to everyone, or into the void. Do not address a person: no name, no `@` mention, no "you", no "your", no "the reviewer", no "the ticket creator". Use an impersonal form, for example "Would it be better to ...?" or "Is there a reason for ...?". The `data-for` of the reply block still names the person it is for, because only the plan file reads it.
 8. A confirmation reply tells what changed, in the follow-up, with the file or the function. It does not thank and does not repeat the comment.
 9. Do not write an internal ticket flow ID (rule 5.17) in a reply, a commit message, the MR description, a follow-up ticket or any other text that is copied to another system or to other people. Name the thing itself: the file, the function, the comment or the ticket.
@@ -411,17 +411,22 @@ These rules apply to the text of each reply block. They do not apply to this fil
 
     A reply with one question numbers it `1.`. In the combined reply of `/tf-ask`, the questions are `1.`, `2.`, `3.` and so on, each with its own answers from `a)` and its own "Without an answer" line. Outside its question, name an answer by the number of the question and the letter, for example `1b`. Keep the numbers and the letters when a question is rewritten, so that an answer that quotes them stays right.
 
-12. **Short questions and answers.** Write questions and their answers short and plain, as a developer types them in a chat. Keep every fact that the reader needs to choose; remove the words around the facts.
+12. **Short replies.** Write each reply short and plain, as a developer types it in a chat or a review thread: the question replies with their answers, the confirmations and every other reply on ClickUp, GitHub or GitLab. Keep every fact that the reader needs; remove the words around the facts.
+    - A reply: start with the fact, for example what changed and where, or the open point. Do not repeat the comment, do not say that you agree, do not say what you will do next.
+    - A confirmation: one sentence with the change and the file or function.
     - The question: at most two short sentences of context, then the question in one sentence. Give only the facts that the choice depends on, with the code reference. Leave out what the reader already knows, for example their own comment or the text of their ticket.
     - An answer: one line, about 12 words or fewer. The choice in two to five words, a colon, then the effect. Do not repeat the words of the question or of the other answers: write "it", "these orders".
     - Plain words: "keep", "remove", "move", "fails", not "retain", "eliminate", "relocate", "results in a failure".
-    - No marks of generated text: no hedging ("it might be worth considering", "potentially"), no filler ("currently", "as it stands", "in order to", "it is important to note"), no "ensure", "leverage", "robust", "seamless", "additionally", no bold, no asides in parentheses (a code reference is not an aside), no answers padded to the same length.
+    - No marks of generated text: no hedging ("it might be worth considering", "potentially"), no filler ("currently", "as it stands", "in order to", "it is important to note", "I have gone ahead and", "as suggested"), no "ensure", "leverage", "robust", "seamless", "additionally", no bold, no asides in parentheses (a code reference is not an aside), no answers padded to the same length.
     - If a word can go and the reader loses no fact, remove it.
 
-    The same answer, wordy and short:
+    The same text, wordy and short:
 
     > Not: `a) Retain the existing null check: this ensures that orders without an address continue to be saved as they currently are.`
     > But: `a) Keep it: these orders are saved, as today.`
+
+    > Not: `I have gone ahead and moved the validation logic into the service class as suggested, which should keep the mapper focused on mapping.`
+    > But: `Moved it to OrderService::validate().`
 
 Examples. A question, when the ticket says that an order without an address is still saved and a review comment asks to remove a null check:
 

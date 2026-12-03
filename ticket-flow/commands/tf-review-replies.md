@@ -13,7 +13,7 @@ The first argument is the ticket number. It is optional: without it, find the ti
 5. Find each review comment with the outcome `requirements` whose question for the ticket creator is answered and that has no reply yet. Write one reply on it: what the ticket now asks for and what was done, or why nothing changed. Do not name the ticket creator (rules.md rule 10.7).
 5a. Find each review comment with the outcome `follow-up` that has no reply yet. If its follow-up ticket exists (a number in `#dependencies`), write one reply on it: the point moves to a separate ticket, with the link of that ticket (rules.md rule 13.8). If the follow-up ticket does not exist yet, write no reply and tell me which follow-ups wait for their ClickUp ticket.
 6. Do not reply to comments with the outcome `no change needed`. Do not reply in a resolved thread (rules.md rule 5.14).
-7. Use the reply rules (rules.md rule 10).
+7. Use the reply rules (rules.md rule 10). Before you show a reply, check it against rule 10.12: remove each word that the reader does not need, and each mark of generated text.
 8. Show each reply to me as a copy-ready block. Label it with the thread title, the thread ID, the file and the line.
 9. Save each reply in its thread section (rules.md rule 5.14). Mark it `not yet posted`.
 10. Also show each other reply block in `#threads` that is not yet posted. Leave out reply blocks in a resolved thread.

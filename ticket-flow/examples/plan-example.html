@@ -254,7 +254,7 @@ Reviewer Assigned: Felix</script>
     <article class="comment" id="GC3" data-kind="comment" data-id="9103" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9103" data-author="Ann" data-file="app/Services/Import/OrderImporter.php" data-line="88"
              data-created="2026-11-29T10:44:12Z" data-updated="2026-11-29T10:44:12Z" data-read="2026-12-01T08:45:07Z" data-head="a41f0c9e7d2b" data-outcome="requirements">Orders without a postcode should still be rejected, we can't ship them.</article>
     <div class="reply" id="GR3" data-kind="confirmation" data-for="Ann" data-comment="9103" data-posted="yes" data-answered="no" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9142">
-      <script type="text/markdown" class="reply-text">The ticket now says an address without a postcode counts as a missing address: the order is kept as `address_missing` and shows up in the admin filter until the webhook brings the full address. So the importer stays as it is.</script>
+      <script type="text/markdown" class="reply-text">The ticket now counts an address without a postcode as missing: the order stays `address_missing` until the webhook brings the full address. So the importer stays as it is.</script>
       <p class="answer"></p>
     </div>
   </section>
