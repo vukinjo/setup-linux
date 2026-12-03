@@ -38,6 +38,7 @@ starship       | terminal   |             | apt               | Starship prompt,
 projects-dir   | settings   |             |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
 wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking
+ssh-keys       | wsl        | off         |                   | copies the SSH keys of Windows (%USERPROFILE%\\.ssh) to ~/.ssh
 "
 GROUP_ORDER=(basics langs containers terminal claude wsl settings)   # the order in the menu and the help
 declare -A GROUP_TITLE=(

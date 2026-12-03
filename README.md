@@ -144,6 +144,22 @@ With mirrored networking, ports work on `localhost` in both directions. For exam
 3. Run `wsl --shutdown` in PowerShell. This command closes all WSL windows.
 4. Open WSL again.
 
+## Copy the SSH keys of Windows
+
+The `ssh-keys` item copies your SSH keys from Windows (`%UserProfile%\.ssh`) to `~/.ssh`, so `git`
+and `ssh` in WSL use the same keys as Windows. The item is not selected by default. Select it in the
+menu, or run `bash install.sh --install --only ssh-keys`.
+
+- It copies each private key (a file that starts with `-----BEGIN ... PRIVATE KEY-----`, with any
+  name) and its `.pub` file, and `known_hosts`.
+- It does not copy `config`, because it often has Windows paths.
+- It never replaces a file in `~/.ssh`. When `~/.ssh` has a different file with the same name, the step
+  keeps it and shows a note.
+- It sets the permissions that `ssh` needs: `700` for `~/.ssh`, `600` for the private keys and `644`
+  for the other files.
+
+To copy a key that you add in Windows later, run the item again.
+
 ## Podman as Docker
 
 Some tools use Docker, for example Testcontainers and the container tools of IDEs. The script sets up

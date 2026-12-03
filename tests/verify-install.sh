@@ -89,6 +89,18 @@ if item wsl-settings; then
   if [ "${BROWSER:-}" = wsl-open ]; then pass "BROWSER=wsl-open"; else fail "BROWSER is ${BROWSER:-unset}, not wsl-open"; fi
 fi
 
+if item ssh-keys; then
+  if command -v wslpath >/dev/null; then                   # a real WSL machine, not the test container
+    check "~/.ssh has mode 700" bash -c '[ "$(stat -c %a "$HOME/.ssh")" = 700 ]'
+    for f in "$HOME"/.ssh/*; do
+      [ -f "$f" ] && head -n 1 "$f" | grep -q -- '-----BEGIN .*PRIVATE KEY-----' || continue
+      check "private key ~/.ssh/${f##*/} has mode 600" bash -c '[ "$(stat -c %a "$1")" = 600 ]' _ "$f"
+    done
+  else
+    skip "the SSH keys of Windows: no wslpath (the test container)"
+  fi
+fi
+
 if item git-defaults; then
   for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do
     check "git config $k" git config --global --get "$k"

@@ -5,6 +5,17 @@
 #                   ~/.config/setup-linux/env.d/wsl.sh: the Windows folders that you use, on PATH;
 #                   ~/.local/bin/wsl-open: opens links and files with the programs of Windows
 #   wsl-networking  installs nothing: prints a PowerShell command that turns on mirrored networking
+#   ssh-keys        ~/.ssh: copies of the SSH key pairs and known_hosts of %USERPROFILE%\.ssh in Windows
+
+# win_profile: prints the Linux path of %USERPROFILE% (for example /mnt/c/Users/you), or nothing
+# without wslpath (the test container) or when cmd.exe does not answer
+win_profile() {
+  local windows profile
+  have wslpath || return 0
+  windows="$(wslpath -u 'C:\Windows')"
+  profile="$(cd "$windows" && ./System32/cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || profile=""
+  if [ -n "$profile" ]; then wslpath -u "$profile"; fi
+}
 
 # /etc/wsl.conf: systemd on (for the Podman socket), and no Windows PATH in Linux: WSL adds
 # all Windows PATH folders, which makes command lookup and tab completion slow. env.d/wsl.sh adds back
@@ -22,8 +33,7 @@ step_wsl_settings() {
   fi
   if have wslpath; then
     windows="$(wslpath -u 'C:\Windows')"
-    profile="$(cd "$windows" && ./System32/cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || profile=""
-    if [ -n "$profile" ]; then profile="$(wslpath -u "$profile")"; fi
+    profile="$(win_profile)"
     for d in "$windows/System32" "$windows" "$windows/System32/WindowsPowerShell/v1.0" \
              "$profile/AppData/Local/Programs/Microsoft VS Code Insiders/bin" \
              "$(wslpath -u 'C:\Program Files')/Microsoft VS Code Insiders/bin"; do
@@ -53,4 +63,40 @@ $f = "$env:USERPROFILE\.wslconfig"; $c = if (Test-Path $f) { [IO.File]::ReadAllT
 
 Then run "wsl --shutdown" in PowerShell (it closes all WSL windows) and open WSL again.
 EOF
+}
+
+# Copies the SSH keys of Windows to Linux, so git and ssh in WSL use the same keys. A key pair is a
+# file whose first line is "-----BEGIN ... PRIVATE KEY-----" (any name, not only id_*), and its .pub
+# file. Also known_hosts, when ~/.ssh has none. Never overwrites: a file that is already in ~/.ssh
+# stays, with a note when it differs. Not config: it often has Windows paths (IdentityFile C:\...).
+# The files on /mnt/c have no Linux permissions, and ssh refuses a private key that others can read:
+# the copies get mode 600 (the private keys) and 644, ~/.ssh gets 700.
+ssh_copy() {                                             # $1: the file in Windows, $2: its mode in ~/.ssh
+  local dst="$HOME/.ssh/${1##*/}"
+  if [ ! -e "$dst" ]; then
+    install -m "$2" "$1" "$dst"
+    echo "  copied ${1##*/}"
+  elif cmp -s "$1" "$dst"; then
+    echo "  ${1##*/}: already there"
+  else
+    warn "  ${1##*/}: ~/.ssh has a different file with this name; kept it, did not copy the one of Windows"
+  fi
+}
+
+step_ssh_keys() {
+  local profile win f n=0
+  profile="$(win_profile)"
+  if [ -z "$profile" ]; then echo "no Windows user folder (no wslpath, the test container?): nothing to copy"; return 0; fi
+  win="$profile/.ssh"
+  if [ ! -d "$win" ]; then echo "no SSH folder in Windows ($win): nothing to copy"; return 0; fi
+  mkdir -p "$HOME/.ssh"
+  chmod 700 "$HOME/.ssh"
+  for f in "$win"/*; do
+    [ -f "$f" ] && head -n 1 "$f" 2>/dev/null | grep -q -- '-----BEGIN .*PRIVATE KEY-----' || continue
+    ssh_copy "$f" 600
+    if [ -f "$f.pub" ]; then ssh_copy "$f.pub" 644; fi
+    n=$(( n + 1 ))
+  done
+  if [ -f "$win/known_hosts" ]; then ssh_copy "$win/known_hosts" 644; fi
+  if [ "$n" = 0 ]; then echo "no private keys in $win"; fi
 }
