@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Checks that install.sh --install left everything in place: the tools, the files it writes, and the
+# Checks that setup.sh --install left everything in place: the tools, the files it writes, and the
 # variables and PATH that a new terminal gets from ~/.bashrc. Prints one line per check. Checks only the
-# items of the saved choice (~/.config/setup-linux/selection, as install.sh reads it); skips the others.
-#   bash tests/verify-install.sh            after install.sh --install
-#   bash tests/verify-install.sh --update   after install.sh --update: also checks that uv and bun are
+# items of the saved choice (~/.config/setup-linux/selection, as setup.sh reads it); skips the others.
+#   bash tests/verify-install.sh            after setup.sh --install
+#   bash tests/verify-install.sh --update   after setup.sh --update: also checks that uv and bun are
 #                                           the newest releases and that only the newest Node LTS is left
 # Exit code 0: all checks passed, 1: at least one failed.
 # It runs itself as an interactive shell, because ~/.bashrc does nothing in a non-interactive one.
@@ -17,11 +17,11 @@ case "${1:-}" in
   --update) UPDATE=1 ;;
   *) echo "unknown option: $1 (use --update or nothing)" >&2; exit 2 ;;
 esac
-INSTALL_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"
-REPO_DIR="$(dirname "$INSTALL_SH")"
+SETUP_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup.sh"
+REPO_DIR="$(dirname "$SETUP_SH")"
 
-# settings of install.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(INSTALL_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR SELECTION_FILE BASHRC_LINE OLD_BASHRC_LINES; load_selection; declare -p SEL; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$INSTALL_SH")"
+# settings of setup.sh, read in a subshell so its PATH does not leak into the checks
+eval "$(SETUP_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR SELECTION_FILE BASHRC_LINE OLD_BASHRC_LINES; load_selection; declare -p SEL; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$SETUP_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
@@ -238,7 +238,7 @@ check "$SETUP_DIR/bashrc is the same as shell/bashrc" cmp -s "$REPO_DIR/shell/ba
 bashrc "$BASHRC_LINE"
 if want java; then check "$SETUP_DIR/env.d/java.sh exists" test -f "$SETUP_DIR/env.d/java.sh"; fi
 old="$(grep -xF -f <(printf '%s\n' "${OLD_BASHRC_LINES[@]}") "$HOME/.bashrc"; grep -E '^export JAVA_HOME_[0-9]+=".*/\.sdkman/candidates/java/' "$HOME/.bashrc")"
-if [ -z "$old" ]; then pass "no lines of older versions of install.sh in ~/.bashrc"; else fail "lines of older versions in ~/.bashrc: $old"; fi
+if [ -z "$old" ]; then pass "no lines of older versions of setup.sh in ~/.bashrc"; else fail "lines of older versions in ~/.bashrc: $old"; fi
 on_path "$HOME/.local/bin"
 dups="$(grep -E '^(export|eval|alias|source|\.|\[) ' "$HOME/.bashrc" | sort | uniq -d)"
 if [ -z "$dups" ]; then pass "no line is twice in ~/.bashrc"; else fail "lines that are twice in ~/.bashrc: $dups"; fi

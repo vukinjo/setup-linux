@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens a link or a file in Windows, with the program that Windows uses for it (the browser for a link).
-# For WSL: install.sh copies it to ~/.local/bin, and shell/bashrc sets BROWSER=wsl-open, so tools such
+# For WSL: setup.sh copies it to ~/.local/bin, and shell/bashrc sets BROWSER=wsl-open, so tools such
 # as "gh auth login" or "npm docs" open the browser of Windows.
 #   wsl-open https://example.com      wsl-open README.md      wsl-open .
 set -euo pipefail

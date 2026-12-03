@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "WSL integration": settings that make Linux on WSL work well with Windows. install.sh loads this file.
+# Group "WSL integration": settings that make Linux on WSL work well with Windows. setup.sh loads this file.
 # Installs:
 #   wsl-settings    /etc/wsl.conf (sudo): systemd=true, appendWindowsPath=false;
 #                   ~/.config/setup-linux/env.d/wsl.sh: the Windows folders that you use, on PATH;
@@ -44,7 +44,7 @@ step_wsl_settings() {
   fi
   mkdir -p "$SETUP_DIR/env.d" "$HOME/.local/bin"
   {
-    echo "# written by install.sh (wsl-settings step) on each run: the Windows folders on PATH"
+    echo "# written by setup.sh (wsl-settings step) on each run: the Windows folders on PATH"
     for d in "${dirs[@]}"; do printf 'export PATH="$PATH:%s"\n' "$d"; done
   } > "$SETUP_DIR/env.d/wsl.sh"
   if [ "${#dirs[@]}" -gt 0 ]; then printf '  Windows folder on PATH: %s\n' "${dirs[@]}"; fi

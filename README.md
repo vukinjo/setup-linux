@@ -6,7 +6,7 @@ It installs the development tools, and it copies a global Claude Code configurat
 To see each item and the tools that it installs, run the script without an option:
 
 ```bash
-bash install.sh
+bash setup.sh
 ```
 
 ## Before you start
@@ -26,7 +26,7 @@ bash install.sh
 2. Run the script:
 
    ```bash
-   bash ~/projects/setup-linux/install.sh --install
+   bash ~/projects/setup-linux/setup.sh --install
    ```
 
 3. In the menu, select what to install, then press Enter. See
@@ -48,11 +48,11 @@ The script shows a menu with the items in groups, for example "Languages and run
 
 ```text
 Select what to install (21 of 23 selected)
-↑↓ move   space select   a all   n none   enter start   q quit
+↑↓ move   space select   a all   n none   enter start   q quit   [#] needed
 Languages and runtimes
   [x] node            fnm and the newest Node LTS
-  [ ] sdkman          SDKMAN, the Java version manager
-> [ ] java            Temurin JDK 26 27 (the first is the default) (needs: sdkman)
+  [#] sdkman          SDKMAN, the Java version manager (needed by: java)
+> [x] java            Temurin JDK 26 27 (the first is the default) (needs: sdkman)
 ```
 
 | Key | Effect |
@@ -65,8 +65,11 @@ Languages and runtimes
 | `q` | Quit. The script changes nothing. |
 
 Some items need other items. When you select an item, the menu also selects the items that it needs.
-For example, `java` needs `sdkman`. When you unselect an item, the menu also unselects the items that
-need it. The menu shows what it changed at the bottom of the screen.
+For example, `java` needs `sdkman`. The menu shows what it changed at the bottom of the screen.
+
+While a selected item needs an item, you cannot unselect that item. The menu shows it dim, with `[#]`
+and the items that need it, for example `(needed by: java)`. To unselect `sdkman`, unselect `java`
+first.
 
 You cannot unselect `apt` and `shell-config`. The other items need them.
 
@@ -74,17 +77,18 @@ The script saves your choice in `~/.config/setup-linux/selection`. The next time
 this choice. Items that are new in the script are selected.
 
 Some items are not selected by default, for example `php`. Select them in the menu if you want them.
-`bash install.sh` marks them with `[off by default]`. After you select one, the saved choice keeps it
+`bash setup.sh` marks them with `[off by default]`. After you select one, the saved choice keeps it
 selected.
 
 To install without the menu, use one of these options:
 
 | Command | What it installs |
 | --- | --- |
-| `bash install.sh --install --all` | All items. The script saves this choice. |
-| `bash install.sh --install --only node,java` | Only these items, and the items that they need. The script does not save this choice. |
+| `bash setup.sh --install --all` | All items. The script saves this choice. |
+| `bash setup.sh --install --only node,java` | Only these items, and the items that they need. The script does not save this choice. |
+| `bash setup.sh --install-missing --all` | Only the items that are not installed completely. See [Install only what is missing](#install-only-what-is-missing). |
 
-The options also work with `--update`. To see the names of the items, run `bash install.sh`.
+The options also work with `--update`. To see the names of the items, run `bash setup.sh`.
 
 If the script does not run in a terminal, for example in a container build, it does not show the menu.
 It installs the saved choice. When there is no saved choice, it installs all items, except the items
@@ -95,7 +99,7 @@ that are not selected by default.
 To see which items are installed and which parts are missing, run:
 
 ```bash
-bash ~/projects/setup-linux/install.sh --check
+bash ~/projects/setup-linux/setup.sh --check
 ```
 
 The check changes nothing. It does not show the menu, does not ask for your password, and writes no
@@ -122,6 +126,25 @@ versions, run `--update`. See [Update the tools](#update-the-tools).
 
 `--check` also works with `--all` (check all items, as if all were selected) and with `--only node,java`
 (check only these items and the items that they need).
+
+## Install only what is missing
+
+To install only the items that `--check` shows as missing, run:
+
+```bash
+bash ~/projects/setup-linux/setup.sh --install-missing
+```
+
+The script checks the items of your saved choice. Then it shows the menu with only the items that are
+not installed completely selected. It also selects the items that they need, if those are not installed
+completely. An item that they need and that is installed completely is not selected: the items that
+need it run without it. You can change the selection in the menu. When you select an item there, the
+menu also selects only the items that it needs that are not installed completely. If nothing is
+missing, the script installs nothing.
+
+`--install-missing` does not change your saved choice. It works with `--all` (the missing items of all
+items) and with `--only node,java` (the missing items of these items). With these options, it does not
+show the menu. It does not work with `--update`.
 
 ## Add the tokens for the Claude Code agents
 
@@ -181,7 +204,7 @@ With mirrored networking, ports work on `localhost` in both directions. For exam
 
 The `ssh-keys` item copies your SSH keys from Windows (`%UserProfile%\.ssh`) to `~/.ssh`, so `git`
 and `ssh` in WSL use the same keys as Windows. The item is not selected by default. Select it in the
-menu, or run `bash install.sh --install --only ssh-keys`.
+menu, or run `bash setup.sh --install --only ssh-keys`.
 
 - It copies each private key (a file that starts with `-----BEGIN ... PRIVATE KEY-----`, with any
   name) and its `.pub` file, and `known_hosts`.
@@ -251,7 +274,7 @@ the script.
 ## Update the tools
 
 ```bash
-bash ~/projects/setup-linux/install.sh --update
+bash ~/projects/setup-linux/setup.sh --update
 ```
 
 The `--update` option shows the same menu as `--install`. It installs the selected tools that are
@@ -281,7 +304,7 @@ the script: `PATH`, `JAVA_HOME`, fzf, zoxide, Starship, `DOCKER_HOST`, the WSL s
 To change the shell settings:
 
 1. Edit `shell/bashrc`. Do not edit the copy in `~/.config/setup-linux`. The next run replaces it.
-2. Run `bash install.sh --install`.
+2. Run `bash setup.sh --install`.
 3. Open a new terminal.
 
 If the copy is different from `shell/bashrc`, the script saves the old copy as `bashrc.bak` before it
@@ -315,7 +338,7 @@ The `claude/` folder contains the files that the script copies to `~/.claude`:
 To change the configuration:
 
 1. Edit the file in `claude/`. Do not edit the copy in `~/.claude`. The next run replaces it.
-2. Run `bash install.sh --install`.
+2. Run `bash setup.sh --install`.
 
 If a file in `~/.claude` is different from the file in `claude/`, the script saves the old file as
 `<file>.bak` before it copies the new file.
@@ -329,17 +352,17 @@ selected by default. Its loops, steps and files are in [ticket-flow/README.md](t
 
 The item copies `ticket-flow/commands/` to `~/.claude/commands/`, and the other files of `ticket-flow/` to
 `~/.claude/ticket-flow/`. To change the flow, edit the files in `ticket-flow/` and run
-`bash install.sh --install`, as for the Claude Code configuration.
+`bash setup.sh --install`, as for the Claude Code configuration.
 
 ## The files of the script
 
-`install.sh` has the settings and the main part. It loads the other files from `lib/` and `steps/`, so
+`setup.sh` has the settings and the main part. It loads the other files from `lib/` and `steps/`, so
 run it from a clone of the repository. The first lines of each file describe what it does and what it
 installs.
 
 | File | Contents |
 | --- | --- |
-| `install.sh` | The settings, for example `JAVA_VERSIONS`, and the options. It loads the other files and runs the selected items. |
+| `setup.sh` | The settings, for example `JAVA_VERSIONS`, and the options. It loads the other files and runs the selected items. |
 | `lib/common.sh` | The helpers, `run_step`, which runs one item, and `run_check`, which checks one item for `--check` |
 | `lib/items.sh` | `ITEM_TABLE`: the items, their groups and the items that they need. The selection and the saved choice. |
 | `lib/menu.sh` | The menu |
@@ -372,12 +395,12 @@ installs.
 
    If the item needs a shell setting, for example a variable or a `PATH` folder, add it to
    `shell/bashrc`. Do not add it to `~/.bashrc`.
-3. Run `bash install.sh` to make sure that the new item is in the list.
+3. Run `bash setup.sh` to make sure that the new item is in the list.
 4. In `tests/verify-install.sh`, add the checks for what the item installs, in an
    `if item <name>; then ... fi` block. The checks of an item run only when the item is selected.
 5. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
 
-To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `install.sh`.
+To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `setup.sh`.
 The first version becomes the default.
 `JAVA_HOME` points to the default version, and `JAVA_HOME_<version>` (for example `JAVA_HOME_27`)
 points to each version.
@@ -385,9 +408,11 @@ points to each version.
 ## Test the script in a container
 
 The `Containerfile` makes a clean Ubuntu 26.04 machine with a user that has `sudo` access. When you
-build the image, the build runs `bash install.sh --install --all` on that machine. Then it runs
-`tests/verify-install.sh` and `bash install.sh --check --all`. Before the install, it also runs
-`bash install.sh --check --all`, which must find missing items. The checks make sure that each tool is installed, and that a new terminal
+build the image, the build runs `bash setup.sh --install --all` on that machine. Then it runs
+`tests/verify-install.sh` and `bash setup.sh --check --all`. Before the install, it also runs
+`bash setup.sh --check --all`, which must find missing items. Then it removes `jq` and
+`~/.config/starship.toml`, and runs `bash setup.sh --install-missing`, which must install only
+`jq` and `starship`. It must not select `apt`: `starship` needs it, but it is installed. The checks make sure that each tool is installed, and that a new terminal
 has the environment variables and the `PATH` from `~/.bashrc`. If an item or a check fails, the build
 fails.
 
@@ -398,7 +423,7 @@ selects the test. Without `--target`, Podman builds the last stage, `test`.
 
 ### Test the update
 
-The `test-update` target tests `bash install.sh --update` on the installed machine:
+The `test-update` target tests `bash setup.sh --update` on the installed machine:
 
 ```bash
 podman build --target test-update -t setup-linux-test-update .
@@ -406,12 +431,12 @@ podman build --target test-update -t setup-linux-test-update .
 
 The build does these steps after the install:
 
-1. It runs `install.sh --update`. All tools are already new, so the update must not change
+1. It runs `setup.sh --update`. All tools are already new, so the update must not change
    `~/.bashrc`.
 2. It runs `tests/make-outdated.sh`. This script installs older versions and removes the newest
    versions: Java 26, Node, Python, uv and bun. It also changes `~/.bashrc` back to how an older
    version of the script left it, with the settings in `~/.bashrc` and without `shell/bashrc`.
-3. It runs `install.sh --update` again. The update must install the newest versions again, and move
+3. It runs `setup.sh --update` again. The update must install the newest versions again, and move
    the settings from `~/.bashrc` to `shell/bashrc`.
 
 After each update, the build runs `tests/verify-install.sh --update`. With `--update`, the checks also
@@ -438,7 +463,7 @@ installed.
 
 3. Read the end of the output. If all checks pass, the output shows `all checks passed`. If a check
    fails, the output shows `FAIL` and the check, and the build stops. Above the checks, the output
-   shows the summary of `install.sh`.
+   shows the summary of `setup.sh`.
 
 The image contains a copy of the repository. After you change a file, build the image again. The
 build runs the install again.
@@ -461,7 +486,7 @@ To get only the clean machine, build the `clean` target. Then run the script in 
 
 ```bash
 podman build --target clean -t setup-linux-clean .
-podman run --rm -it setup-linux-clean                # runs bash install.sh --install
+podman run --rm -it setup-linux-clean                # runs bash setup.sh --install
 podman run --rm -it setup-linux-clean bash           # opens a shell
 ```
 

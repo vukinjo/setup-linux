@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # The helpers that all files use, run_step, which runs one item, and run_check, which checks one item
-# (--check). install.sh loads this file.
+# (--check). setup.sh loads this file.
 # Installs nothing.
 
 # ================================================================ helpers
@@ -24,16 +24,18 @@ ini_set() {
 
 # ================================================================ step runner
 declare -A STATUS=()
+declare -A READY=()                                      # READY[<id>]=1: installed completely (--install-missing), need not run
 STEPS=()
 
 # run_step <name> <function> [<step it needs>...]
-# Runs the function in a subshell with "exit on error", so a failure ends only this step.
+# Runs the function in a subshell with "exit on error", so a failure ends only this step. A step that it
+# needs must succeed in this run, or not run and be READY.
 run_step() {
   local name=$1 fn=$2 dep rc
   shift 2
   STEPS+=("$name")
   for dep in "$@"; do
-    if [ "${STATUS[$dep]:-}" != ok ]; then
+    if [ "${STATUS[$dep]:-}" != ok ] && { [ -n "${STATUS[$dep]:-}" ] || [ "${READY[$dep]:-0}" != 1 ]; }; then
       STATUS[$name]="skipped: needs $dep"
       step "$name: skipped, because $dep did not succeed"
       return 0

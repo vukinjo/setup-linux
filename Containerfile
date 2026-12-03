@@ -1,12 +1,12 @@
-# Test image for install.sh. The build is the test: it runs install.sh on a clean Ubuntu 26.04, then
-# tests/verify-install.sh and install.sh --check. The build fails when a step of install.sh or a check fails.
+# Test image for setup.sh. The build is the test: it runs setup.sh on a clean Ubuntu 26.04, then
+# tests/verify-install.sh, setup.sh --check and --install-missing. The build fails when a step of setup.sh or a check fails.
 #   podman build -t setup-linux-test .                                 # install
 #   podman build --target test-update -t setup-linux-test-update .     # install, then update
 #   podman run --rm -it setup-linux-test                               # a shell in the installed machine
 #   podman build --target clean -t setup-linux-clean .                 # only the clean machine, to run it yourself:
-#   podman run --rm -it setup-linux-clean                              #   bash install.sh --install
+#   podman run --rm -it setup-linux-clean                              #   bash setup.sh --install
 # The image holds a copy of the repo: rebuild after a change. The install runs again when a file changed.
-# install.sh always takes its WSL path. The container has no wslpath and no systemd: the steps and
+# setup.sh always takes its WSL path. The container has no wslpath and no systemd: the steps and
 # checks that need them skip that part.
 # Without --target, podman builds the last stage (test) and only the stages it needs.
 
@@ -25,21 +25,29 @@ RUN echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ubuntu \
  && chmod 440 /etc/sudoers.d/ubuntu
 
 USER ubuntu
-# a login sets USER; podman does not, and install.sh needs it
+# a login sets USER; podman does not, and setup.sh needs it
 ENV USER=ubuntu
 WORKDIR /home/ubuntu/projects/setup-linux
 COPY --chown=ubuntu:ubuntu . .
 
-CMD ["bash", "install.sh", "--install"]
+CMD ["bash", "setup.sh", "--install"]
 
 # ---------------------------------------------------------------- installed: install, then check
 FROM clean AS installed
 
 # --check on the clean machine finds missing items (exit code 1); after the install it finds none
-RUN bash install.sh --check --all; test $? = 1
-RUN bash install.sh --install --all
+RUN bash setup.sh --check --all; test $? = 1
+RUN bash setup.sh --install --all
 RUN bash tests/verify-install.sh
-RUN bash install.sh --check --all
+RUN bash setup.sh --check --all
+
+# --install-missing installs only the items with missing parts: jq and the Starship settings are taken
+# away first. Not apt: starship needs it, but it is installed. After it, nothing is missing.
+RUN sudo apt-get remove -y jq && rm ~/.config/starship.toml
+RUN bash setup.sh --install-missing > /tmp/missing.log 2>&1 || { cat /tmp/missing.log; exit 1; }; \
+    cat /tmp/missing.log; grep -qx "selected: jq starship " /tmp/missing.log
+RUN bash setup.sh --check --all \
+ && bash setup.sh --install-missing | grep -qx "nothing is missing: all selected items are installed"
 
 CMD ["bash", "-l"]
 
@@ -50,14 +58,14 @@ FROM installed AS test-update
 #    ~/.config/setup-linux (the copy of shell/bashrc, env.d/) changes
 RUN cp ~/.bashrc /tmp/bashrc.installed \
  && cp -r ~/.config/setup-linux /tmp/setup-linux.installed \
- && bash install.sh --update \
+ && bash setup.sh --update \
  && diff -u /tmp/bashrc.installed ~/.bashrc \
  && diff -ru /tmp/setup-linux.installed ~/.config/setup-linux
 RUN bash tests/verify-install.sh --update
 
 # 2. --update from older versions: Java, Node, Python, uv and bun are rolled back first
 RUN bash tests/make-outdated.sh
-RUN bash install.sh --update
+RUN bash setup.sh --update
 RUN bash tests/verify-install.sh --update
 
 # ---------------------------------------------------------------- test: the default (last stage)

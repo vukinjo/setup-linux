@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Dev machine bootstrap for Ubuntu on WSL 2. Safe to re-run: skips what is installed.
-#   bash install.sh --install                 choose the items in a menu, install what is missing
-#   bash install.sh --update                  choose the items in a menu, install what is missing and
+#   bash setup.sh --install                   choose the items in a menu, install what is missing
+#   bash setup.sh --update                    choose the items in a menu, install what is missing and
 #                                             update what is installed
-#   bash install.sh --install --all           all items, no menu (also with --update)
-#   bash install.sh --install --only a,b      these items and the items they need, no menu
-#   bash install.sh --check                   show what is installed and what is missing, change nothing
+#   bash setup.sh --install --all             all items, no menu (also with --update)
+#   bash setup.sh --install --only a,b        these items and the items they need, no menu
+#   bash setup.sh --check                     show what is installed and what is missing, change nothing
 #                                             (also with --all or --only)
-#   bash install.sh [--help]                  print what the script does, change nothing
+#   bash setup.sh --install-missing           the menu with only the items that are not installed
+#                                             completely selected, then install them (also with --all
+#                                             or --only, without the menu)
+#   bash setup.sh [--help]                    print what the script does, change nothing
 # Each item runs on its own: a failed item does not stop the others, but an item that needs it is
 # skipped. The summary at the end lists the result of each item.
 # This file has the settings and main(). It loads the other files:
@@ -44,7 +47,7 @@ export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.bun/bin:$HOME/.cargo
 
 # ================================================================ the other files
 if [ ! -f "$SCRIPT_DIR/lib/common.sh" ] || [ ! -d "$SCRIPT_DIR/steps" ]; then
-  echo "lib/ and steps/ are missing next to install.sh: run it from a clone of the repository" >&2
+  echo "lib/ and steps/ are missing next to setup.sh: run it from a clone of the repository" >&2
   exit 1
 fi
 for f in "$SCRIPT_DIR"/lib/*.sh "$SCRIPT_DIR"/steps/*.sh; do . "$f"; done   # after the settings: items.sh reads JAVA_VERSIONS
@@ -70,13 +73,31 @@ check() {
   check_report "$([ -n "$1" ] && echo 1 || echo 0)"
 }
 
+# --install-missing: keeps only the selected items that are not installed completely. An item that is
+# installed completely is READY: select_item does not select it, and the items that need it run without
+# it. Returns 1 when none is missing.
+select_missing() {
+  local id ids=()
+  for id in "${ITEMS[@]}"; do
+    run_check "$id"
+    if [ -z "${CHECK[$id]}" ]; then READY[$id]=1
+    elif [ "${SEL[$id]}" = 1 ]; then ids+=("$id")
+    fi
+  done
+  for id in "${ITEMS[@]}"; do SEL[$id]=0; done
+  for id in "${ids[@]}"; do select_item "$id"; done
+  [ "${#ids[@]}" -gt 0 ] || return 1
+  echo "missing: ${ids[*]}"
+}
+
 main() {
-  local mode="" choose="" only="" id sudo_done=0
+  local mode="" choose="" only="" missing=0 save=0 id sudo_done=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --install) mode=install ;;
       --update)  mode=update; UPDATE=1 ;;
       --check)   mode=check ;;
+      --install-missing) mode=install; missing=1 ;;
       --all)     choose=all ;;
       --only)    choose=only; only="${2:-}"; shift || true ;;
       --only=*)  choose=only; only="${1#--only=}" ;;
@@ -89,23 +110,28 @@ main() {
     if [ -n "$choose" ]; then echo "--all and --only need --install, --update or --check" >&2; return 1; fi
     usage; return 0
   fi
+  if [ "$missing" = 1 ] && updating; then echo "--install-missing does not work with --update" >&2; return 1; fi
   if [ "$(id -u)" -eq 0 ]; then
-    echo "Run this as your normal user (bash install.sh --install), not with sudo." >&2
+    echo "Run this as your normal user (bash setup.sh --install), not with sudo." >&2
     return 1
   fi
 
   if [ "$mode" = check ]; then check "$choose" "$only"; return; fi
 
   case "$choose" in
-    all)  select_all; save_selection ;;
+    all)  select_all; save=1 ;;
     only) select_only "$only" || return 1 ;;             # a one-time choice: the saved choice stays
-    *)
-      load_selection
-      if [ -t 0 ] && [ -t 1 ]; then
-        menu || { echo "quit: nothing changed"; return 0; }
-        save_selection
-      fi ;;
+    *)    load_selection ;;
   esac
+  if [ "$missing" = 1 ]; then
+    select_missing || { echo "nothing is missing: all selected items are installed"; return 0; }
+  fi
+  if [ -z "$choose" ] && [ -t 0 ] && [ -t 1 ]; then
+    menu "$([ "$missing" = 1 ] && echo "selected: only the items that are not installed completely")" \
+      || { echo "quit: nothing changed"; return 0; }
+    save=1
+  fi
+  if [ "$save" = 1 ] && [ "$missing" = 0 ]; then save_selection; fi   # --install-missing: a one-time choice
 
   mkdir -p -m 700 "$LOG_DIR"                             # only you can read the logs
   exec > >(tee -a "$LOG_FILE") 2>&1                      # everything below also goes to the log
@@ -121,4 +147,4 @@ main() {
   summary
 }
 
-[ -n "${INSTALL_SH_NO_MAIN:-}" ] || main "$@"    # INSTALL_SH_NO_MAIN=1: load the functions only (for tests)
+[ -n "${SETUP_SH_NO_MAIN:-}" ] || main "$@"    # SETUP_SH_NO_MAIN=1: load the functions only (for tests)

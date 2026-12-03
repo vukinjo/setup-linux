@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The list of items: ITEM_TABLE, the groups of the menu, and what each item needs. Also the selection:
 # which items are selected, selecting the items they need, and the saved choice in SELECTION_FILE.
-# install.sh loads this file after its settings (ITEM_TABLE uses JAVA_VERSIONS). Installs nothing.
+# setup.sh loads this file after its settings (ITEM_TABLE uses JAVA_VERSIONS). Installs nothing.
 
 # ================================================================ items
 # What the menu shows and main() runs, one item per line, in the order they run:
@@ -10,7 +10,7 @@
 #        "always" for the items that you cannot unselect;
 #        "off" for the items that the menu does not select by default (--all selects them).
 # needs: the items that it needs, separated by spaces. Selecting the item in the menu selects them, and
-#        the item is skipped when one of them fails. An item can need only an item above it.
+#        locks them while it is selected. The item is skipped when one of them fails. An item can need only an item above it.
 # step_<id> runs the item (a "-" in the id becomes "_").
 ITEM_TABLE="
 apt            | basics     | sudo always |                   | build-essential, curl, git, zip, unzip, ca-certificates
@@ -65,24 +65,30 @@ needs_of() { local d; for d in ${I_NEEDS[$1]}; do has_flag "$d" always || printf
 
 # ================================================================ selection
 declare -A SEL=()                                        # SEL[<id>]=1: selected
-CHANGED=()                                               # the items that select_item and unselect_item changed besides the one asked for
+CHANGED=()                                               # the items that select_item selected besides the one asked for
 
-select_item() {                                          # the item and the items it needs
+select_item() {                                          # the item and the items it needs, except the READY ones
   local d
   SEL[$1]=1
   for d in ${I_NEEDS[$1]}; do
-    if [ "${SEL[$d]:-0}" != 1 ]; then CHANGED+=("$d"); select_item "$d"; fi
+    if [ "${SEL[$d]:-0}" != 1 ] && [ "${READY[$d]:-0}" != 1 ]; then CHANGED+=("$d"); select_item "$d"; fi
   done
 }
 
-unselect_item() {                                        # the item and the items that need it; 1 for an "always" item
+# needed_by <id>: prints the selected items that need the item, when it is not READY. Then it is locked:
+# the menu does not unselect it.
+needed_by() {
   local o
-  if has_flag "$1" always; then return 1; fi
-  SEL[$1]=0
+  [ "${READY[$1]:-0}" != 1 ] || return 0
   for o in "${ITEMS[@]}"; do
-    if [ "${SEL[$o]:-0}" = 1 ] && [[ " ${I_NEEDS[$o]} " == *" $1 "* ]]; then CHANGED+=("$o"); unselect_item "$o"; fi
+    if [ "${SEL[$o]:-0}" = 1 ] && [[ " ${I_NEEDS[$o]} " == *" $1 "* ]]; then printf '%s ' "$o"; fi
   done
-  return 0
+}
+
+unselect_item() {                                        # 1: an "always" item, 2: a selected item needs it
+  if has_flag "$1" always; then return 1; fi
+  [ -z "$(needed_by "$1")" ] || return 2
+  SEL[$1]=0
 }
 
 fix_selection() {                                        # the "always" items, and the items that the selected ones need
@@ -103,7 +109,7 @@ select_only() {                                          # $1: ids separated by 
   IFS=',' read -ra ids <<< "$1"
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
-    [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash install.sh --help lists the items)" >&2; return 1; }
+    [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash setup.sh --help lists the items)" >&2; return 1; }
     select_item "$id"
   done
 }

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Build basics": the apt packages that the other items need. install.sh loads this file.
+# Group "Build basics": the apt packages that the other items need. setup.sh loads this file.
 # Installs (apt, with sudo):
 #   apt          build-essential (gcc, make, ...), curl, git, zip, unzip, ca-certificates
 #   apt-upgrade  with --update only, not in the menu: apt-get upgrade of all apt packages

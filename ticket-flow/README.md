@@ -45,7 +45,7 @@ flowchart TD
 
 ## Before you start
 
-- Install the `ticket-flow` item of `install.sh`. It needs `claude-config`, which installs the agents that
+- Install the `ticket-flow` item of `setup.sh`. It needs `claude-config`, which installs the agents that
   the flow uses: `clickup`, `github` or `gitlab`, `plan-reviewer` and `rubber-ducky`.
 - Set `CLICKUP_TOKEN` and `GITHUB_TOKEN` or `GITLAB_TOKEN` (and `GITLAB_URL` if your GitLab is not
   gitlab.com) in `~/.config/secrets.env`.
@@ -132,4 +132,4 @@ run in another folder. `/tf-analyze` adds the project file to `.git/info/exclude
 - Loop 2 cannot start, and pauses, while the requirements gate is open.
 
 To change the flow, edit the files in `ticket-flow/` of the setup-linux repository and run
-`bash install.sh --install`. A changed file in `~/.claude` is kept as `<file>.bak`.
+`bash setup.sh --install`. A changed file in `~/.claude` is kept as `<file>.bak`.

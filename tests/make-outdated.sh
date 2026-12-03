@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Rolls a machine that install.sh --install set up back to older versions, so that
-# install.sh --update has something to update. Only for the test container (Containerfile, stage
+# Rolls a machine that setup.sh --install set up back to older versions, so that
+# setup.sh --update has something to update. Only for the test container (Containerfile, stage
 # test-update): it removes the newest versions.
 #   Java <first of JAVA_VERSIONS>  the second-newest Temurin build (from Adoptium, SDKMAN lists only
 #                                  the newest) is the default and JAVA_HOME_<version>; the newest is removed
 #   Node                           the previous LTS version is the default; the newest LTS is removed
 #   Python                         the previous minor version is python and python3; the newest is removed
 #   uv, bun                        the previous release
-#   ~/.bashrc                      as an older install.sh left it: its own lines, no shell/bashrc copy
+#   ~/.bashrc                      as an older setup.sh left it: its own lines, no shell/bashrc copy
 set -euo pipefail
-INSTALL_SH_NO_MAIN=1 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/install.sh"   # PATH, settings, helpers
+SETUP_SH_NO_MAIN=1 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup.sh"   # PATH, settings, helpers
 
 second_newest() { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 2 | head -n 1; }   # of stable versions
 
@@ -51,7 +51,7 @@ uv self update "$(curl -fsS https://pypi.org/pypi/uv/json | jq -r '.releases | k
 step "bun: the previous release"
 curl -fsSL https://bun.sh/install | bash -s "bun-v$(curl -fsS https://registry.npmjs.org/bun | jq -r '.versions | keys[]' | second_newest)"
 
-step "~/.bashrc as an older install.sh left it"
+step "~/.bashrc as an older setup.sh left it"
 grep -vxF "$BASHRC_LINE" "$HOME/.bashrc" > "$HOME/.bashrc.tmp" || true
 cat "$HOME/.bashrc.tmp" > "$HOME/.bashrc"
 rm -f "$HOME/.bashrc.tmp"

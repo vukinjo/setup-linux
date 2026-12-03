@@ -1,6 +1,6 @@
 # Shell settings of setup-linux. ~/.bashrc loads this file with one line.
-# install.sh copies it from shell/bashrc in the repository to ~/.config/setup-linux/bashrc.
-# Edit the file in the repository, then run install.sh: the next run replaces this copy.
+# setup.sh copies it from shell/bashrc in the repository to ~/.config/setup-linux/bashrc.
+# Edit the file in the repository, then run setup.sh: the next run replaces this copy.
 
 # ---------------------------------------------------------------- PATH
 # bun, then your own commands (uv, python, claude, wsl-open) first
@@ -8,7 +8,7 @@ export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 
-# ---------------------------------------------------------------- written by install.sh
+# ---------------------------------------------------------------- written by setup.sh
 # Files that depend on the machine, written again on each run: env.d/java.sh (JAVA_HOME_<version>),
 # env.d/wsl.sh (the Windows folders on PATH).
 for f in "$HOME/.config/setup-linux/env.d/"*.sh; do [ -f "$f" ] && . "$f"; done

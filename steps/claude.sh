@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Claude Code": the CLI, the global configuration and the plugins. install.sh loads this file.
+# Group "Claude Code": the CLI, the global configuration and the plugins. setup.sh loads this file.
 # Installs (as you, no sudo):
 #   secrets         ~/.config/secrets.env (mode 600) for the agent tokens; never changed once it exists
 #   claude          Claude Code in ~/.local/bin

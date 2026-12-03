@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Settings and folders": git settings and folders. install.sh loads this file.
+# Group "Settings and folders": git settings and folders. setup.sh loads this file.
 # Installs nothing; changes:
 #   git-defaults  git config --global: init.defaultBranch main, push.autoSetupRemote true,
 #                 pull.rebase false, core.autocrlf input; only the ones that you have not set

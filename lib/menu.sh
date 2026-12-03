@@ -1,10 +1,11 @@
 # shellcheck shell=bash
-# The menu: a full-screen checklist of the items, by group, in the terminal. install.sh loads this file.
+# The menu: a full-screen checklist of the items, by group, in the terminal. setup.sh loads this file.
 # Installs nothing.
 
-# A full-screen checklist: the items by group. Selecting an item selects the items that it needs,
-# unselecting an item unselects the items that need it. It uses the alternate screen of the terminal,
-# so the terminal shows its old content again after the menu. Returns 1 when you quit.
+# A full-screen checklist: the items by group. Selecting an item selects the items that it needs. An item
+# that a selected item needs is locked ([#], dim): unselect the items that need it first. It uses the alternate screen of the terminal,
+# so the terminal shows its old content again after the menu. $1: a message for the first screen.
+# Returns 1 when you quit.
 M_ROWS=()                                                # one per line of the list: "group:<group>" or an item id
 M_TOP=0                                                  # the first row on the screen
 
@@ -20,7 +21,7 @@ menu_next() {                                            # $1: a row, $2: 1 or -
 }
 
 menu_draw() {                                            # $1: the current row, $2: the message
-  local cur=$1 msg=$2 h w body i row line needs out n=0
+  local cur=$1 msg=$2 h w body i row line needs by mark dim out n=0
   read -r h w < <(stty size </dev/tty 2>/dev/null) || true
   [[ ${h:-} =~ ^[0-9]+$ ]] && [ "$h" -gt 0 ] || h=24
   [[ ${w:-} =~ ^[0-9]+$ ]] && [ "$w" -gt 0 ] || w=80
@@ -32,7 +33,7 @@ menu_draw() {                                            # $1: the current row, 
   for row in "${ITEMS[@]}"; do [ "${SEL[$row]}" != 1 ] || n=$(( n + 1 )); done
   printf -v out '\033[H\033[1mSelect what to %s\033[0m (%d of %d selected)\033[K\n' \
     "$(updating && echo 'install and update' || echo install)" "$n" "${#ITEMS[@]}"
-  out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit\033[0m\033[K\n'
+  out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit   [#] needed\033[0m\033[K\n'
   for (( i = M_TOP; i < M_TOP + body; i++ )); do
     row=${M_ROWS[i]:-}
     if [ -z "$row" ]; then
@@ -41,10 +42,16 @@ menu_draw() {                                            # $1: the current row, 
       out+=$'\033[1;34m'"${GROUP_TITLE[${row#group:}]}"$'\033[0m\033[K\n'
     else
       needs="$(needs_of "$row")"
-      printf -v line '[%s] %-15s %s%s%s' "$([ "${SEL[$row]}" = 1 ] && echo x || echo ' ')" "$row" "${I_LABEL[$row]}" \
-        "$(has_flag "$row" always && echo ' (always)')" "${needs:+ (needs: ${needs% })}"
+      by=""; mark=" "; dim=""
+      if [ "${SEL[$row]}" = 1 ]; then
+        mark=x
+        if ! has_flag "$row" always; then by="$(needed_by "$row")"; fi
+        if [ -n "$by" ]; then mark="#"; dim=$'\033[2m'; fi       # locked
+      fi
+      printf -v line '[%s] %-15s %s%s%s%s' "$mark" "$row" "${I_LABEL[$row]}" \
+        "$(has_flag "$row" always && echo ' (always)')" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
-      if [ "$i" = "$cur" ]; then out+=$'\033[7m> '"$line"$'\033[0m\033[K\n'; else out+="  $line"$'\033[K\n'; fi
+      if [ "$i" = "$cur" ]; then out+=$'\033[7m'"$dim> $line"$'\033[0m\033[K\n'; else out+="$dim  $line"$'\033[0m\033[K\n'; fi
     fi
   done
   out+=$'\n\033[33m'"${msg:0:$(( w - 1 ))}"$'\033[0m\033[K\033[J'
@@ -52,7 +59,7 @@ menu_draw() {                                            # $1: the current row, 
 }
 
 menu() {
-  local cur key rest id msg="" g
+  local cur key rest id msg="${1:-}" g
   M_ROWS=(); M_TOP=0
   for g in "${GROUP_ORDER[@]}"; do
     M_ROWS+=("group:$g")
@@ -73,8 +80,11 @@ menu() {
         id=${M_ROWS[cur]}
         CHANGED=()
         if [ "${SEL[$id]}" = 1 ]; then
-          if ! unselect_item "$id"; then msg="$id is always installed: other items need it"
-          elif [ "${#CHANGED[@]}" -gt 0 ]; then msg="also unselected: ${CHANGED[*]} (needs $id)"; fi
+          unselect_item "$id"
+          case $? in
+            1) msg="$id is always installed: other items need it" ;;
+            2) msg="$id is needed by $(needed_by "$id" | sed 's/ $//'): unselect that first" ;;
+          esac
         else
           select_item "$id"
           if [ "${#CHANGED[@]}" -gt 0 ]; then msg="also selected: ${CHANGED[*]} ($id needs it)"; fi

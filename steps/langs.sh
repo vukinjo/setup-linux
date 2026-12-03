@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Languages and runtimes": the version managers and the newest versions. install.sh loads this file.
+# Group "Languages and runtimes": the version managers and the newest versions. setup.sh loads this file.
 # Installs (as you, no sudo, except php):
 #   php     PHP from the Ubuntu repository (apt, sudo; not a PPA): php-cli and the extensions curl,
 #           mbstring, xml, zip, intl and sqlite3. The version is the one of this Ubuntu release, for
@@ -11,7 +11,7 @@
 #           (Ubuntu's /usr/bin/python3 stays as it is)
 #   rust    rustup, the stable toolchain (rustc, cargo) and rust-analyzer, in ~/.cargo and ~/.rustup
 #   sdkman  SDKMAN in ~/.sdkman, with its native commands
-#   java    the newest Temurin JDK of each version in JAVA_VERSIONS (install.sh), with SDKMAN; the first
+#   java    the newest Temurin JDK of each version in JAVA_VERSIONS (setup.sh), with SDKMAN; the first
 #           is the default; ~/.config/setup-linux/env.d/java.sh with JAVA_HOME_<version>
 
 # php-cli, not php: the php package also installs Apache and its PHP module
@@ -127,7 +127,7 @@ step_java() {
   done
   run_sdk default java "$default"
   mkdir -p "$SETUP_DIR/env.d"
-  printf '%s\n' "# written by install.sh (java step) on each run: the folder of each JDK" "${lines[@]}" > "$SETUP_DIR/env.d/java.sh"
+  printf '%s\n' "# written by setup.sh (java step) on each run: the folder of each JDK" "${lines[@]}" > "$SETUP_DIR/env.d/java.sh"
 }
 
 check_php() { need_pkg php-cli php-curl php-mbstring php-xml php-zip php-intl php-sqlite3; }

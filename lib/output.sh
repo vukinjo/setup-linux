@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# What the script prints: the help (bash install.sh), the summary at the end of a run, and the report of
-# --check. install.sh loads this file. Installs nothing.
+# What the script prints: the help (bash setup.sh), the summary at the end of a run, and the report of
+# --check. setup.sh loads this file. Installs nothing.
 
 # ================================================================ help
 usage() {
@@ -9,15 +9,18 @@ usage() {
 Dev machine setup for Ubuntu on WSL 2.
 
 Usage:
-  bash install.sh --install               choose the items in a menu, then install what is missing
-  bash install.sh --update                choose the items in a menu, then install what is missing
+  bash setup.sh --install                 choose the items in a menu, then install what is missing
+  bash setup.sh --update                  choose the items in a menu, then install what is missing
                                           and update what is installed
-  bash install.sh --install --all         all items, without the menu (also with --update)
-  bash install.sh --install --only a,b    only these items and the items that they need, without the
+  bash setup.sh --install --all           all items, without the menu (also with --update)
+  bash setup.sh --install --only a,b      only these items and the items that they need, without the
                                           menu (also with --update), for example --only node,java
-  bash install.sh --check                 show what is installed and what is missing, without the menu,
+  bash setup.sh --check                   show what is installed and what is missing, without the menu,
                                           and change nothing (also with --all or --only)
-  bash install.sh [--help]                print this text and change nothing
+  bash setup.sh --install-missing         the menu with only the items that are not installed completely
+                                          selected, then install them (also with --all or --only,
+                                          without the menu)
+  bash setup.sh [--help]                  print this text and change nothing
 
 The menu starts with the choice of the last menu ($SELECTION_FILE). Items that are not in that
 choice (all items on the first run) are selected, except the items marked [off by default].
@@ -43,6 +46,9 @@ uv self update, uv python upgrade and the newest Python, rustup update, sdk self
 claude update, the Claude plugin updates, and the Starship installer. It removes the Node versions
 other than the default.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
+--install-missing does not change the saved choice. It selects the items of the saved choice (or of
+--all, --only) that --check shows as missing, and the missing items that they need. An item that they
+need and that is installed completely does not run again.
 --check needs no sudo and writes no log. It checks all items and marks the items that are not in the
 saved choice. Exit code 1: an item of the choice (or of --all, --only) is not installed completely.
 EOF
@@ -113,7 +119,7 @@ check_report() {
   if [ "$missing" = 0 ]; then
     printf '\033[32mall selected items are installed\033[0m\n'
   else
-    echo "To install what is missing, run the same command with --install in place of --check."
+    echo "To install what is missing, run the same command with --install-missing in place of --check."
   fi
   return "$missing"
 }

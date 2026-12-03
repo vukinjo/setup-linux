@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Containers": Podman, set up for the tools that expect Docker. install.sh loads this file.
+# Group "Containers": Podman, set up for the tools that expect Docker. setup.sh loads this file.
 # Installs:
 #   podman  podman, podman-compose ("podman compose") and podman-docker (a "docker" command), with
 #           apt and sudo; /etc/containers/nodocker (no "Emulate Docker CLI" message);

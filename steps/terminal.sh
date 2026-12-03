@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Group "Terminal and shell": command-line tools, the prompt and the shell settings. install.sh loads this file.
+# Group "Terminal and shell": command-line tools, the prompt and the shell settings. setup.sh loads this file.
 # Installs:
 #   fzf           fzf (apt, sudo): Ctrl+R searches the history, Ctrl+T picks a file
 #   zoxide        zoxide (apt, sudo): "z <folder>" jumps to a folder that you visited
