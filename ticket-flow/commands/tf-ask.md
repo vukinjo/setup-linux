@@ -12,5 +12,5 @@ The first argument is the ticket number. It is optional: without it, find the ti
 4. Write all the questions that are still needed as one ClickUp comment: the questions numbered 1, 2, 3, each with its answers lettered a), b) and so on and its "Without an answer" line (rules.md rule 10.11). Use the reply rules (rules.md rule 10) and the short texts of the question review.
 5. Show the comment to me as one copy-ready block.
 6. Save it in `#clickup-replies` as a combined reply. Mark it `not yet posted`. Put the refs of its question replies in `data-contains`.
-7. Wait until I tell you that I posted it. Then mark the combined reply and each of its question replies `posted`. Keep the numbers of the posted comment in the question replies, so that `/tf-read-answers` can match an answer such as "2.1" to its question.
+7. Wait until I tell you that I posted it. Then mark the combined reply and each of its question replies `posted`. Keep the numbers and letters of the posted comment in the question replies, so that `/tf-read-answers` can match an answer such as "2a" to its question.
 8. Tell me to run `/tf-read-answers` when the answers are in ClickUp.
