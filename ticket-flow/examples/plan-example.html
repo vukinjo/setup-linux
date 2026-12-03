@@ -239,9 +239,9 @@ Reviewer Assigned: Felix</script>
     <article class="comment" id="GC2" data-kind="comment" data-id="9102" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9102" data-author="Felix" data-file="app/Http/Admin/OrderFilter.php" data-line="23"
              data-created="2026-11-28T15:16:40Z" data-updated="2026-11-28T15:16:40Z" data-read="2026-11-29T08:30:01Z" data-head="a41f0c9e7d2b" data-outcome="ask reviewer">Should this also catch orders where the address was removed later?</article>
     <div class="reply" id="GR1" data-kind="question" data-for="Felix" data-comment="9102" data-posted="yes" data-answered="yes" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9121">
-      <script type="text/markdown" class="reply-text">1. The filter uses the status `address_missing`, which only the import sets (`OrderImporter.php:88`). An address removed later leaves the order `open`. Should the filter list those orders too?
-   - a) Yes: a removed address also sets `address_missing`, and the filter lists the order.
-   - b) No: the filter lists only orders that arrive without an address, as the ticket describes.
+      <script type="text/markdown" class="reply-text">1. Only the import sets `address_missing` (`OrderImporter.php:88`), so an order whose address is removed later stays `open`. Should the filter list these orders too?
+   - a) Yes: removing an address also sets `address_missing`.
+   - b) No: only orders that arrive without an address, as in the ticket.
 
    Without an answer: b.</script>
       <p class="answer">1b, only at import. Removing an address is an admin action anyway.</p>
@@ -297,38 +297,38 @@ Reviewer Assigned: Felix</script>
 
 <section class="box"><h2>My ClickUp replies</h2><div id="clickup-replies">
   <div class="reply" id="CR1" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
-    <script type="text/markdown" class="reply-text">1. When the address arrives later through the address webhook, the order still has the status `address_missing`. What should happen then?
-   - a) The order is completed: the address is stored and the status moves to `open`.
-   - b) The address is stored, and an admin moves the order to `open` by hand.
+    <script type="text/markdown" class="reply-text">1. When the address comes later through the webhook, the order stays `address_missing`. What should happen?
+   - a) Complete it: store the address, move the order to `open`.
+   - b) Store the address; an admin moves the order to `open`.
 
    Without an answer: b.</script>
     <p class="answer">1a</p>
   </div>
   <div class="reply" id="CR2" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
-    <script type="text/markdown" class="reply-text">2. The marketplace sometimes sends the same address webhook twice. How should a second, identical webhook be handled?
-   - a) It changes nothing: the order is already complete.
-   - b) It is logged as a warning, and nothing else changes.
+    <script type="text/markdown" class="reply-text">2. The marketplace sometimes sends the same address webhook twice. What should the second one do?
+   - a) Nothing: the order is already complete.
+   - b) Log a warning, nothing else.
 
    Without an answer: a.</script>
     <p class="answer">2a</p>
   </div>
   <div class="reply" id="CR3" data-kind="combined" data-for="Nora" data-posted="yes" data-answered="no" data-contains="CR1, CR2" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
-    <script type="text/markdown" class="reply-text">1. When the address arrives later through the address webhook, the order still has the status `address_missing`. What should happen then?
-   - a) The order is completed: the address is stored and the status moves to `open`.
-   - b) The address is stored, and an admin moves the order to `open` by hand.
+    <script type="text/markdown" class="reply-text">1. When the address comes later through the webhook, the order stays `address_missing`. What should happen?
+   - a) Complete it: store the address, move the order to `open`.
+   - b) Store the address; an admin moves the order to `open`.
 
    Without an answer: b.
-2. The marketplace sometimes sends the same address webhook twice. How should a second, identical webhook be handled?
-   - a) It changes nothing: the order is already complete.
-   - b) It is logged as a warning, and nothing else changes.
+2. The marketplace sometimes sends the same address webhook twice. What should the second one do?
+   - a) Nothing: the order is already complete.
+   - b) Log a warning, nothing else.
 
    Without an answer: a.</script>
     <p class="answer"></p>
   </div>
   <div class="reply" id="CR4" data-kind="question" data-for="Nora" data-comment="9103" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90030">
-    <script type="text/markdown" class="reply-text">1. A review comment asks to keep rejecting orders without a postcode, because they cannot be shipped. The ticket only says that orders without a shipping address are kept. What should happen with an address that has no postcode?
-   - a) It counts as a missing address: the order is kept as `address_missing` and appears in the admin filter.
-   - b) The order is rejected, as today.
+    <script type="text/markdown" class="reply-text">1. A review comment asks to keep rejecting orders without a postcode, since they cannot be shipped. The ticket only says orders without an address are kept. What about an address without a postcode?
+   - a) Treat it as missing: the order stays `address_missing` and shows in the admin filter.
+   - b) Reject the order, as today.
 
    Without an answer: a, the requirement as it is now.</script>
     <p class="answer">1a, keep them like a missing address.</p>
