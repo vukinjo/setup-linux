@@ -19,6 +19,7 @@ fzf            | terminal   | sudo        |                   | fzf: Ctrl+R sear
 zoxide         | terminal   | sudo        |                   | zoxide: 'z <folder>' jumps to a folder that you visited
 jq             | terminal   | sudo        |                   | jq: JSON on the command line
 ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fast search in files
+shellcheck     | terminal   | sudo        |                   | ShellCheck: finds bugs in shell scripts
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
 php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input

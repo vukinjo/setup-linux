@@ -75,6 +75,10 @@ if item ripgrep; then
   cmd rg
 fi
 
+if item shellcheck; then
+  cmd shellcheck
+fi
+
 if item wsl-settings; then
   check "/etc/wsl.conf: systemd=true" grep -qx 'systemd=true' /etc/wsl.conf
   check "/etc/wsl.conf: appendWindowsPath=false" grep -qx 'appendWindowsPath=false' /etc/wsl.conf

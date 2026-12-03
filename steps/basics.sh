@@ -10,5 +10,7 @@ step_apt() {
 }
 
 step_apt_upgrade() {
-  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq, ripgrep and php
+  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq, ripgrep, shellcheck and php
 }
+
+check_apt() { need_pkg build-essential curl git zip unzip ca-certificates; }

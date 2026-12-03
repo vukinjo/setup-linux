@@ -17,3 +17,13 @@ step_git_defaults() {
 step_projects_dir() {
   mkdir -p "$HOME/projects"
 }
+
+check_git_defaults() {
+  local k
+  have git || { miss git; return 0; }
+  for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do
+    git config --global --get "$k" >/dev/null 2>&1 || miss "git $k"
+  done
+}
+
+check_projects_dir() { [ -d "$HOME/projects" ] || miss "~/projects"; }

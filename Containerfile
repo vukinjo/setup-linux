@@ -1,5 +1,5 @@
 # Test image for install.sh. The build is the test: it runs install.sh on a clean Ubuntu 26.04, then
-# tests/verify-install.sh. The build fails when a step of install.sh or a check fails.
+# tests/verify-install.sh and install.sh --check. The build fails when a step of install.sh or a check fails.
 #   podman build -t setup-linux-test .                                 # install
 #   podman build --target test-update -t setup-linux-test-update .     # install, then update
 #   podman run --rm -it setup-linux-test                               # a shell in the installed machine
@@ -35,8 +35,11 @@ CMD ["bash", "install.sh", "--install"]
 # ---------------------------------------------------------------- installed: install, then check
 FROM clean AS installed
 
+# --check on the clean machine finds missing items (exit code 1); after the install it finds none
+RUN bash install.sh --check --all; test $? = 1
 RUN bash install.sh --install --all
 RUN bash tests/verify-install.sh
+RUN bash install.sh --check --all
 
 CMD ["bash", "-l"]
 

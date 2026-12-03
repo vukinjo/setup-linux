@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# What the script prints: the help (bash install.sh) and the summary at the end of a run. install.sh
-# loads this file. Installs nothing.
+# What the script prints: the help (bash install.sh), the summary at the end of a run, and the report of
+# --check. install.sh loads this file. Installs nothing.
 
 # ================================================================ help
 usage() {
@@ -15,6 +15,8 @@ Usage:
   bash install.sh --install --all         all items, without the menu (also with --update)
   bash install.sh --install --only a,b    only these items and the items that they need, without the
                                           menu (also with --update), for example --only node,java
+  bash install.sh --check                 show what is installed and what is missing, without the menu,
+                                          and change nothing (also with --all or --only)
   bash install.sh [--help]                print this text and change nothing
 
 The menu starts with the choice of the last menu ($SELECTION_FILE). Items that are not in that
@@ -41,6 +43,8 @@ uv self update, uv python upgrade and the newest Python, rustup update, sdk self
 claude update, the Claude plugin updates, and the Starship installer. It removes the Node versions
 other than the default.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
+--check needs no sudo and writes no log. It checks all items and marks the items that are not in the
+saved choice. Exit code 1: an item of the choice (or of --all, --only) is not installed completely.
 EOF
 }
 
@@ -59,6 +63,13 @@ summary() {
   unselected="$(selected_items 0)"
   if [ -n "$unselected" ]; then printf '  \033[2mnot selected: %s\033[0m\n' "${unselected% }"; fi
   echo
+  versions
+  echo
+  echo "Open a new shell (or run: source ~/.bashrc). Log: $LOG_FILE"
+  return "$failed"
+}
+
+versions() {                                             # the versions of the installed tools
   if have fnm;    then echo "  node   $(fnm exec --using=default node -v 2>/dev/null)"; fi
   if have bun;    then echo "  bun    $(bun -v)"; fi
   if have uv;     then echo "  $(uv --version)"; fi
@@ -68,7 +79,41 @@ summary() {
   if have java;   then echo "  $(java -version 2>&1 | head -1)"; fi
   if have claude; then echo "  claude $(claude --version)"; fi
   if have starship; then echo "  $(starship --version | head -n 1)"; fi
+}
+
+# ================================================================ check report
+# check_report <only>: the result of run_check for each item, by group. <only> 1: only the selected items
+# (--all, --only), 0: all items, the items that are not selected marked. Returns 1 when a selected item
+# is not installed completely.
+check_report() {
+  local only=$1 g id status color title missing=0
+  printf '\033[1mWhat is installed\033[0m (changes nothing)\n'
+  for g in "${GROUP_ORDER[@]}"; do
+    title=${GROUP_TITLE[$g]}
+    for id in "${ITEMS[@]}"; do
+      [ "${I_GROUP[$id]}" = "$g" ] || continue
+      [ "$only" = 0 ] || [ "${SEL[$id]}" = 1 ] || continue
+      if [ -n "$title" ]; then printf '\n\033[1;34m%s\033[0m\n' "$title"; title=""; fi   # only for a group with items
+      if [ -z "${CHECK[$id]}" ]; then status=ok; color=32
+      else status="missing: ${CHECK[$id]}"; color=31
+      fi
+      if [ "${SEL[$id]}" != 1 ]; then
+        status+=" (not selected)"; color=2
+      elif [ -n "${CHECK[$id]}" ]; then
+        missing=1
+      fi
+      printf '  \033[%sm%-16s %s\033[0m' "$color" "$id" "$status"
+      if [ -n "${CHECK_NOTE[$id]}" ]; then printf ' \033[33m(%s)\033[0m' "${CHECK_NOTE[$id]}"; fi
+      echo
+    done
+  done
   echo
-  echo "Open a new shell (or run: source ~/.bashrc). Log: $LOG_FILE"
-  return "$failed"
+  versions
+  echo
+  if [ "$missing" = 0 ]; then
+    printf '\033[32mall selected items are installed\033[0m\n'
+  else
+    echo "To install what is missing, run the same command with --install in place of --check."
+  fi
+  return "$missing"
 }

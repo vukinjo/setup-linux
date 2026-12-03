@@ -129,3 +129,46 @@ step_java() {
   mkdir -p "$SETUP_DIR/env.d"
   printf '%s\n' "# written by install.sh (java step) on each run: the folder of each JDK" "${lines[@]}" > "$SETUP_DIR/env.d/java.sh"
 }
+
+check_php() { need_pkg php-cli php-curl php-mbstring php-xml php-zip php-intl php-sqlite3; }
+
+check_node() {
+  need_cmd fnm
+  if have fnm && [[ $(fnm list 2>/dev/null) != *default* ]]; then miss "a default Node version"; fi
+}
+
+check_bun() { need_cmd bun; }
+
+check_uv() {
+  need_cmd uv
+  [ -x "$HOME/.local/bin/python3" ] || miss "uv's Python in ~/.local/bin"
+}
+
+check_rust() {
+  need_cmd rustup cargo rustc
+  have rustup || return 0
+  [[ $(rustup default 2>/dev/null) == stable* ]] || miss "stable as the default toolchain"
+  [[ $(rustup component list --installed 2>/dev/null) == *rust-analyzer* ]] || miss "rust-analyzer"
+}
+
+check_sdkman() {
+  need_file "$HOME/.sdkman/bin/sdkman-init.sh"
+  grep -qx 'sdkman_native_enable=true' "$HOME/.sdkman/etc/config" 2>/dev/null || miss "the native commands turned on"
+  [ -x "$HOME/.sdkman/libexec/home" ] || miss "the native commands"
+}
+
+# Looks at the folders in ~/.sdkman/candidates/java, without loading SDKMAN. Does not check that each
+# JDK is the newest build: --update does that.
+check_java() {
+  local dir="$HOME/.sdkman/candidates/java" v d found current
+  for v in "${JAVA_VERSIONS[@]}"; do
+    found=0
+    for d in "$dir"/*; do
+      [[ ${d##*/} =~ ^$v([.+][0-9.+]*)?-tem$ ]] && found=1
+    done
+    [ "$found" = 1 ] || miss "Temurin $v"
+  done
+  current="$(readlink "$dir/current" 2>/dev/null || true)"
+  [[ ${current##*/} =~ ^${JAVA_VERSIONS[0]}([.+][0-9.+]*)?-tem$ ]] || miss "Temurin ${JAVA_VERSIONS[0]} as the default"
+  need_file "$SETUP_DIR/env.d/java.sh"
+}

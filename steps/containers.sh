@@ -23,3 +23,14 @@ step_podman() {
     warn "note: systemd is not running, so the Podman socket for Docker tools is off. The wsl-settings step turns systemd on: restart WSL, then run this script again."
   fi
 }
+
+check_podman() {
+  need_pkg podman podman-compose podman-docker
+  need_file /etc/containers/nodocker
+  need_file "$HOME/.config/containers/registries.conf.d/00-shortnames.conf"
+  if ! systemctl --user show-environment >/dev/null 2>&1; then
+    NOTE="systemd is not running: did not check the Podman socket"
+  elif ! systemctl --user is-enabled podman.socket >/dev/null 2>&1; then
+    miss "the Podman socket"
+  fi
+}

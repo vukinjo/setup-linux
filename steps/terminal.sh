@@ -5,6 +5,7 @@
 #   zoxide        zoxide (apt, sudo): "z <folder>" jumps to a folder that you visited
 #   jq            jq (apt, sudo): JSON on the command line
 #   ripgrep       ripgrep (apt, sudo): the rg command, fast search in files
+#   ShellCheck    the shellcheck item (apt, sudo): finds bugs in shell scripts
 #   starship      the Starship prompt in ~/.local/bin; ~/.config/starship.toml with the no-nerd-font
 #                 preset, only when that file does not exist
 #   shell-config  shell/bashrc copied to ~/.config/setup-linux/bashrc, and one line in ~/.bashrc that
@@ -19,6 +20,8 @@ step_zoxide()  { sudo apt-get install -y zoxide; }
 step_jq()      { sudo apt-get install -y jq; }
 
 step_ripgrep() { sudo apt-get install -y ripgrep; }
+
+step_shellcheck() { sudo apt-get install -y shellcheck; }
 
 # Starship prompt, in ~/.local/bin. The installer always installs the newest release, so --update runs it
 # again. shell/bashrc loads it. ~/.config/starship.toml gets the no-nerd-font preset (plain symbols, no
@@ -60,4 +63,22 @@ step_shell_config() {
   fi
   rm -f "$tmp"
   add_line "$BASHRC_LINE"
+}
+
+check_fzf()     { need_pkg fzf; }
+check_zoxide()  { need_pkg zoxide; }
+check_jq()      { need_pkg jq; }
+check_ripgrep() { need_pkg ripgrep; }
+check_shellcheck() { need_pkg shellcheck; }
+
+check_starship() {
+  need_cmd starship
+  need_file "$HOME/.config/starship.toml"
+}
+
+check_shell_config() {
+  if [ ! -f "$SETUP_DIR/bashrc" ]; then miss "~/.config/setup-linux/bashrc"
+  elif ! cmp -s "$SCRIPT_DIR/shell/bashrc" "$SETUP_DIR/bashrc"; then miss "~/.config/setup-linux/bashrc is older than shell/bashrc"
+  fi
+  grep -qxF "$BASHRC_LINE" "$HOME/.bashrc" 2>/dev/null || miss "the line in ~/.bashrc"
 }

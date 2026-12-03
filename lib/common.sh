@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# The helpers that all files use, and run_step, which runs one item. install.sh loads this file.
+# The helpers that all files use, run_step, which runs one item, and run_check, which checks one item
+# (--check). install.sh loads this file.
 # Installs nothing.
 
 # ================================================================ helpers
@@ -47,4 +48,30 @@ run_step() {
     STATUS[$name]="FAILED (exit $rc)"
     printf '\033[1;31m!! %s failed (exit %s); continuing with the next step\033[0m\n' "$name" "$rc"
   fi
+}
+
+# ================================================================ check (--check)
+# check_<id> looks at what the item installs and changes nothing. It adds each part that is not there to
+# MISSING, and can put a short note in NOTE (for example a part it could not check).
+MISSING=()
+NOTE=""
+miss()      { MISSING+=("$1"); }
+need_cmd()  { local c; for c in "$@"; do have "$c" || miss "$c"; done; }
+need_file() { [ -f "$1" ] || miss "${1/#"$HOME"/\~}"; }
+need_pkg() {                                             # apt packages, installed (not only their config)
+  local p
+  for p in "$@"; do
+    [ "$(dpkg-query -W -f='${Status}' "$p" 2>/dev/null)" = "install ok installed" ] || miss "$p"
+  done
+}
+
+declare -A CHECK=() CHECK_NOTE=()                        # per item: the missing parts (empty: all there), the note
+
+run_check() {                                            # $1: the item
+  local m list=""
+  MISSING=(); NOTE=""
+  "check_${1//-/_}"
+  for m in "${MISSING[@]}"; do list+="${list:+, }$m"; done
+  CHECK[$1]=$list
+  CHECK_NOTE[$1]=$NOTE
 }

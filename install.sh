@@ -5,6 +5,8 @@
 #                                             update what is installed
 #   bash install.sh --install --all           all items, no menu (also with --update)
 #   bash install.sh --install --only a,b      these items and the items they need, no menu
+#   bash install.sh --check                   show what is installed and what is missing, change nothing
+#                                             (also with --all or --only)
 #   bash install.sh [--help]                  print what the script does, change nothing
 # Each item runs on its own: a failed item does not stop the others, but an item that needs it is
 # skipped. The summary at the end lists the result of each item.
@@ -12,7 +14,7 @@
 #   lib/common.sh   the helpers, and run_step, which runs one item
 #   lib/items.sh    ITEM_TABLE: the items, their groups and what they need; the selection
 #   lib/menu.sh     the menu
-#   lib/output.sh   the help and the summary
+#   lib/output.sh   the help, the summary and the report of --check
 #   steps/*.sh      step_<id> for each item, one file for each group of the menu
 set -uo pipefail
 shopt -s inherit_errexit
@@ -54,12 +56,27 @@ end_sudo() {                                             # after the last item w
   sudo -k                                                # drop sudo; everything after this runs as you
 }
 
+# --check: $1 all, only or empty (the saved choice), $2 the items of --only. No menu, no sudo, no log.
+check() {
+  local id
+  case "$1" in
+    all)  select_all ;;
+    only) select_only "$2" || return 1 ;;
+    *)    load_selection ;;
+  esac
+  for id in "${ITEMS[@]}"; do
+    if [ -z "$1" ] || [ "${SEL[$id]}" = 1 ]; then run_check "$id"; fi
+  done
+  check_report "$([ -n "$1" ] && echo 1 || echo 0)"
+}
+
 main() {
   local mode="" choose="" only="" id sudo_done=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --install) mode=install ;;
       --update)  mode=update; UPDATE=1 ;;
+      --check)   mode=check ;;
       --all)     choose=all ;;
       --only)    choose=only; only="${2:-}"; shift || true ;;
       --only=*)  choose=only; only="${1#--only=}" ;;
@@ -69,13 +86,15 @@ main() {
     shift || true
   done
   if [ -z "$mode" ]; then
-    if [ -n "$choose" ]; then echo "--all and --only need --install or --update" >&2; return 1; fi
+    if [ -n "$choose" ]; then echo "--all and --only need --install, --update or --check" >&2; return 1; fi
     usage; return 0
   fi
   if [ "$(id -u)" -eq 0 ]; then
     echo "Run this as your normal user (bash install.sh --install), not with sudo." >&2
     return 1
   fi
+
+  if [ "$mode" = check ]; then check "$choose" "$only"; return; fi
 
   case "$choose" in
     all)  select_all; save_selection ;;

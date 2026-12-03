@@ -100,3 +100,29 @@ step_ssh_keys() {
   if [ -f "$win/known_hosts" ]; then ssh_copy "$win/known_hosts" 644; fi
   if [ "$n" = 0 ]; then echo "no private keys in $win"; fi
 }
+
+check_wsl_settings() {
+  grep -qx 'systemd=true' /etc/wsl.conf 2>/dev/null || miss "systemd=true in /etc/wsl.conf"
+  grep -qx 'appendWindowsPath=false' /etc/wsl.conf 2>/dev/null || miss "appendWindowsPath=false in /etc/wsl.conf"
+  need_file "$SETUP_DIR/env.d/wsl.sh"
+  [ -x "$HOME/.local/bin/wsl-open" ] || miss "~/.local/bin/wsl-open"
+}
+
+check_wsl_networking() {
+  if ! have wslinfo; then NOTE="no wslinfo (the test container?): did not check"
+  elif [ "$(wslinfo --networking-mode 2>/dev/null || true)" != mirrored ]; then miss "mirrored networking"
+  fi
+}
+
+check_ssh_keys() {                                       # each key pair of Windows (and known_hosts) is in ~/.ssh
+  local profile f
+  profile="$(win_profile)"
+  if [ -z "$profile" ]; then NOTE="no Windows user folder (no wslpath, the test container?): did not check"; return 0; fi
+  if [ ! -d "$profile/.ssh" ]; then NOTE="no SSH folder in Windows"; return 0; fi
+  for f in "$profile/.ssh"/*; do
+    [ -f "$f" ] && head -n 1 "$f" 2>/dev/null | grep -q -- '-----BEGIN .*PRIVATE KEY-----' || continue
+    [ -e "$HOME/.ssh/${f##*/}" ] || miss "~/.ssh/${f##*/}"
+    [ ! -f "$f.pub" ] || [ -e "$HOME/.ssh/${f##*/}.pub" ] || miss "~/.ssh/${f##*/}.pub"
+  done
+  [ ! -f "$profile/.ssh/known_hosts" ] || [ -e "$HOME/.ssh/known_hosts" ] || miss "~/.ssh/known_hosts"
+}

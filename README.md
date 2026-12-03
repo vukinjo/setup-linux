@@ -90,6 +90,39 @@ If the script does not run in a terminal, for example in a container build, it d
 It installs the saved choice. When there is no saved choice, it installs all items, except the items
 that are not selected by default.
 
+## Check what is installed
+
+To see which items are installed and which parts are missing, run:
+
+```bash
+bash ~/projects/setup-linux/install.sh --check
+```
+
+The check changes nothing. It does not show the menu, does not ask for your password, and writes no
+log file. It shows each item by group:
+
+```text
+Languages and runtimes
+  php              missing: php-cli, php-curl, ... (not selected)
+  node             ok
+  uv               missing: uv's Python in ~/.local/bin
+```
+
+- `ok`: everything that the item installs is there.
+- `missing: ...`: the parts of the item that are not there.
+- `(not selected)`: the item is not in your saved choice.
+- A yellow note in parentheses: something that the check did not check or that you must do yourself,
+  for example a token that is not set.
+
+At the end, the check shows the versions of the installed tools. The exit code is `1` if an item in
+your saved choice is not installed completely. Otherwise it is `0`.
+
+The check does not go online, so it does not find tools that have a newer version. To get the newer
+versions, run `--update`. See [Update the tools](#update-the-tools).
+
+`--check` also works with `--all` (check all items, as if all were selected) and with `--only node,java`
+(check only these items and the items that they need).
+
 ## Add the tokens for the Claude Code agents
 
 The `github`, `gitlab` and `clickup` agents read data from these services. Each agent needs a token.
@@ -307,17 +340,22 @@ installs.
 | File | Contents |
 | --- | --- |
 | `install.sh` | The settings, for example `JAVA_VERSIONS`, and the options. It loads the other files and runs the selected items. |
-| `lib/common.sh` | The helpers, and `run_step`, which runs one item |
+| `lib/common.sh` | The helpers, `run_step`, which runs one item, and `run_check`, which checks one item for `--check` |
 | `lib/items.sh` | `ITEM_TABLE`: the items, their groups and the items that they need. The selection and the saved choice. |
 | `lib/menu.sh` | The menu |
-| `lib/output.sh` | The help and the summary |
-| `steps/<group>.sh` | The `step_<name>` function of each item in the group, for example `steps/langs.sh` for "Languages and runtimes" |
+| `lib/output.sh` | The help, the summary and the report of `--check` |
+| `steps/<group>.sh` | The `step_<name>` and `check_<name>` functions of each item in the group, for example `steps/langs.sh` for "Languages and runtimes" |
 
 ## Add an item to the script
 
 1. In `steps/<group>.sh`, add a function with the name `step_<name>`. If the name has a `-`, use `_`
    in the function name. The function stops at the first command that fails. Add the item to the
    list at the top of the file.
+
+   In the same file, add a function with the name `check_<name>` for `--check`. It must change nothing.
+   For each part that is not there, it calls `miss "<part>"`. The helpers `need_cmd`, `need_pkg` and
+   `need_file` call `miss` for a command, an `apt` package or a file that is not there. To show a note,
+   for example for a part that it cannot check, set `NOTE`.
 2. In `ITEM_TABLE` in `lib/items.sh`, add a line for the item:
 
    ```text
@@ -348,7 +386,8 @@ points to each version.
 
 The `Containerfile` makes a clean Ubuntu 26.04 machine with a user that has `sudo` access. When you
 build the image, the build runs `bash install.sh --install --all` on that machine. Then it runs
-`tests/verify-install.sh`. The checks make sure that each tool is installed, and that a new terminal
+`tests/verify-install.sh` and `bash install.sh --check --all`. Before the install, it also runs
+`bash install.sh --check --all`, which must find missing items. The checks make sure that each tool is installed, and that a new terminal
 has the environment variables and the `PATH` from `~/.bashrc`. If an item or a check fails, the build
 fails.
 

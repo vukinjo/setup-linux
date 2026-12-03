@@ -100,3 +100,52 @@ step_claude_plugins() {
     done
   fi
 }
+
+check_secrets() {
+  if [ ! -f "$SECRETS_FILE" ]; then miss "${SECRETS_FILE/#"$HOME"/\~}"
+  elif [ "$(stat -c %a "$SECRETS_FILE")" != 600 ]; then miss "mode 600 of ${SECRETS_FILE/#"$HOME"/\~}"
+  fi
+}
+
+check_claude() { need_cmd claude; }
+
+# need_copies <folder> <dst folder>: a missing part for each file of the folder that is not in the dst folder
+need_copies() {
+  local src n=0
+  while IFS= read -r -d '' src; do
+    [ -f "$2/${src#"$1/"}" ] || n=$(( n + 1 ))
+  done < <(find "$1" -type f -print0)
+  [ "$n" = 0 ] || miss "$n file(s) in ${2/#"$HOME"/\~}"
+}
+
+check_claude_config() { need_copies "$SCRIPT_DIR/claude" "$HOME/.claude"; }
+
+check_ticket_flow() {
+  local src n=0
+  for src in "$SCRIPT_DIR"/ticket-flow/*; do
+    [ ! -f "$src" ] || [ -f "$HOME/.claude/ticket-flow/${src##*/}" ] || n=$(( n + 1 ))
+  done
+  for src in "$SCRIPT_DIR"/ticket-flow/commands/tf-*.md; do
+    [ -f "$HOME/.claude/commands/${src##*/}" ] || n=$(( n + 1 ))
+  done
+  [ "$n" = 0 ] || miss "$n file(s) in ~/.claude"
+}
+
+# The step installs nothing: the check lists the hook self-checks that are not installed, and notes the
+# tokens that are not set. It does not run the self-checks.
+check_agent_hooks() {
+  local t unset
+  for t in test-bun-script-only.sh test-read-only-bash.sh; do need_file "$HOME/.claude/hooks/$t"; done
+  unset="$( (if [ -f "$SECRETS_FILE" ]; then . "$SECRETS_FILE" >/dev/null 2>&1; fi
+             for t in GITHUB_TOKEN GITLAB_TOKEN CLICKUP_TOKEN; do [ -n "${!t:-}" ] || printf "%s " "$t"; done) )"
+  [ -z "$unset" ] || NOTE="tokens not set: ${unset% }"
+}
+
+check_claude_plugins() {
+  local p list
+  have claude || { miss "claude"; return 0; }
+  list="$(claude plugin list 2>/dev/null || true)"
+  for p in ponytail@ponytail rust-analyzer-lsp@anthropic-plugin-directory egm@egm; do
+    [[ $list == *"$p"* ]] || miss "${p%%@*}"
+  done
+}
