@@ -404,22 +404,22 @@ These rules apply to the text of each reply block. They do not apply to this fil
 8. A confirmation reply tells what changed, in the follow-up, with the file or the function. It does not thank and does not repeat the comment.
 9. Do not write an internal ticket flow ID (rule 5.17) in a reply, a commit message, the MR description, a follow-up ticket or any other text that is copied to another system or to other people. Name the thing itself: the file, the function, the comment or the ticket.
 10. The MR description uses only rules 3, 4, 5 and 9. It follows the skeleton and the "How to fill it in" list of `#mr` and the MR rules of the project file. Write only what is directly relevant to the ticket and its changes: not failing tests that the changes do not cause, and not problems that were already there. Do not write the name of any person in it, also not a username or a mention, unless I say so.
-11. **Question form.** Each question reply is a numbered question followed by its numbered possible answers, so that the reader can answer with the numbers only (for example "1.2" or "1.1 and 2.3"):
+11. **Question form.** Each question reply is a numbered question followed by its possible answers, each with a letter, so that the reader can answer with the number and the letter only (for example "1b" or "1a and 2c"):
     - first the question as a numbered list item (`1. ...`), with the context that a reader who does not know the code needs (one to four sentences, rule 10.6). If more than one answer can apply together, say so in the question, for example "Which of these apply (one or more)?".
-    - then each possible answer as an indented list item that starts with its number: the number of the question, a dot and the number of the answer (`   - 1.1 ...`), then the answer, a colon, and what it changes in the ticket or the code. Give as many answers as there are realistic choices, at least two. They must not overlap, and together they must cover the realistic choices. Write an answer as a choice, not as a recommendation.
-    - then one indented line that names the answer the plan uses if nobody answers, by its number: `   Without an answer: 1.1.`
+    - then each possible answer as an indented list item that starts with its letter and a closing parenthesis: `a)`, `b)`, `c)` and so on (`   - a) ...`), then the answer, a colon, and what it changes in the ticket or the code. Give as many answers as there are realistic choices, at least two. They must not overlap, and together they must cover the realistic choices. Write an answer as a choice, not as a recommendation.
+    - then one indented line that names the answer the plan uses if nobody answers, by its letter: `   Without an answer: a.`
 
-    A reply with one question numbers it `1.`. In the combined reply of `/tf-ask`, the questions are `1.`, `2.`, `3.` and so on, each with its own answers and its own "Without an answer" line. Keep the numbers when a question is rewritten, so that an answer that quotes them stays right.
+    A reply with one question numbers it `1.`. In the combined reply of `/tf-ask`, the questions are `1.`, `2.`, `3.` and so on, each with its own answers from `a)` and its own "Without an answer" line. Outside its question, name an answer by the number of the question and the letter, for example `1b`. Keep the numbers and the letters when a question is rewritten, so that an answer that quotes them stays right.
 
 Examples. A question, when the ticket says that an order without an address is still saved and a review comment asks to remove a null check:
 
 ```markdown
 1. The ticket says an order without an address should still be saved, and `OrderMapper.php:88` returns null for the address in that case. Should the null check stay?
-   - 1.1 Keep the check: orders without an address are still saved, as today.
-   - 1.2 Remove the check: an order without an address fails with a validation error.
-   - 1.3 Move the check into `OrderService`: the same behaviour, and the mapper stays without rules.
+   - a) Keep the check: orders without an address are still saved, as today.
+   - b) Remove the check: an order without an address fails with a validation error.
+   - c) Move the check into `OrderService`: the same behaviour, and the mapper stays without rules.
 
-   Without an answer: 1.1.
+   Without an answer: a.
 ```
 
 A confirmation, for "Move this validation into the service":
@@ -456,7 +456,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    - **Premise.** Is every fact in the question true? Does the code, the config or the ticket say what the question says?
    - **Already answered.** Do the ticket description, a comment, a requirement, a decision, an answered question or the code already answer it? Then the question is not needed.
    - **Needed.** Does the answer change a requirement, a step or a test? If every answer leads to the same plan, the question is not needed; a default is enough.
-   - **Complete.** Does it have the form of rule 10.11: the numbered question, at least two numbered possible answers, and the "Without an answer" line with a number? If more than one answer can apply, does the question say so? Does it give the context that a reader who does not know the code needs? Are the possible answers correct, without overlap and complete? Does each one say what it changes? Does it mix more than one question?
+   - **Complete.** Does it have the form of rule 10.11: the numbered question, at least two possible answers with letters, and the "Without an answer" line with a letter? If more than one answer can apply, does the question say so? Does it give the context that a reader who does not know the code needs? Are the possible answers correct, without overlap and complete? Does each one say what it changes? Does it mix more than one question?
    - **Right person.** Is it for the person it names?
 
    For a question about a review comment, the plan reviewer also checks that the conflict or the open choice is real: quote both sides, and say if rule 6 already decides it.
