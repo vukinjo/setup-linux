@@ -59,6 +59,17 @@ flowchart TD
 `<ticket>` is the ClickUp task ID, for example `86c1abcd`. The loop 1 steps are numbered A1–A5, so that
 they are not confused with the requirement refs `R1`, `R2` of the plan file.
 
+You can leave out `<ticket>` in every command except `/tf-analyze`, for example `/tf-implement 2`. Then
+Claude finds the ticket from the current branch: it looks for the plan file whose `#dependencies` names
+the branch (`/tf-branch` writes it there). If there is none, it reads the ticket ID from the branch name
+with the branch name pattern of the project file. If it finds no ticket or more than one, it asks you.
+Before `/tf-branch`, in loop 1, you are on the base branch, so give the ticket number.
+
+Outside the `/tf-` commands, in a project with `.claude/ticket-flow.md`, Claude also finds the ticket of
+the current branch at the start of a task (the global `CLAUDE.md` tells it to). Then it reads the
+requirements and the plan of the ticket before it changes code. If it finds no ticket, it continues
+without one and does not ask.
+
 | Step | Command | Who | What happens |
 |---|---|---|---|
 | A1 Read and analyze | `/tf-analyze <ticket>` | Claude | Reads the ticket, all comments and the dependent tickets with their branches and MRs, and saves the read in a new plan file. Then analyzes from that file: the requirements, and the plan steps checked against the code. Each unclear point becomes a question. Makes the project file on the first run. If a session ends during the analysis, run it again: it continues from the saved read. |

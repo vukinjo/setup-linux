@@ -9,6 +9,15 @@
 - Write commit messages and scripts for me. I commit, push and run them.
 - If a task needs a forbidden action, stop and ask me.
 
+# Ticket flow
+- If the project root has `.claude/ticket-flow.md`, the project uses the ticket flow. At the start of a task outside a `/tf-` command, find the ticket of the current branch. Stop at the first step that finds one ticket:
+  1. Run `git branch --show-current`. If it prints nothing or the base branch of `.claude/ticket-flow.md`, there is no ticket.
+  2. Run `grep -lF "Ticket branch <code><branch></code> " ~/ticket-flow/*/plan.html`. One file: the name of its folder is the ticket.
+  3. No file: take the part of the branch name at `{ticket}` in the branch name pattern of `.claude/ticket-flow.md`. It is the ticket only if `~/ticket-flow/<ticket>/plan.html` exists.
+  These are the steps of "Ticket of the branch" in `{{CLAUDE_HOME}}/ticket-flow/rules.md` rule 1. Change both together.
+- If you find the ticket, read `#requirements`, `#plan` and `#plan-updates` of its plan file `~/ticket-flow/<ticket>/plan.html` before you change code. Tell me the ticket in one line. Keep the changes in the scope of that plan. If my request goes outside the plan, tell me.
+- If you find no ticket, continue without it. Do not ask me for the ticket number.
+
 # Service agents
 - Use the `github`, `gitlab` and `clickup` agents for every query about GitHub, GitLab or ClickUp: pull and merge requests, reviews, comments, issues, tasks, pipelines, job logs, releases and repository data.
 - Do not call these APIs yourself: no `curl`, `gh`, `glab`, `fetch`, Bun script or web fetch.

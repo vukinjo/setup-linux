@@ -1,10 +1,10 @@
 ---
 description: I8 (loop 2). List the steps so that I can set their statuses, with the pushed ones proposed.
-argument-hint: <ticket>
+argument-hint: [ticket]
 ---
 
 Arguments: $ARGUMENTS
-The first argument is the ticket number. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
+The first argument is the ticket number. It is optional: without it, find the ticket of the branch (rules.md rule 1, "Ticket number"). Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them.
 2. Run `git fetch`. Find the commits of the ticket branch that are on the remote ticket branch.

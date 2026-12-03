@@ -1,10 +1,10 @@
 ---
 description: Any time. Write a follow-up ticket for work that moves out of this ticket, from a requirement or a comment.
-argument-hint: <ticket> [<ref of the requirement or comment>]
+argument-hint: [ticket] [<ref of the requirement or comment>]
 ---
 
 Arguments: $ARGUMENTS
-The first argument is the ticket number. The second argument, if given, is the ref of the requirement (`R`), ClickUp comment (`CC`) or review comment (`GC`) that the follow-up comes from. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
+The first argument is the ticket number. It is optional: without it, find the ticket of the branch (rules.md rule 1, "Ticket number"). The second argument, if given, is the ref of the requirement (`R`), ClickUp comment (`CC`) or review comment (`GC`) that the follow-up comes from. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them, rule 13 above all.
 2. Find the source. If no ref is given, list the candidates and ask me which one: the requirements marked "Dropped:" that moved to later work and have no follow-up in `#dependencies`, and the review comments with the outcome `follow-up` that have none.

@@ -35,6 +35,17 @@ only when the requirements gate is complete (rule 12).
 
 `<ticket>` is the ClickUp task ID, for example `86c1abcd`. Custom task IDs (for example `ABC-123`) are not supported: if I give one, ask me for the task ID.
 
+**Ticket number.** Each command except `/tf-analyze` can run without the ticket number. The first argument is the ticket number, unless it is a step number (1 to 3 digits), a ref (`R`, `CC` or `GC` and a number) or a step status. Then the ticket number is missing and each argument moves up one place: the first argument is the step number, and so on. Without the ticket number, find the ticket of the branch.
+
+**Ticket of the branch.** Find the ticket from the current branch. Stop at the first step that finds one ticket:
+
+1. Run `git branch --show-current`. If it prints nothing (a detached HEAD) or the base branch of the project file, there is no ticket: go to step 4.
+2. Find the plan files that name the branch as their ticket branch: `grep -lF "Ticket branch <code><branch></code> " ~/ticket-flow/*/plan.html` (`/tf-branch` writes this line, rule 5). One file: the name of its folder is the ticket.
+3. No file: take the part of the branch name at `{ticket}` in the branch name pattern of the project file. It is the ticket only if `~/ticket-flow/<ticket>/plan.html` exists.
+4. No ticket, or more than one: stop and ask me for the ticket number. Tell me the branch and the plan files that you found.
+
+When you found the ticket, tell me the ticket and the branch in the first line of your reply, for example "Ticket 86c1abcd (branch feature/y26/cw48/86c1abcd-orders_without_address)."
+
 The plan reviewer and the Rubber ducky know nothing about this flow. Rule 11 tells what to give them.
 
 ## 2. Hard rules
@@ -151,7 +162,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Plan update | `#plan-updates`, newest last |
 | Decision (optional) | `#decisions` |
 | Plan question (optional) | `#plan-questions` |
-| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR, and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7) |
+| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7) |
 | ClickUp comment, change entry | `#clickup-comments`, in date order |
 | ClickUp reply block | `#clickup-replies` |
 | MR description | `#mr`: the MR in `#mr-id` and the text to paste in `.mr-text` |

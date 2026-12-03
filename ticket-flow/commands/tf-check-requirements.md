@@ -1,10 +1,10 @@
 ---
 description: A5 (loop 1). Check if the requirements are complete. With my confirmation, close loop 1 so that loop 2 can start.
-argument-hint: <ticket>
+argument-hint: [ticket]
 ---
 
 Arguments: $ARGUMENTS
-The first argument is the ticket number. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
+The first argument is the ticket number. It is optional: without it, find the ticket of the branch (rules.md rule 1, "Ticket number"). Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them.
 2. If the gate is `complete`, tell me and stop.
