@@ -3,7 +3,7 @@ name: rubber-ducky
 description: Pressure-tests an approach in the real code before it is written — is this the right thing to build, here, this way. Reports what the change would break in existing callers and features, code that already solves the problem, a smaller way, and the unchecked assumptions, as Blocker / Gap / Note. Use proactively before writing a change of more than a few lines in existing code. Not for checking a ticket plan against its requirements (use plan-reviewer) or reviewing written code (use /code-review). It has no context from your session; give it the approach or the planned change (files, functions, tests), the requirement or ticket text (quoted, not only an id), the decisions that are settled, and the scope. Read-only.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit
-maxTurns: 40
+maxTurns: 100
 color: yellow
 hooks:
   PreToolUse:
