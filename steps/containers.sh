@@ -20,7 +20,7 @@ step_podman() {
   if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user enable --now podman.socket
   else
-    warn "note: systemd is not running, so the Podman socket for Docker tools is off. The wsl-settings step turns systemd on: restart WSL, then run this script again."
+    warn "note: systemd is not running, so the Podman socket for Docker tools is off.$(is_wsl && echo " The wsl-settings step turns systemd on: restart WSL, then run this script again.")"
   fi
 }
 

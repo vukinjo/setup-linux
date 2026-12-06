@@ -6,8 +6,9 @@
 #   podman build --target clean -t setup-linux-clean .                 # only the clean machine, to run it yourself:
 #   podman run --rm -it setup-linux-clean                              #   bash setup.sh --install
 # The image holds a copy of the repo: rebuild after a change. The install runs again when a file changed.
-# setup.sh always takes its WSL path. The container has no wslpath and no systemd: the steps and
-# checks that need them skip that part.
+# The container is not WSL: SETUP_WSL=1 makes setup.sh keep its WSL items, and one step checks that
+# they are left out without it. The container has no wslpath and no systemd: the steps and checks that
+# need them skip that part.
 # Without --target, podman builds the last stage (test) and only the stages it needs.
 
 # ---------------------------------------------------------------- clean: a fresh Ubuntu with a sudo user
@@ -27,6 +28,8 @@ RUN echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ubuntu \
 USER ubuntu
 # a login sets USER; podman does not, and setup.sh needs it
 ENV USER=ubuntu
+# the container is not WSL: SETUP_WSL=1 keeps the WSL items in the test
+ENV SETUP_WSL=1
 WORKDIR /home/ubuntu/projects/setup-linux
 COPY --chown=ubuntu:ubuntu . .
 
@@ -37,6 +40,9 @@ FROM clean AS installed
 
 # --check on the clean machine finds missing items (exit code 1); after the install it finds none
 RUN bash setup.sh --check --all; test $? = 1
+# not on WSL, the WSL items are left out
+RUN SETUP_WSL= bash setup.sh --check --all | grep -q "Settings and folders" \
+ && ! SETUP_WSL= bash setup.sh --check --all | grep -q -e wsl- -e ssh-keys
 RUN bash setup.sh --install --all
 RUN bash tests/verify-install.sh
 RUN bash setup.sh --check --all

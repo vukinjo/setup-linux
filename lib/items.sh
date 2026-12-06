@@ -42,6 +42,7 @@ wsl-networking | wsl        |             |                   | prints how to tu
 ssh-keys       | wsl        | off         |                   | copies the SSH keys of Windows (%USERPROFILE%\\.ssh) to ~/.ssh
 "
 GROUP_ORDER=(basics langs containers terminal claude wsl settings)   # the order in the menu and the help
+is_wsl || GROUP_ORDER=(basics langs containers terminal claude settings)   # not on WSL: no wsl group
 declare -A GROUP_TITLE=(
   [basics]="Build basics"           [langs]="Languages and runtimes"   [containers]="Containers"
   [terminal]="Terminal and shell"   [claude]="Claude Code"             [wsl]="WSL integration"
@@ -55,6 +56,7 @@ while IFS='|' read -r _id _group _flags _needs _label; do
   trim_var _id
   [ -n "$_id" ] || continue
   trim_var _group; trim_var _flags; trim_var _needs; trim_var _label
+  [ "$_group" != wsl ] || is_wsl || continue           # the WSL items only on WSL
   ITEMS+=("$_id")
   I_GROUP[$_id]=$_group; I_FLAGS[$_id]=$_flags; I_NEEDS[$_id]=$_needs; I_LABEL[$_id]=$_label
 done <<< "$ITEM_TABLE"
@@ -109,7 +111,7 @@ select_only() {                                          # $1: ids separated by 
   IFS=',' read -ra ids <<< "$1"
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
-    [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash setup.sh --help lists the items)" >&2; return 1; }
+    [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash setup.sh --help lists the items$(is_wsl || echo "; the WSL items exist only on WSL"))" >&2; return 1; }
     select_item "$id"
   done
 }

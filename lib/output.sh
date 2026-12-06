@@ -6,7 +6,7 @@
 usage() {
   local g id needs
   cat <<EOF
-Dev machine setup for Ubuntu on WSL 2.
+Dev machine setup for Ubuntu on WSL 2.$(is_wsl || printf '\nNot on WSL: the WSL integration items are left out.')
 
 Usage:
   bash setup.sh --install                 choose the items in a menu, then install what is missing

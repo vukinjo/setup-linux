@@ -7,6 +7,9 @@
 UPDATE=0
 have()     { command -v "$1" >/dev/null 2>&1; }
 updating() { [ "$UPDATE" = 1 ]; }
+# WSL, not native Linux or a container (a container on WSL has the WSL kernel, but not these two).
+# SETUP_WSL=1: act as on WSL (the test container).
+is_wsl()   { [ "${SETUP_WSL:-}" = 1 ] || [ -e /run/WSL ] || [ -n "${WSL_DISTRO_NAME:-}" ]; }
 step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
 add_line() { grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"; }   # once

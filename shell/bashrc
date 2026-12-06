@@ -32,8 +32,11 @@ podman_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
 unset podman_socket
 
 # ---------------------------------------------------------------- WSL
-alias code='code-insiders'                               # VS Code Insiders of Windows
-export BROWSER=wsl-open                                  # links open in the browser of Windows
+# only on WSL: the wsl-settings item installs wsl-open
+if command -v wsl-open >/dev/null; then
+  alias code='code-insiders'                             # VS Code Insiders of Windows
+  export BROWSER=wsl-open                                # links open in the browser of Windows
+fi
 
 # ---------------------------------------------------------------- tokens for the Claude Code agents
 [ -f "$HOME/.config/secrets.env" ] && . "$HOME/.config/secrets.env"
