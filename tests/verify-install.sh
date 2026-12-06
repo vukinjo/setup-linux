@@ -114,6 +114,11 @@ if item clickup; then
   check "the ClickUp menu entry" test -f "$HOME/.local/share/applications/clickup.desktop"
 fi
 
+if item slack; then
+  check "Slack in /usr/lib/slack" test -x /usr/lib/slack/slack
+  check "no slack.list of the Slack cron job" test ! -e /etc/apt/sources.list.d/slack.list
+fi
+
 if item git-defaults; then
   for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do
     check "git config $k" git config --global --get "$k"

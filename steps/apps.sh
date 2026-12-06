@@ -7,6 +7,9 @@
 #                    --update gets the new builds with apt-get upgrade.
 #   clickup          the ClickUp desktop app (desktop.clickup.com/linux), extracted to ~/.local/opt/clickup; its menu
 #                    entry; the AppArmor profile /etc/apparmor.d/clickup (sudo) for its sandbox.
+#   slack            the Slack desktop app (slack-desktop) from the apt repository of Slack:
+#                    /etc/apt/sources.list.d/slack.sources, the key /usr/share/keyrings/slack.gpg and /etc/default/slack.
+#                    --update gets the new versions with apt-get upgrade.
 
 # The same file names and content as the package writes, so its install script keeps them and does not ask.
 step_vscode_insiders() {
@@ -51,6 +54,24 @@ step_clickup() {
   else
     echo "no AppArmor (the test container?): no profile"
   fi
+}
+
+# The package has a daily cron job that adds slack.list and keys in trusted.gpg.d. /etc/default/slack stops it:
+# then it only fixes slack.list, and there is none. Ubuntu's AppArmor has a profile for the app (/usr/lib/slack/slack).
+step_slack() {
+  local key=/usr/share/keyrings/slack.gpg
+  sudo apt-get install -y gpg
+  curl -fsSL https://packagecloud.io/slacktechnologies/slack/gpgkey | gpg --dearmor | sudo tee "$key" >/dev/null
+  printf '%s\n' 'Types: deb' 'URIs: https://packagecloud.io/slacktechnologies/slack/debian/' 'Suites: jessie' 'Components: main' \
+    'Architectures: amd64' "Signed-By: $key" | sudo tee /etc/apt/sources.list.d/slack.sources >/dev/null   # Slack has only amd64
+  printf '%s\n' 'repo_add_once="false"' 'repo_reenable_on_distupgrade="false"' | sudo tee /etc/default/slack >/dev/null
+  sudo apt-get update
+  sudo apt-get install -y slack-desktop
+}
+
+check_slack() {
+  need_pkg slack-desktop
+  need_file /etc/apt/sources.list.d/slack.sources
 }
 
 check_clickup() {

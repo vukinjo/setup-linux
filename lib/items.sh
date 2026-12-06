@@ -25,6 +25,7 @@ wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: s
 php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
 vscode-insiders| apps       | sudo native |                   | VS Code Insiders, from the apt repository of Microsoft
 clickup        | apps       | sudo native |                   | ClickUp desktop app, with an AppArmor profile for its sandbox
+slack          | apps       | sudo native |                   | Slack desktop app, from the apt repository of Slack
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
 node           | langs      |             | apt               | fnm and the newest Node LTS
 bun            | langs      |             | apt               | bun
