@@ -13,10 +13,10 @@ bash setup.sh
 
 - Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. On Ubuntu that is not WSL (native Linux or
   a container), the script leaves out the "WSL integration" items, and `shell/bashrc` does not set the
-  `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`),
-  the ClickUp and Slack desktop apps, the Bruno API client, JetBrains Toolbox (only extracted: start it
-  once for its menu entry), and the Ghostty terminal (a community AppImage, for the newest version). On WSL,
-  use the Windows apps.
+  `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`)
+  and its extensions, the ClickUp and Slack desktop apps, the Bruno API client, JetBrains Toolbox (only
+  extracted: start it once for its menu entry), and the Ghostty terminal (a community AppImage, for the
+  newest version). On WSL, use the Windows apps.
   The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL, set `SETUP_WSL=1`.
 - Use your normal user account. The account must have `sudo` access.
 - Do not run the script with `sudo`. The script asks for your password one time, for the items that need `sudo`.
@@ -424,6 +424,10 @@ installs.
 4. In `tests/verify-install.sh`, add the checks for what the item installs, in an
    `if item <name>; then ... fi` block. The checks of an item run only when the item is selected.
 5. Test the script in a container. See [Test the script in a container](#test-the-script-in-a-container).
+
+To install other VS Code extensions (not on WSL), change `VSCODE_EXTENSIONS` in the settings at the top of
+`setup.sh`. The `vscode-plugins` item installs the missing ones, and `--update` updates all the
+installed extensions. It does not remove an extension that you take out of the list.
 
 To install other Java versions, change `JAVA_VERSIONS` in the settings at the top of `setup.sh`.
 The first version becomes the default.

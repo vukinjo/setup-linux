@@ -42,6 +42,12 @@ OLD_BASHRC_LINES=(
   'export PATH="$BUN_INSTALL/bin:$PATH"'
 )
 JAVA_VERSIONS=(26 27)               # Temurin major versions; the first one becomes the default
+VSCODE_EXTENSIONS=(                 # the vscode-plugins item installs them in VS Code Insiders (not on WSL)
+  anthropic.claude-code
+  ms-vscode-remote.vscode-remote-extensionpack
+  k--kato.intellij-idea-keybindings
+  rust-lang.rust-analyzer
+)
 # where the tools install themselves, so later steps and the summary find them
 export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.bun/bin:$HOME/.cargo/bin:$HOME/.sdkman/candidates/java/current/bin:$PATH"
 

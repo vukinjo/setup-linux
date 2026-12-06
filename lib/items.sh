@@ -45,6 +45,7 @@ ticket-flow    | claude     | off         | claude-config     | ticket flow: req
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
 jetbrains      | apps       | native      |                   | JetBrains Toolbox, only extracted: start it once for its menu entry
 ghostty        | apps       | native      |                   | Ghostty terminal, from a community AppImage; its menu entry
+vscode-plugins | apps       | native      | vscode-insiders   | VS Code Insiders extensions: VSCODE_EXTENSIONS in setup.sh
 projects-dir   | settings   |             |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
 wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking

@@ -43,8 +43,8 @@ EOF
 
 --update also runs apt-get upgrade, and the updater of each selected tool: fnm, bun upgrade,
 uv self update, uv python upgrade and the newest Python, rustup update, sdk selfupdate and update,
-claude update, the Claude plugin updates, the Starship installer, and the ClickUp and Ghostty downloads. It removes the Node versions
-other than the default.
+claude update, the Claude plugin updates, the Starship installer, the VS Code extension updates, and
+the ClickUp and Ghostty downloads. It removes the Node versions other than the default.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
 --install-missing does not change the saved choice. It selects the items of the saved choice (or of
 --all, --only) that --check shows as missing, and the missing items that they need. An item that they

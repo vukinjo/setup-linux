@@ -14,6 +14,8 @@
 #                    the key /usr/share/keyrings/bruno.gpg. --update gets the new versions with apt-get upgrade.
 #   jetbrains        JetBrains Toolbox, extracted to ~/.local/opt/jetbrains-toolbox. Only extracted: the first start
 #                    adds its menu entry and autostart. It runs from that folder and updates itself there.
+#   vscode-plugins   the extensions of VSCODE_EXTENSIONS (setup.sh) in VS Code Insiders, when they are
+#                    missing. --update also updates all the installed extensions.
 #   ghostty          the Ghostty terminal: the AppImage of pkgforge-dev/ghostty-appimage (newest release), extracted to
 #                    ~/.local/opt/ghostty; its menu entry.
 
@@ -146,6 +148,23 @@ step_ghostty() {
 check_ghostty() {
   [ -x "$HOME/.local/opt/ghostty/AppRun" ] || miss "~/.local/opt/ghostty"
   need_file "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
+}
+
+# The extension ids are case-insensitive: --list-extensions can print them in another case.
+step_vscode_plugins() {
+  local ext installed
+  installed="$(code-insiders --list-extensions)"
+  for ext in "${VSCODE_EXTENSIONS[@]}"; do
+    if grep -qixF "$ext" <<< "$installed"; then echo "$ext: installed"; else code-insiders --install-extension "$ext"; fi
+  done
+  if updating; then code-insiders --update-extensions; fi
+}
+
+check_vscode_plugins() {
+  local ext installed
+  have code-insiders || { miss "code-insiders"; return 0; }
+  installed="$(code-insiders --list-extensions 2>/dev/null)"
+  for ext in "${VSCODE_EXTENSIONS[@]}"; do grep -qixF "$ext" <<< "$installed" || miss "$ext"; done
 }
 
 check_clickup() {

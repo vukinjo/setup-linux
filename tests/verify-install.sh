@@ -21,7 +21,7 @@ SETUP_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup.sh"
 REPO_DIR="$(dirname "$SETUP_SH")"
 
 # settings of setup.sh, read in a subshell so its PATH does not leak into the checks
-eval "$(SETUP_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS SECRETS_FILE SETUP_DIR SELECTION_FILE BASHRC_LINE OLD_BASHRC_LINES; load_selection; declare -p SEL; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$SETUP_SH")"
+eval "$(SETUP_SH_NO_MAIN=1 bash -c '. "$1"; declare -p JAVA_VERSIONS VSCODE_EXTENSIONS SECRETS_FILE SETUP_DIR SELECTION_FILE BASHRC_LINE OLD_BASHRC_LINES; load_selection; declare -p SEL; echo "PYTHON_LATEST=$(latest_python)"; load_sdkman >/dev/null 2>&1; for v in "${JAVA_VERSIONS[@]}"; do echo "JAVA_LATEST_$v=$(latest_temurin "$v")"; done' _ "$SETUP_SH")"
 
 FAILED=0
 pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
@@ -111,6 +111,10 @@ fi
 
 if item vscode-insiders; then
   cmd code-insiders
+fi
+
+if item vscode-plugins; then
+  for e in "${VSCODE_EXTENSIONS[@]}"; do check "VS Code extension $e" bash -c 'code-insiders --list-extensions | grep -qixF "$1"' _ "$e"; done
 fi
 
 if item clickup; then
