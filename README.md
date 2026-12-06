@@ -194,6 +194,13 @@ The step also installs `wsl-open` in `~/.local/bin`. `wsl-open <link or file>` o
 file with the Windows program for it, for example the browser. The shell settings set
 `BROWSER=wsl-open`, so command-line tools that open a browser open the browser of Windows.
 
+## Voice dictation in Claude Code
+
+To talk to Claude Code, run `/voice` in Claude Code, then hold `Space` while you talk. On WSL, the
+`claude-voice` item installs `sox` and `libsox-fmt-pulse`: Claude Code records with them through the
+audio of WSLg. On native Linux, Claude Code records without them, so the item does not exist there. Voice dictation needs a claude.ai login and a
+microphone. See [Voice dictation](https://code.claude.com/docs/en/voice-dictation).
+
 ## Turn on mirrored networking
 
 With mirrored networking, ports work on `localhost` in both directions. For example, Windows can open

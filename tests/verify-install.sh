@@ -222,6 +222,10 @@ if item claude; then
   check "claude --version" claude --version
 fi
 
+if item claude-voice; then
+  for p in sox libsox-fmt-pulse; do check "package $p" dpkg -s "$p"; done
+fi
+
 if item claude-config; then
   missing=0
   while IFS= read -r -d '' src; do

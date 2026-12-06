@@ -23,6 +23,7 @@ ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fa
 shellcheck     | terminal   | sudo        |                   | ShellCheck: finds bugs in shell scripts
 hyperfine      | terminal   | sudo        |                   | hyperfine: benchmarks commands
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
+claude-voice   | wsl        | sudo        |                   | SoX, for /voice (voice dictation) in Claude Code
 php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
 vscode-insiders| apps       | sudo native |                   | VS Code Insiders, from the apt repository of Microsoft
 clickup        | apps       | sudo native |                   | ClickUp desktop app, with an AppArmor profile for its sandbox

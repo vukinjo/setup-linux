@@ -4,6 +4,7 @@
 #   wsl-settings    /etc/wsl.conf (sudo): systemd=true, appendWindowsPath=false;
 #                   ~/.config/setup-linux/env.d/wsl.sh: the Windows folders that you use, on PATH;
 #                   ~/.local/bin/wsl-open: opens links and files with the programs of Windows
+#   claude-voice    sox and libsox-fmt-pulse (apt, sudo): /voice in Claude Code records with them
 #   wsl-networking  installs nothing: prints a PowerShell command that turns on mirrored networking
 #   ssh-keys        ~/.ssh: copies of the SSH key pairs and known_hosts of %USERPROFILE%\.ssh in Windows
 
@@ -50,6 +51,10 @@ step_wsl_settings() {
   if [ "${#dirs[@]}" -gt 0 ]; then printf '  Windows folder on PATH: %s\n' "${dirs[@]}"; fi
   install -m 755 "$SCRIPT_DIR/shell/wsl-open" "$HOME/.local/bin/wsl-open"
 }
+
+# /voice (voice dictation in Claude Code) records with SoX on WSL: through the PulseAudio of WSLg, because ALSA
+# cannot record there. On native Linux, Claude Code records without SoX.
+step_claude_voice() { sudo apt-get install -y sox libsox-fmt-pulse; }
 
 step_wsl_networking() {
   if [ "$(wslinfo --networking-mode 2>/dev/null || true)" = mirrored ]; then echo "already mirrored"; return 0; fi
@@ -107,6 +112,8 @@ check_wsl_settings() {
   need_file "$SETUP_DIR/env.d/wsl.sh"
   [ -x "$HOME/.local/bin/wsl-open" ] || miss "~/.local/bin/wsl-open"
 }
+
+check_claude_voice() { need_pkg sox libsox-fmt-pulse; }
 
 check_wsl_networking() {
   if ! have wslinfo; then NOTE="no wslinfo (the test container?): did not check"
