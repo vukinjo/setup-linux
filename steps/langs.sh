@@ -121,7 +121,9 @@ step_java() {
     id="$(latest_temurin "$v")"
     [ -n "$id" ] || { echo "no Temurin build found for Java $v" >&2; return 1; }
     [ -n "$default" ] || default="$id"
-    run_sdk home java "$id" >/dev/null 2>&1 || run_sdk install java "$id"   # "sdk home" fails if not installed
+    # "sdk home" fails if not installed. "n": no new default; "sdk default" below sets it. The config of
+    # sdkman (sdkman_auto_answer=false) overrides the variable that load_sdkman sets, so sdk asks.
+    run_sdk home java "$id" >/dev/null 2>&1 || run_sdk install java "$id" <<< n
     home="$(run_sdk home java "$id")"
     lines+=("export JAVA_HOME_$v=\"$home\"")
   done
