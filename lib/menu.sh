@@ -51,6 +51,8 @@ menu_draw() {                                            # $1: the current row, 
       printf -v line '[%s] %-15s %-5s%s%s%s%s' "$mark" "$row" "$(has_flag "$row" sudo && echo sudo)" "${I_LABEL[$row]}" \
         "$(has_flag "$row" always && echo ' (always)')" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
+      if has_flag "$row" sudo; then line="${line:0:20}"$'\033[33m'"${line:20:4}"$'\033[39m'"${line:24}"; fi   # yellow; 39: keeps dim and reverse
+      if has_flag "$row" always; then line="${line:0:4}"$'\033[36m'"${line:4:15}"$'\033[39m'"${line:19}"; fi   # the id cyan
       if [ "$i" = "$cur" ]; then out+=$'\033[7m'"$dim> $line"$'\033[0m\033[K\n'; else out+="$dim  $line"$'\033[0m\033[K\n'; fi
     fi
   done
