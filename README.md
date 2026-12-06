@@ -56,9 +56,10 @@ The script shows a menu with the items in groups, for example "Languages and run
 Select what to install (21 of 23 selected)
 ↑↓ move   space select   a all   n none   enter start   q quit   [#] needed
 Languages and runtimes
-  [x] node            fnm and the newest Node LTS
-  [#] sdkman          SDKMAN, the Java version manager (needed by: java)
-> [x] java            Temurin JDK 26 27 (the first is the default) (needs: sdkman)
+  [ ] php             sudo PHP of Ubuntu (php-cli) and common extensions
+  [x] node                 fnm and the newest Node LTS
+  [#] sdkman               SDKMAN, the Java version manager (needed by: java)
+> [x] java                 Temurin JDK 26 27 (the first is the default) (needs: sdkman)
 ```
 
 | Key | Effect |
@@ -78,6 +79,9 @@ and the items that need it, for example `(needed by: java)`. To unselect `sdkman
 first.
 
 You cannot unselect `apt` and `shell-config`. The other items need them.
+
+The items that need `sudo` show `sudo` before their description. The script runs them first and asks for your password one
+time. Then it drops `sudo`: the other items run as you.
 
 The script saves your choice in `~/.config/setup-linux/selection`. The next time, the menu starts with
 this choice. Items that are new in the script are selected.

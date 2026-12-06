@@ -48,7 +48,7 @@ menu_draw() {                                            # $1: the current row, 
         if ! has_flag "$row" always; then by="$(needed_by "$row")"; fi
         if [ -n "$by" ]; then mark="#"; dim=$'\033[2m'; fi       # locked
       fi
-      printf -v line '[%s] %-15s %s%s%s%s' "$mark" "$row" "${I_LABEL[$row]}" \
+      printf -v line '[%s] %-15s %-5s%s%s%s%s' "$mark" "$row" "$(has_flag "$row" sudo && echo sudo)" "${I_LABEL[$row]}" \
         "$(has_flag "$row" always && echo ' (always)')" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
       if [ "$i" = "$cur" ]; then out+=$'\033[7m'"$dim> $line"$'\033[0m\033[K\n'; else out+="$dim  $line"$'\033[0m\033[K\n'; fi
