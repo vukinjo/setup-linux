@@ -76,7 +76,7 @@ without one and does not ask.
 | A2 Advisory review | `/tf-check-plan <ticket>` | `plan-reviewer` | Checks the requirements and the plan with no context from your session. Gaps become changes or questions. |
 | A3 Questions to post | `/tf-ask <ticket>` | Claude, then you | `plan-reviewer` checks each question. Claude writes one ClickUp comment with the questions that are still needed. You post it. |
 | A4 Read the answers | `/tf-read-answers <ticket>` | Claude | Reads the ticket again, records the answers and changes, and updates the requirements and the plan. New questions go back to A3. When an answer moves part of the ticket to later work, it offers a follow-up ticket. |
-| A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no Blocker from `plan-reviewer`. You confirm, and the gate is complete. |
+| A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no open Blocker from `plan-reviewer` (a Blocker without a question is fixed and closed by a narrow review). You confirm, and the gate is complete. |
 
 ## Loop 2: implementation
 

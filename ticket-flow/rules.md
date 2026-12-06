@@ -486,6 +486,13 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    - Tell me each verdict with the question's ref and the reason.
 
    A new question reply that this review writes is also reviewed once. Do not start a second round for it.
+5. **Closing a Blocker with a narrow review.** A Blocker of the plan reviewer that needs no question for the ticket creator is closed without a new full review:
+   1. Record its fix (rule 11.3). If the Blocker allows more than one valid fix, ask me which one, and record my choice.
+   2. Start the plan reviewer with the scope "Blocker fix": the text of the Blocker, and the requirements, steps and plan updates that the fix changed. Give it what rule 11.1 lists. Ask it whether the fix closes the Blocker, and whether the fix contradicts a step, a plan update or the code.
+   3. If the narrow review finds no Blocker, the Blocker is closed. Name the closed Blocker and its narrow review in the gate event of the next gate change.
+   4. If the narrow review finds a Blocker again, do not start a third round on your own. Tell me, and keep the gate open.
+
+   A Blocker that needs a question for the ticket creator is closed only by the answer (`/tf-read-answers`).
 
 ## 12. Requirements gate
 
@@ -498,7 +505,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    5. **No deciding assumption.** No `Assumed:` line of a step decides the design.
    6. **No hold.** No plan update is on hold for a question reply in `#clickup-replies`.
    7. **Answers read.** The ClickUp read time in Last sync is later than the time that the newest question reply was posted, and later than the newest gate event.
-   8. **Review.** The plan reviewer, with the scope "completeness", finds no Blocker. Give it this instruction too: "Report as a Blocker each requirement that two developers could build in different ways, and each acceptance criterion that no test can check."
+   8. **Review.** The plan reviewer, with the scope "completeness", finds no Blocker, or each Blocker that it finds is closed (rule 11.5). Give it this instruction too: "Report as a Blocker each requirement that two developers could build in different ways, and each acceptance criterion that no test can check."
 3. Only `/tf-check-requirements` sets the gate to `complete`, and only after I confirm. It adds a gate event with the date.
 4. **Gate check.** Each loop 2 command starts with it, except `/tf-review-read`, `/tf-review-triage`, `/tf-set-statuses` and `/tf-set-status`. Read `#gate`. If `data-state` is not `complete`, stop. Tell me the reason of the newest gate event and the next loop 1 command. If `#gate` has `data-pending="clickup"`, stop. Tell me to run `/tf-read-answers` first.
 5. **Opening the gate.** Set `data-state="open"` and add a gate event with the reason when any of these happens while the gate is complete:
