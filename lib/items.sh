@@ -40,6 +40,7 @@ agent-hooks    | claude     |             | claude-config bun | self-checks of t
 claude-plugins | claude     |             | claude            | Claude Code plugins: ponytail, rust-analyzer-lsp, egm
 ticket-flow    | claude     | off         | claude-config     | ticket flow: requirements loop, then implementation and review
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
+jetbrains      | apps       | native      |                   | JetBrains Toolbox, only extracted: start it once for its menu entry
 projects-dir   | settings   |             |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
 wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking

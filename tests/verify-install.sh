@@ -114,6 +114,10 @@ if item clickup; then
   check "the ClickUp menu entry" test -f "$HOME/.local/share/applications/clickup.desktop"
 fi
 
+if item jetbrains; then
+  check "JetBrains Toolbox in ~/.local/opt/jetbrains-toolbox" test -x "$HOME/.local/opt/jetbrains-toolbox/bin/jetbrains-toolbox"
+fi
+
 if item slack; then
   check "Slack in /usr/lib/slack" test -x /usr/lib/slack/slack
   check "no slack.list of the Slack cron job" test ! -e /etc/apt/sources.list.d/slack.list

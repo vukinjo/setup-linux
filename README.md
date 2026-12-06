@@ -13,8 +13,9 @@ bash setup.sh
 
 - Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. On Ubuntu that is not WSL (native Linux or
   a container), the script leaves out the "WSL integration" items, and `shell/bashrc` does not set the
-  `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`)
-  and the ClickUp and Slack desktop apps. On WSL, use the Windows apps. The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL,
+  `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`),
+  the ClickUp and Slack desktop apps, and JetBrains Toolbox (only extracted: start it once for its menu entry). On WSL,
+  use the Windows apps. The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL,
   set `SETUP_WSL=1`.
 - Use your normal user account. The account must have `sudo` access.
 - Do not run the script with `sudo`. The script asks for your password one time, for the items that need `sudo`.

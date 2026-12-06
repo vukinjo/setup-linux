@@ -10,6 +10,8 @@
 #   slack            the Slack desktop app (slack-desktop) from the apt repository of Slack:
 #                    /etc/apt/sources.list.d/slack.sources, the key /usr/share/keyrings/slack.gpg and /etc/default/slack.
 #                    --update gets the new versions with apt-get upgrade.
+#   jetbrains        JetBrains Toolbox, extracted to ~/.local/opt/jetbrains-toolbox. Only extracted: the first start
+#                    adds its menu entry and autostart. It runs from that folder and updates itself there.
 
 # The same file names and content as the package writes, so its install script keeps them and does not ask.
 step_vscode_insiders() {
@@ -72,6 +74,27 @@ step_slack() {
 check_slack() {
   need_pkg slack-desktop
   need_file /etc/apt/sources.list.d/slack.sources
+}
+
+# The official download (the newest version, for this architecture). Toolbox updates itself in its folder, so
+# --update does not download it again.
+step_jetbrains() {
+  local dir="$HOME/.local/opt/jetbrains-toolbox" platform=linux tmp
+  if [ -x "$dir/bin/jetbrains-toolbox" ]; then echo "already extracted (it updates itself)"; return 0; fi
+  [ "$(dpkg --print-architecture)" != arm64 ] || platform=linuxARM64
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/toolbox.tar.gz" "https://data.services.jetbrains.com/products/download?code=TBA&platform=$platform"
+  mkdir -p "$tmp/x"
+  tar -xzf "$tmp/toolbox.tar.gz" -C "$tmp/x" --strip-components=1   # the folder jetbrains-toolbox-<version>
+  rm -rf "$dir"
+  mkdir -p "$(dirname "$dir")"
+  mv "$tmp/x" "$dir"
+  rm -rf "$tmp"
+  echo "start it once: $dir/bin/jetbrains-toolbox"
+}
+
+check_jetbrains() {
+  [ -x "$HOME/.local/opt/jetbrains-toolbox/bin/jetbrains-toolbox" ] || miss "~/.local/opt/jetbrains-toolbox"
 }
 
 check_clickup() {
