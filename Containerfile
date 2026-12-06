@@ -55,10 +55,11 @@ RUN bash setup.sh --install-missing > /tmp/missing.log 2>&1 || { cat /tmp/missin
 RUN bash setup.sh --check --all \
  && bash setup.sh --install-missing | grep -qx "nothing is missing: all selected items are installed"
 
-# not on WSL: the native items, VS Code Insiders, ClickUp, Slack and JetBrains Toolbox
-RUN SETUP_WSL= bash setup.sh --install --only vscode-insiders,clickup,slack,jetbrains \
- && SETUP_WSL= bash setup.sh --check --only vscode-insiders,clickup,slack,jetbrains \
- && command -v code-insiders   # not --version: on the WSL kernel of the host it asks a question
+# not on WSL: the native items, VS Code Insiders, ClickUp, Slack, JetBrains Toolbox and Ghostty
+RUN SETUP_WSL= bash setup.sh --install --only vscode-insiders,clickup,slack,jetbrains,ghostty \
+ && SETUP_WSL= bash setup.sh --check --only vscode-insiders,clickup,slack,jetbrains,ghostty \
+ && command -v code-insiders \
+ && ~/.local/opt/ghostty/AppRun +version | grep -q '^Ghostty '   # code-insiders: not --version, on the WSL kernel of the host it asks a question
 
 CMD ["bash", "-l"]
 
