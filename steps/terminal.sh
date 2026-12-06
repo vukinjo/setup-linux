@@ -6,6 +6,7 @@
 #   jq            jq (apt, sudo): JSON on the command line
 #   ripgrep       ripgrep (apt, sudo): the rg command, fast search in files
 #   ShellCheck    the shellcheck item (apt, sudo): finds bugs in shell scripts
+#   hyperfine     hyperfine (apt, sudo): benchmarks commands
 #   starship      the Starship prompt in ~/.local/bin; ~/.config/starship.toml with the no-nerd-font
 #                 preset, only when that file does not exist
 #   shell-config  shell/bashrc copied to ~/.config/setup-linux/bashrc, and one line in ~/.bashrc that
@@ -22,6 +23,8 @@ step_jq()      { sudo apt-get install -y jq; }
 step_ripgrep() { sudo apt-get install -y ripgrep; }
 
 step_shellcheck() { sudo apt-get install -y shellcheck; }
+
+step_hyperfine() { sudo apt-get install -y hyperfine; }
 
 # Starship prompt, in ~/.local/bin. The installer always installs the newest release, so --update runs it
 # again. shell/bashrc loads it. ~/.config/starship.toml gets the no-nerd-font preset (plain symbols, no
@@ -70,6 +73,7 @@ check_zoxide()  { need_pkg zoxide; }
 check_jq()      { need_pkg jq; }
 check_ripgrep() { need_pkg ripgrep; }
 check_shellcheck() { need_pkg shellcheck; }
+check_hyperfine() { need_pkg hyperfine; }
 
 check_starship() {
   need_cmd starship

@@ -79,6 +79,10 @@ if item shellcheck; then
   cmd shellcheck
 fi
 
+if item hyperfine; then
+  cmd hyperfine
+fi
+
 if item wsl-settings; then
   check "/etc/wsl.conf: systemd=true" grep -qx 'systemd=true' /etc/wsl.conf
   check "/etc/wsl.conf: appendWindowsPath=false" grep -qx 'appendWindowsPath=false' /etc/wsl.conf
@@ -121,6 +125,10 @@ fi
 if item ghostty; then
   check "Ghostty runs" "$HOME/.local/opt/ghostty/AppRun" +version
   check "the Ghostty menu entry" test -f "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
+fi
+
+if item bruno; then
+  cmd bruno
 fi
 
 if item slack; then

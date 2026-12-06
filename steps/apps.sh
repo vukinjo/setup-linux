@@ -10,6 +10,8 @@
 #   slack            the Slack desktop app (slack-desktop) from the apt repository of Slack:
 #                    /etc/apt/sources.list.d/slack.sources, the key /usr/share/keyrings/slack.gpg and /etc/default/slack.
 #                    --update gets the new versions with apt-get upgrade.
+#   bruno            the Bruno API client from the apt repository of Bruno: /etc/apt/sources.list.d/bruno.sources and
+#                    the key /usr/share/keyrings/bruno.gpg. --update gets the new versions with apt-get upgrade.
 #   jetbrains        JetBrains Toolbox, extracted to ~/.local/opt/jetbrains-toolbox. Only extracted: the first start
 #                    adds its menu entry and autostart. It runs from that folder and updates itself there.
 #   ghostty          the Ghostty terminal: the AppImage of pkgforge-dev/ghostty-appimage (newest release), extracted to
@@ -76,6 +78,23 @@ step_slack() {
 check_slack() {
   need_pkg slack-desktop
   need_file /etc/apt/sources.list.d/slack.sources
+}
+
+# The repository and key of the Bruno docs (docs.usebruno.com), as a .sources file. Bruno has only amd64. The package
+# makes its chrome-sandbox SUID, so its sandbox needs no AppArmor profile.
+step_bruno() {
+  local key=/usr/share/keyrings/bruno.gpg
+  sudo apt-get install -y gpg
+  curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x9FA6017ECABE0266" | gpg --dearmor | sudo tee "$key" >/dev/null
+  printf '%s\n' 'Types: deb' 'URIs: https://debian.usebruno.com/' 'Suites: bruno' 'Components: stable' \
+    'Architectures: amd64' "Signed-By: $key" | sudo tee /etc/apt/sources.list.d/bruno.sources >/dev/null
+  sudo apt-get update
+  sudo apt-get install -y bruno
+}
+
+check_bruno() {
+  need_pkg bruno
+  need_file /etc/apt/sources.list.d/bruno.sources
 }
 
 # The official download (the newest version, for this architecture). Toolbox updates itself in its folder, so

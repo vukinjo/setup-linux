@@ -10,7 +10,7 @@ step_apt() {
 }
 
 step_apt_upgrade() {
-  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq, ripgrep, shellcheck, php, code-insiders and slack-desktop
+  sudo apt-get upgrade -y                                # also podman, fzf, zoxide, jq, ripgrep, shellcheck, hyperfine, php, code-insiders, slack-desktop and bruno
 }
 
 check_apt() { need_pkg build-essential curl git zip unzip ca-certificates; }

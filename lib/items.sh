@@ -21,11 +21,13 @@ zoxide         | terminal   | sudo        |                   | zoxide: 'z <fold
 jq             | terminal   | sudo        |                   | jq: JSON on the command line
 ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fast search in files
 shellcheck     | terminal   | sudo        |                   | ShellCheck: finds bugs in shell scripts
+hyperfine      | terminal   | sudo        |                   | hyperfine: benchmarks commands
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
 php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
 vscode-insiders| apps       | sudo native |                   | VS Code Insiders, from the apt repository of Microsoft
 clickup        | apps       | sudo native |                   | ClickUp desktop app, with an AppArmor profile for its sandbox
 slack          | apps       | sudo native |                   | Slack desktop app, from the apt repository of Slack
+bruno          | apps       | sudo native |                   | Bruno API client, from the apt repository of Bruno
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
 node           | langs      |             | apt               | fnm and the newest Node LTS
 bun            | langs      |             | apt               | bun
