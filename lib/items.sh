@@ -80,13 +80,16 @@ needs_of() { local d; for d in ${I_NEEDS[$1]}; do has_flag "$d" always || printf
 
 # ================================================================ selection
 declare -A SEL=()                                        # SEL[<id>]=1: selected
+declare -A DISABLED=()                                   # DISABLED[<id>]=1: --update cannot select it (not installed completely)
 CHANGED=()                                               # the items that select_item selected besides the one asked for
 
-select_item() {                                          # the item and the items it needs, except the READY ones
+select_item() {                                          # the item and the items it needs, except the READY and DISABLED ones
   local d
   SEL[$1]=1
   for d in ${I_NEEDS[$1]}; do
-    if [ "${SEL[$d]:-0}" != 1 ] && [ "${READY[$d]:-0}" != 1 ]; then CHANGED+=("$d"); select_item "$d"; fi
+    if [ "${SEL[$d]:-0}" != 1 ] && [ "${READY[$d]:-0}" != 1 ] && [ "${DISABLED[$d]:-0}" != 1 ]; then
+      CHANGED+=("$d"); select_item "$d"
+    fi
   done
 }
 
@@ -114,7 +117,7 @@ fix_selection() {                                        # the "always" items, a
   done
 }
 
-select_all()  { local id; for id in "${ITEMS[@]}"; do SEL[$id]=1; done; }
+select_all()  { local id; for id in "${ITEMS[@]}"; do if [ "${DISABLED[$id]:-0}" = 1 ]; then SEL[$id]=0; else SEL[$id]=1; fi; done; }
 select_none() { local id; for id in "${ITEMS[@]}"; do SEL[$id]=0; done; fix_selection; }
 
 select_only() {                                          # $1: ids separated by commas

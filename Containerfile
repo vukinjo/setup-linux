@@ -75,10 +75,20 @@ RUN cp ~/.bashrc /tmp/bashrc.installed \
  && diff -ru /tmp/setup-linux.installed ~/.config/setup-linux
 RUN bash tests/verify-install.sh --update
 
-# 2. --update from older versions: Java, Node, Python, uv and bun are rolled back first
+# 2. --update from older versions: Java, Node, Python, uv and bun are rolled back first. The machine of
+#    an older setup.sh has no env.d/, so java and wsl-settings are not complete: --install-missing first
 RUN bash tests/make-outdated.sh
+RUN bash setup.sh --install-missing
 RUN bash setup.sh --update
 RUN bash tests/verify-install.sh --update
+
+# 3. --update updates only the items that are installed completely: jq is taken away first, so --update
+#    does not select it and does not install it, and --update --only jq stops
+RUN sudo apt-get remove -y jq
+RUN bash setup.sh --update > /tmp/update.log 2>&1 || { cat /tmp/update.log; exit 1; }; \
+    grep "^selected: " /tmp/update.log && ! grep "^selected: " /tmp/update.log | grep -q " jq " \
+ && ! dpkg -s jq >/dev/null 2>&1
+RUN ! bash setup.sh --update --only jq 2> /tmp/only.log && grep -q "not installed completely" /tmp/only.log
 
 # ---------------------------------------------------------------- test: the default (last stage)
 FROM installed AS test

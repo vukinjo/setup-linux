@@ -10,9 +10,9 @@ Dev machine setup for Ubuntu on WSL 2.$(is_wsl || printf '\nNot on WSL: the WSL 
 
 Usage:
   bash setup.sh --install                 choose the items in a menu, then install what is missing
-  bash setup.sh --update                  choose the items in a menu, then install what is missing
-                                          and update what is installed
-  bash setup.sh --install --all           all items, without the menu (also with --update)
+  bash setup.sh --update                  choose the installed items in a menu, then update them; the
+                                          items that are not installed completely are disabled
+  bash setup.sh --install --all           all items, without the menu (with --update: all installed)
   bash setup.sh --install --only a,b      only these items and the items that they need, without the
                                           menu (also with --update), for example --only node,java
   bash setup.sh --check                   show what is installed and what is missing, without the menu,

@@ -3,7 +3,8 @@
 # Installs nothing.
 
 # A full-screen checklist: the items by group. Selecting an item selects the items that it needs. An item
-# that a selected item needs is locked ([#], dim): unselect the items that need it first. It uses the alternate screen of the terminal,
+# that a selected item needs is locked ([#], dim): unselect the items that need it first. With --update, an
+# item that is not installed completely is disabled ([-], dim). It uses the alternate screen of the terminal,
 # so the terminal shows its old content again after the menu. $1: a message for the first screen.
 # Returns 1 when you quit.
 M_ROWS=()                                                # one per line of the list: "group:<group>" or an item id
@@ -21,7 +22,7 @@ menu_next() {                                            # $1: a row, $2: 1 or -
 }
 
 menu_draw() {                                            # $1: the current row, $2: the message
-  local cur=$1 msg=$2 h w body i row line needs by mark dim out n=0
+  local cur=$1 msg=$2 h w body i row line needs by mark dim off out n=0
   read -r h w < <(stty size </dev/tty 2>/dev/null) || true
   [[ ${h:-} =~ ^[0-9]+$ ]] && [ "$h" -gt 0 ] || h=24
   [[ ${w:-} =~ ^[0-9]+$ ]] && [ "$w" -gt 0 ] || w=80
@@ -32,7 +33,7 @@ menu_draw() {                                            # $1: the current row, 
   if [ "$cur" -ge $(( M_TOP + body )) ]; then M_TOP=$(( cur - body + 1 )); fi
   for row in "${ITEMS[@]}"; do [ "${SEL[$row]}" != 1 ] || n=$(( n + 1 )); done
   printf -v out '\033[H\033[1mSelect what to %s\033[0m (%d of %d selected)\033[K\n' \
-    "$(updating && echo 'install and update' || echo install)" "$n" "${#ITEMS[@]}"
+    "$(updating && echo update || echo install)" "$n" "${#ITEMS[@]}"
   out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit   [#] needed\033[0m\033[K\n'
   for (( i = M_TOP; i < M_TOP + body; i++ )); do
     row=${M_ROWS[i]:-}
@@ -42,13 +43,15 @@ menu_draw() {                                            # $1: the current row, 
       out+=$'\033[1;34m'"${GROUP_TITLE[${row#group:}]}"$'\033[0m\033[K\n'
     else
       needs="$(needs_of "$row")"
-      by=""; mark=" "; dim=""
-      if [ "${SEL[$row]}" = 1 ]; then
+      by=""; mark=" "; dim=""; off=""
+      if [ "${DISABLED[$row]:-0}" = 1 ]; then
+        mark="-"; dim=$'\033[2m'; off=" (not installed)"   # --update: not installed completely
+      elif [ "${SEL[$row]}" = 1 ]; then
         mark=x
         if ! has_flag "$row" always; then by="$(needed_by "$row")"; fi
         if [ -n "$by" ]; then mark="#"; dim=$'\033[2m'; fi       # locked
       fi
-      printf -v line '[%s] %-15s %-5s%s%s%s%s' "$mark" "$row" "$(has_flag "$row" sudo && echo sudo)" "${I_LABEL[$row]}" \
+      printf -v line '[%s] %-15s %-5s%s%s%s%s%s' "$mark" "$row" "$(has_flag "$row" sudo && echo sudo)" "${I_LABEL[$row]}" "$off" \
         "$(has_flag "$row" always && echo ' (always)')" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
       if has_flag "$row" sudo; then line="${line:0:20}"$'\033[33m'"${line:20:4}"$'\033[39m'"${line:24}"; fi   # yellow; 39: keeps dim and reverse
@@ -81,7 +84,9 @@ menu() {
       ' ')
         id=${M_ROWS[cur]}
         CHANGED=()
-        if [ "${SEL[$id]}" = 1 ]; then
+        if [ "${DISABLED[$id]:-0}" = 1 ]; then
+          msg="$id is not installed completely: bash setup.sh --install-missing installs it"
+        elif [ "${SEL[$id]}" = 1 ]; then
           unselect_item "$id"
           case $? in
             1) msg="$id is always installed: other items need it" ;;

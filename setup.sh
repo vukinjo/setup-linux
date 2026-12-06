@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Dev machine bootstrap for Ubuntu on WSL 2. Safe to re-run: skips what is installed.
 #   bash setup.sh --install                   choose the items in a menu, install what is missing
-#   bash setup.sh --update                    choose the items in a menu, install what is missing and
-#                                             update what is installed
+#   bash setup.sh --update                    choose the installed items in a menu, update them (the
+#                                             items that are not installed completely are disabled)
 #   bash setup.sh --install --all             all items, no menu (also with --update)
 #   bash setup.sh --install --only a,b        these items and the items they need, no menu
 #   bash setup.sh --check                     show what is installed and what is missing, change nothing
@@ -90,8 +90,29 @@ select_missing() {
   echo "missing: ${ids[*]}"
 }
 
+# --update: updates only the items that are installed completely. They are READY: the items that need
+# them run without them. The other items are DISABLED (--install-missing installs them), except the
+# "always" items. $1: only (--only) or empty (all the installed items), $2: the items of --only.
+select_update() {
+  local id bad=()
+  for id in "${ITEMS[@]}"; do
+    run_check "$id"
+    if [ -z "${CHECK[$id]}" ]; then READY[$id]=1
+    elif ! has_flag "$id" always; then DISABLED[$id]=1
+    fi
+  done
+  if [ "$1" != only ]; then select_all; return 0; fi
+  select_only "$2" || return 1
+  for id in "${ITEMS[@]}"; do
+    if [ "${SEL[$id]}" = 1 ] && [ "${DISABLED[$id]:-0}" = 1 ]; then bad+=("$id"); fi
+  done
+  [ "${#bad[@]}" -eq 0 ] && return 0
+  echo "not installed completely, so --update does not update: ${bad[*]} (bash setup.sh --install-missing installs them)" >&2
+  return 1
+}
+
 main() {
-  local mode="" choose="" only="" missing=0 save=0 id sudo_done=0
+  local mode="" choose="" only="" missing=0 save=0 id sudo_done=0 msg
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --install) mode=install ;;
@@ -118,20 +139,26 @@ main() {
 
   if [ "$mode" = check ]; then check "$choose" "$only"; return; fi
 
-  case "$choose" in
-    all)  select_all; save=1 ;;
-    only) select_only "$only" || return 1 ;;             # a one-time choice: the saved choice stays
-    *)    load_selection ;;
-  esac
+  if updating; then
+    select_update "$choose" "$only" || return 1                    # a one-time choice: the saved choice stays
+  else
+    case "$choose" in
+      all)  select_all; save=1 ;;
+      only) select_only "$only" || return 1 ;;           # a one-time choice: the saved choice stays
+      *)    load_selection ;;
+    esac
+  fi
   if [ "$missing" = 1 ]; then
     select_missing || { echo "nothing is missing: all selected items are installed"; return 0; }
   fi
   if [ -z "$choose" ] && [ -t 0 ] && [ -t 1 ]; then
-    menu "$([ "$missing" = 1 ] && echo "selected: only the items that are not installed completely")" \
-      || { echo "quit: nothing changed"; return 0; }
+    if updating; then msg="selected: the installed items; [-] not installed completely (--install-missing)"
+    elif [ "$missing" = 1 ]; then msg="selected: only the items that are not installed completely"
+    else msg=""; fi
+    menu "$msg" || { echo "quit: nothing changed"; return 0; }
     save=1
   fi
-  if [ "$save" = 1 ] && [ "$missing" = 0 ]; then save_selection; fi   # --install-missing: a one-time choice
+  if [ "$save" = 1 ] && [ "$missing" = 0 ] && ! updating; then save_selection; fi   # --install-missing, --update: one-time
 
   mkdir -p -m 700 "$LOG_DIR"                             # only you can read the logs
   exec > >(tee -a "$LOG_FILE") 2>&1                      # everything below also goes to the log

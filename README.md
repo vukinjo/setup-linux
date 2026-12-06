@@ -294,9 +294,15 @@ the script.
 bash ~/projects/setup-linux/setup.sh --update
 ```
 
-The `--update` option shows the same menu as `--install`. It installs the selected tools that are
-missing. It also updates the selected tools that are installed: fnm, Node, bun, uv, Python, Rust,
-SDKMAN, Java, Claude Code, the Claude Code plugins and Starship. It always updates the `apt` packages.
+The `--update` option shows the menu with all the installed items selected. It updates the selected
+items: fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the Claude Code plugins and Starship.
+It always updates the `apt` packages.
+
+An item that is not installed completely (as `--check` shows) is disabled: the menu shows it dim, with
+`[-]` and `(not installed)`, and you cannot select it. To install it, use `--install-missing`. The
+items that are always installed (`apt`, `shell-config`) always run. `--update --all` updates all
+the installed items. `--update --only a,b` stops when one of the items is not installed completely.
+`--update` does not change the saved choice of the menu.
 
 The update keeps only the default Node version and removes the other Node versions. If a project
 needs an older Node version, run `fnm use` in that project. fnm installs the version again.
