@@ -105,6 +105,15 @@ if item ssh-keys; then
   fi
 fi
 
+if item vscode-insiders; then
+  cmd code-insiders
+fi
+
+if item clickup; then
+  check "ClickUp in ~/.local/opt/clickup" test -x "$HOME/.local/opt/clickup/desktop"
+  check "the ClickUp menu entry" test -f "$HOME/.local/share/applications/clickup.desktop"
+fi
+
 if item git-defaults; then
   for k in init.defaultBranch push.autoSetupRemote pull.rebase core.autocrlf; do
     check "git config $k" git config --global --get "$k"

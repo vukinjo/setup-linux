@@ -55,6 +55,11 @@ RUN bash setup.sh --install-missing > /tmp/missing.log 2>&1 || { cat /tmp/missin
 RUN bash setup.sh --check --all \
  && bash setup.sh --install-missing | grep -qx "nothing is missing: all selected items are installed"
 
+# not on WSL: the native items, VS Code Insiders and ClickUp
+RUN SETUP_WSL= bash setup.sh --install --only vscode-insiders,clickup \
+ && SETUP_WSL= bash setup.sh --check --only vscode-insiders,clickup \
+ && command -v code-insiders   # not --version: on the WSL kernel of the host it asks a question
+
 CMD ["bash", "-l"]
 
 # ---------------------------------------------------------------- test-update: update the installed machine

@@ -1,6 +1,6 @@
 ---
 name: gitlab
-description: Reads GitLab state through the REST API v4 of the instance in GITLAB_URL (default gitlab.com) — merge requests and issues with their Markdown description, every discussion note, approvals, linked and referenced issues and MRs with their state, branches and MRs of a ticket id, pipelines, jobs and logs, commits, projects. Use for any "what does the MR/issue/pipeline say" question about a GitLab-hosted repo. Read-only; never writes to GitLab.
+description: Reads GitLab state through the REST API v4 of the instance in GITLAB_URL (default gitlab.com) — merge requests and issues with their Markdown description, every discussion note, approvals, linked and referenced issues and MRs with their state, branches and MRs of a ticket id, pipelines, jobs and logs, commits, projects. Only for the ticket flow (the /tf- commands): outside it, the main session reads GitLab with curl. Read-only; never writes to GitLab.
 tools: Bash
 disallowedTools: Read, Grep, Glob, Write, Edit, NotebookEdit
 model: haiku

@@ -13,7 +13,8 @@ bash setup.sh
 
 - Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. On Ubuntu that is not WSL (native Linux or
   a container), the script leaves out the "WSL integration" items, and `shell/bashrc` does not set the
-  `code` alias and `BROWSER`. The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL,
+  `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`)
+  and the ClickUp desktop app. On WSL, use the Windows apps. The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL,
   set `SETUP_WSL=1`.
 - Use your normal user account. The account must have `sudo` access.
 - Do not run the script with `sudo`. The script asks for your password one time, for the items that need `sudo`.
@@ -394,6 +395,8 @@ installs.
      To add a group, add it to `GROUP_ORDER` and `GROUP_TITLE`, and make a `steps/<group>.sh` file.
    - `always` in `<flags>` makes an item that you cannot unselect.
    - `off` in `<flags>` makes an item that the menu does not select by default. `--all` selects it.
+   - `native` in `<flags>` makes an item that the script leaves out on WSL. The items of the `wsl` group are
+     left out when it is not WSL.
    - Separate the items that it needs with spaces, for example `claude-config bun`.
 
    If the item needs a shell setting, for example a variable or a `PATH` folder, add it to

@@ -8,7 +8,8 @@
 #   id | group | flags | needs | label
 # flags: "sudo" for the items that need sudo (they run first, so the password is asked one time);
 #        "always" for the items that you cannot unselect;
-#        "off" for the items that the menu does not select by default (--all selects them).
+#        "off" for the items that the menu does not select by default (--all selects them);
+#        "native" for the items that are left out on WSL (the items of the wsl group are left out elsewhere).
 # needs: the items that it needs, separated by spaces. Selecting the item in the menu selects them, and
 #        locks them while it is selected. The item is skipped when one of them fails. An item can need only an item above it.
 # step_<id> runs the item (a "-" in the id becomes "_").
@@ -22,6 +23,8 @@ ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fa
 shellcheck     | terminal   | sudo        |                   | ShellCheck: finds bugs in shell scripts
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
 php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
+vscode-insiders| apps       | sudo native |                   | VS Code Insiders, from the apt repository of Microsoft
+clickup        | apps       | sudo native |                   | ClickUp desktop app, with an AppArmor profile for its sandbox
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
 node           | langs      |             | apt               | fnm and the newest Node LTS
 bun            | langs      |             | apt               | bun
@@ -41,12 +44,11 @@ shell-config   | terminal   | always      |                   | ~/.bashrc loads 
 wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking
 ssh-keys       | wsl        | off         |                   | copies the SSH keys of Windows (%USERPROFILE%\\.ssh) to ~/.ssh
 "
-GROUP_ORDER=(basics langs containers terminal claude wsl settings)   # the order in the menu and the help
-is_wsl || GROUP_ORDER=(basics langs containers terminal claude settings)   # not on WSL: no wsl group
+GROUP_ORDER=(basics langs containers terminal claude apps wsl settings)   # the order in the menu and the help
 declare -A GROUP_TITLE=(
   [basics]="Build basics"           [langs]="Languages and runtimes"   [containers]="Containers"
   [terminal]="Terminal and shell"   [claude]="Claude Code"             [wsl]="WSL integration"
-  [settings]="Settings and folders"
+  [settings]="Settings and folders" [apps]="Desktop apps"
 )
 
 ITEMS=()                                                 # the ids, in the order they run
@@ -57,10 +59,15 @@ while IFS='|' read -r _id _group _flags _needs _label; do
   [ -n "$_id" ] || continue
   trim_var _group; trim_var _flags; trim_var _needs; trim_var _label
   [ "$_group" != wsl ] || is_wsl || continue           # the WSL items only on WSL
+  [[ " $_flags " != *" native "* ]] || ! is_wsl || continue   # the native items not on WSL
   ITEMS+=("$_id")
   I_GROUP[$_id]=$_group; I_FLAGS[$_id]=$_flags; I_NEEDS[$_id]=$_needs; I_LABEL[$_id]=$_label
 done <<< "$ITEM_TABLE"
 unset _id _group _flags _needs _label
+_groups=()                                               # only the groups that have items left
+for _g in "${GROUP_ORDER[@]}"; do [[ " ${I_GROUP[*]} " == *" $_g "* ]] && _groups+=("$_g"); done
+GROUP_ORDER=("${_groups[@]}")
+unset _g _groups
 
 has_flag() { [[ " ${I_FLAGS[$1]} " == *" $2 "* ]]; }
 needs_of() { local d; for d in ${I_NEEDS[$1]}; do has_flag "$d" always || printf '%s ' "$d"; done; }   # not the "always" ones

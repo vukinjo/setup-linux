@@ -1,6 +1,6 @@
 ---
 name: github
-description: Reads GitHub state through the REST API — PRs and issues with reviews, review comments, comments, timeline, checks (failed jobs with their log), referenced and referencing issues and PRs with their state, workflow runs and job logs, releases, repo metadata. Use for any "what does the PR/issue/CI say" question. Read-only; never writes to GitHub.
+description: Reads GitHub state through the REST API — PRs and issues with reviews, review comments, comments, timeline, checks (failed jobs with their log), referenced and referencing issues and PRs with their state, workflow runs and job logs, releases, repo metadata. Only for the ticket flow (the /tf- commands): outside it, the main session reads GitHub with curl. Read-only; never writes to GitHub.
 tools: Bash
 disallowedTools: Read, Grep, Glob, Write, Edit, NotebookEdit
 model: haiku

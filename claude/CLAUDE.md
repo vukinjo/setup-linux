@@ -19,9 +19,11 @@
 - If you find no ticket, continue without it. Do not ask me for the ticket number.
 
 # Service agents
-- Use the `github`, `gitlab` and `clickup` agents for every query about GitHub, GitLab or ClickUp: pull and merge requests, reviews, comments, issues, tasks, pipelines, job logs, releases and repository data.
-- Do not call these APIs yourself: no `curl`, `gh`, `glab`, `fetch`, Bun script or web fetch.
-- The agents are read-only. If a task needs a write, give me the text or the command and I run it.
+- Use the `clickup` agent for every query about ClickUp: tasks, comments and replies.
+- Do not call the ClickUp API yourself: no `curl`, `fetch`, Bun script or web fetch.
+- Use the `github` agent only in the ticket flow (the `/tf-` commands). Outside the ticket flow, read GitHub yourself with `curl` and the REST API (`https://api.github.com`). For a private repository, send the header `Authorization: Bearer $GITHUB_TOKEN`. Do not print the token.
+- Use the `gitlab` agent only in the ticket flow (the `/tf-` commands). Outside the ticket flow, read GitLab yourself with `curl` and the REST API of the instance in `$GITLAB_URL` (default `https://gitlab.com`), below `/api/v4`. Send the header `PRIVATE-TOKEN: $GITLAB_TOKEN`. Do not print the token.
+- Do not write to GitHub, GitLab or ClickUp. If a task needs a write, give me the text or the command and I run it.
 - If an agent fails (for example, its token is not set, or `GITLAB_URL` points to another instance), report its error. Do not call the API yourself instead.
 
 # Code changes
