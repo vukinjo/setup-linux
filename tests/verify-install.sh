@@ -268,6 +268,11 @@ if item starship; then
   check "~/.config/starship.toml exists" test -f "$HOME/.config/starship.toml"
 fi
 
+if item awscli; then
+  check "aws is in ~/.local/bin" test "$(command -v aws)" = "$HOME/.local/bin/aws"
+  check "aws is AWS CLI v2" bash -c 'aws --version | grep -q "^aws-cli/2\."'
+fi
+
 if item projects-dir; then
   check "~/projects exists" test -d "$HOME/projects"
 fi

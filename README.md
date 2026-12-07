@@ -295,7 +295,7 @@ bash ~/projects/setup-linux/setup.sh --update
 ```
 
 The `--update` option shows the menu with all the installed items selected. It updates the selected
-items: fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the Claude Code plugins and Starship.
+items: fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the Claude Code plugins, Starship and the AWS CLI.
 It always updates the `apt` packages.
 
 An item that is not installed completely (as `--check` shows) is disabled: the menu shows it dim, with

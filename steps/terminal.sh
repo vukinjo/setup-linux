@@ -9,6 +9,8 @@
 #   hyperfine     hyperfine (apt, sudo): benchmarks commands
 #   starship      the Starship prompt in ~/.local/bin; ~/.config/starship.toml with the no-nerd-font
 #                 preset, only when that file does not exist
+#   awscli        AWS CLI v2 (the aws command) with the official installer of AWS, in ~/.local/aws-cli,
+#                 the commands in ~/.local/bin; --update installs the newest version
 #   shell-config  shell/bashrc copied to ~/.config/setup-linux/bashrc, and one line in ~/.bashrc that
 #                 loads it; removes the lines that older versions of this script added to ~/.bashrc
 
@@ -46,6 +48,19 @@ step_starship() {
   fi
 }
 
+# The official installer of AWS CLI v2 (the newest version, for this architecture), without sudo. Ubuntu has
+# no apt package of v2. --update runs it again: the installer replaces the old version.
+step_awscli() {
+  local tmp
+  if have aws && ! updating; then echo "already installed"; return 0; fi
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/awscliv2.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip"
+  unzip -q "$tmp/awscliv2.zip" -d "$tmp"
+  "$tmp/aws/install" -i "$HOME/.local/aws-cli" -b "$HOME/.local/bin" --update
+  rm -rf "$tmp"
+  aws --version
+}
+
 # Copies shell/bashrc to ~/.config/setup-linux/bashrc (a changed copy is kept as .bak), and adds the one
 # line to ~/.bashrc that loads it. Removes the lines that older versions of this script added to ~/.bashrc.
 step_shell_config() {
@@ -79,6 +94,8 @@ check_starship() {
   need_cmd starship
   need_file "$HOME/.config/starship.toml"
 }
+
+check_awscli() { need_cmd aws; }
 
 check_shell_config() {
   if [ ! -f "$SETUP_DIR/bashrc" ]; then miss "~/.config/setup-linux/bashrc"

@@ -43,6 +43,7 @@ agent-hooks    | claude     |             | claude-config bun | self-checks of t
 claude-plugins | claude     |             | claude            | Claude Code plugins: ponytail, rust-analyzer-lsp, egm
 ticket-flow    | claude     | off         | claude-config     | ticket flow: requirements loop, then implementation and review
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
+awscli         | terminal   |             | apt               | AWS CLI v2 (aws), the official installer, in ~/.local
 jetbrains      | apps       | native      |                   | JetBrains Toolbox, only extracted: start it once for its menu entry
 ghostty        | apps       | native      |                   | Ghostty terminal, from a community AppImage; its menu entry
 vscode-plugins | apps       | native      | vscode-insiders   | VS Code Insiders extensions: VSCODE_EXTENSIONS in setup.sh
