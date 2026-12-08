@@ -35,6 +35,8 @@ check_vscode_insiders() {
   need_file /etc/apt/sources.list.d/vscode.sources
 }
 
+apparmor_on() { have aa-enabled && aa-enabled -q; }   # active, not only installed: a container has no AppArmor
+
 # ClickUp has no apt repository: its official AppImage, extracted, so it needs no FUSE. An AppArmor profile lets
 # the Chromium sandbox of the app use user namespaces: Ubuntu 24.04 and later block them for a program without one.
 # --update downloads it again: the extracted app cannot update itself.
@@ -55,7 +57,7 @@ step_clickup() {
   mkdir -p "$apps"                                       # the menu entry; "desktop" is the program in the AppImage
   sed -e "s#^Exec=.*#Exec=\"$dir/desktop\" %U#" -e "s#^Icon=.*#Icon=$dir/desktop.png#" "$dir/desktop.desktop" > "$apps/clickup.desktop"
   if have update-desktop-database; then update-desktop-database "$apps"; fi   # the clickup:// links
-  if have apparmor_parser; then
+  if apparmor_on; then
     printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' '' "profile clickup \"$dir/desktop\" flags=(unconfined) {" \
       '  userns,' '  include if exists <local/clickup>' '}' | sudo tee /etc/apparmor.d/clickup >/dev/null
     sudo apparmor_parser -r /etc/apparmor.d/clickup
@@ -170,5 +172,5 @@ check_vscode_plugins() {
 check_clickup() {
   [ -x "$HOME/.local/opt/clickup/desktop" ] || miss "~/.local/opt/clickup"
   need_file "$HOME/.local/share/applications/clickup.desktop"
-  if have apparmor_parser; then need_file /etc/apparmor.d/clickup; fi
+  if apparmor_on; then need_file /etc/apparmor.d/clickup; fi
 }
