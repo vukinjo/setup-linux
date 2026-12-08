@@ -4,8 +4,7 @@
 # Installs:
 #   vscode-insiders  VS Code Insiders (code-insiders) from the apt repository of Microsoft:
 #                    /etc/apt/sources.list.d/vscode.sources and the key /usr/share/keyrings/microsoft.gpg.
-#                    --update gets the new builds with apt-get upgrade. Also libssl3t64 (OpenSSL 3): vsce-sign, which
-#                    checks the extension signatures, needs libssl.so.3, and Ubuntu 26.10 has only OpenSSL 4.
+#                    --update gets the new builds with apt-get upgrade.
 #   clickup          the ClickUp desktop app (desktop.clickup.com/linux), extracted to ~/.local/opt/clickup; its menu
 #                    entry; the AppArmor profile /etc/apparmor.d/clickup (sudo) for its sandbox.
 #   slack            the Slack desktop app (slack-desktop) from the apt repository of Slack:
@@ -28,11 +27,11 @@ step_vscode_insiders() {
   printf '%s\n' 'Types: deb' 'URIs: https://packages.microsoft.com/repos/code' 'Suites: stable' 'Components: main' \
     "Architectures: $(dpkg --print-architecture)" "Signed-By: $key" | sudo tee /etc/apt/sources.list.d/vscode.sources >/dev/null
   sudo apt-get update
-  sudo apt-get install -y code-insiders libssl3t64
+  sudo apt-get install -y code-insiders
 }
 
 check_vscode_insiders() {
-  need_pkg code-insiders libssl3t64
+  need_pkg code-insiders
   need_file /etc/apt/sources.list.d/vscode.sources
 }
 
