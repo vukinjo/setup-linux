@@ -376,7 +376,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 
 ## 8. Test loop
 
-1. Run the tests as the project file tells. If it does not tell, find how the project runs tests: scripts, build tool or CI configuration.
+1. Read each of `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md` in the project root that exists. Do the steps that they give to prepare and run the tests, for example start the containers or seed the database. Then run the tests as the project file tells. If they and the project file give different commands, ask me. If none of them tells, find how the project runs tests: scripts, build tool or CI configuration.
 2. Write the tests that the step or plan update gives.
 3. Run the tests that the command tells you to run.
 4. If a test fails, fix the code. Then run the tests again.
@@ -547,7 +547,7 @@ A test has value if it **can fail for a reason that a user or a consumer of the 
 
 | # | Criterion | Question |
 |---|---|---|
-| 1 | **It can fail** | Does a realistic change of the code make it fail? Check with a quick mutation: change the code, run the test, then restore the code. |
+| 1 | **It can fail** | Does a realistic change of the code make it fail? Check with a quick mutation: change the code, run the test, then restore the code. Prepare and run the test as rule 8.1 tells: the steps of `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md`, then the command of the project file. |
 | 2 | **It protects a contract** | Does it check behavior that the public interface, the docs or the ticket promise? Or behavior a consumer relies on (a response shape, a stored value, an event, a status, a side effect)? |
 | 3 | **It adds something** | Does a bug that it catches go unnoticed without it? Or does another test, a test of a lower layer or a check in the build already catch the same bug? |
 | 4 | **It fails only for real breaks** | Does it stay green when the code changes but the behavior does not (a refactor, a rename of internals, a change of a value that the contract does not fix)? |
