@@ -168,7 +168,7 @@
     const bar = make("div", "meta",
       `<span class="who ref" title="${esc(r.id)}">${esc(refLabel(r))}</span>${pill(`${d.kind || "reply"} for ${d.for || "–"}`)}` +
       `${d.posted === "yes" ? pill("posted", "ok") : notNeeded(r) ? pill("not needed") : inResolved(r) ? pill("not posted, thread resolved") : pill("not yet posted", "warn")}` +
-      `${d.kind === "question" ? pill(d.answered === "yes" ? "answered" : "open question", d.answered === "yes" ? "ok" : "warn") : ""}` +
+      `${d.kind === "question" ? (d.answered === "default" ? pill("default answer used", "info") : pill(d.answered === "yes" ? "answered" : "open question", d.answered === "yes" ? "ok" : "warn")) : ""}` +
       `${d.contains ? `<span>contains ${esc(d.contains.split(/[\s,]+/).filter(Boolean).map(refById).join(", "))}</span>` : ""}<span class="aside">${openLink(d.url)}</span>`);
     $(".aside", bar).append(copyButton($(".reply-text", r)));
     r.prepend(bar);
@@ -290,8 +290,11 @@
   const lastReason = lastEvent?.textContent.trim() || "";
   gateEvents.forEach(e => e.prepend(make("div", "meta", `${refTag(e)}${pill(e.dataset.state || "–", e.dataset.state === "complete" ? "ok" : "warn")}${time(e.dataset.date)}`)));
   const pending = gate?.dataset.pending === "clickup";
+  // Loop 1 completed with the "My preference" answers of posted questions that have no answer yet (rules.md rule 12.8).
+  const defaults = $$('#clickup-replies > .reply[data-answered="default"]');
   const gateBanner = () => make("div", "gate-banner" + (gateDone && !pending ? " ok" : ""),
     gateDone && pending ? `Requirements complete, but loop 2 is paused. <span>New ClickUp changes wait for <code>/tf-read-answers</code>.</span>`
+    : gateDone && defaults.length ? `Completed with default assumptions. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""} <span>${defaults.length} posted question${defaults.length === 1 ? " uses its" : "s use their"} default answer until answered: ${esc(defaults.map(r => r.id).join(", "))}.</span>`
     : gateDone ? `Requirements complete. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""}`
       : `Requirements gate open. Loop 2 waits.${lastReason ? ` <span>${esc(short(lastReason, 160))}</span>` : ""}${gate?.dataset.resume ? ` <span>Then: <code>${esc(gate.dataset.resume)}</code></span>` : ""}`);
   if (gate) gate.prepend(gateBanner());
@@ -330,7 +333,8 @@
     li.append(make("span", "preview", esc(short($(".reply-text", r)?.textContent || "(no reply-text)", 130))));
     return li;
   };
-  const questionState = r => r.dataset.posted === "yes" ? (inResolved(r) ? pill("posted, thread resolved without an answer") : pill("posted, waiting", "info"))
+  const questionState = r => r.dataset.answered === "default" ? pill("posted, default answer used", "info")
+    : r.dataset.posted === "yes" ? (inResolved(r) ? pill("posted, thread resolved without an answer") : pill("posted, waiting", "info"))
     : notNeeded(r) ? pill("not needed")
     : inResolved(r) ? pill("not needed, thread resolved")
     : combinedOf.has(r.id) ? pill("in " + refById(combinedOf.get(r.id)), "plain") : pill("not yet posted", "warn");
@@ -397,18 +401,28 @@
   const files = $$("#attachments a").length;
   const attachBox = counted(named("attachments", "sec-attachments"), files ? `${files}` : null);
   if (attachBox) attachBox.hidden = !files;
+  // My ClickUp replies: one Copy button for the question replies to post, joined in their order as one ClickUp comment (/tf-ask).
+  const repliesBox = counted(named("clickup-replies", "sec-replies"), `${$$("#clickup-replies .reply").length}`);
+  const toPost = $$("#clickup-replies > .reply").filter(r => r.dataset.kind === "question" && needsMe(r));
+  if (repliesBox && toPost.length) {
+    // shortcut: the text is in a hidden element, so the select fallback of copyButton cannot select it; the clipboard API works on file:// pages.
+    const all = make("div", "copy-all"); all.hidden = true;
+    all.textContent = toPost.map(r => $(".reply-text", r)?.textContent.trim() ?? "").join("\n");
+    repliesBox.append(all);
+    $("h2", repliesBox)?.append(" ", copyButton(all));
+  }
   const view = [
     overview,
     named("gate", "sec-gate"),
-    extras[0].box,
     named("explain", "sec-explain"),
+    extras[0].box,
     counted(named("plan", "sec-plan"), `${steps.length} steps`),
     counted(named("plan-updates", "sec-updates"), `${updates.length}`),
     ...extras.slice(1).map(x => x.box),
     mrBox,
     review,
     counted(named("clickup-comments", "sec-clickup"), `${$$("#clickup-comments .comment").length}`),
-    counted(named("clickup-replies", "sec-replies"), `${$$("#clickup-replies .reply").length}`),
+    repliesBox,
     named("dependencies", "sec-deps"),
     attachBox,
     $("#last-sync")
@@ -442,9 +456,9 @@
   const nav = $("#side");
   nav.innerHTML =
     `<a href="#overview"><span class="t">Needs me</span></a>` +
-    `<h4>Loop 1: requirements</h4><a href="#sec-gate"><i class="dot ${gateDone && !pending ? "ok" : "warn"}"></i><span class="t">Gate: ${gateDone ? (pending ? "complete, paused" : "complete") : "open"}</span></a>` +
-    (reqs.length ? `<a href="#sec-requirements"><span class="t">Requirements</span><span class="n">${openReqs.length ? `${openReqs.length} open` : reqs.length}</span></a>` : "") +
+    `<h4>Loop 1: requirements</h4><a href="#sec-gate"><i class="dot ${gateDone && !pending ? (defaults.length ? "info" : "ok") : "warn"}"></i><span class="t">Gate: ${gateDone ? (pending ? "complete, paused" : defaults.length ? "completed with default assumptions" : "complete") : "open"}</span></a>` +
     ($("#sec-explain") ? `<a href="#sec-explain"><span class="t">Problem in simple terms</span></a>` : "") +
+    (reqs.length ? `<a href="#sec-requirements"><span class="t">Requirements</span><span class="n">${openReqs.length ? `${openReqs.length} open` : reqs.length}</span></a>` : "") +
     `<h4>Plan</h4><a href="#sec-plan"><span class="t">Steps</span><span class="n">${steps.length}</span></a>` +
     steps.map(s => `<a class="sub" href="#${esc(s.id)}"><i class="dot ${stepTone(stepStatus(s))}"></i><span class="t">${esc(refOf(s) + " · " + headingText(s))}</span></a>`).join("") +
     `<a href="#sec-updates"><span class="t">Plan updates</span><span class="n">${updates.length}</span></a>` +

@@ -37,8 +37,8 @@
 </section>
 
 <section class="box"><h2>Requirements gate</h2><div id="gate" data-state="open"><!-- gate events, newest last --></div></section>
-<section class="box"><h2>Requirements</h2><div id="requirements"><!-- requirement blocks, the current state --></div></section>
 <section class="box"><h2>The problem in simple terms</h2><div id="explain"><!-- the problem, its cause, the fix and what is open, in plain words --></div></section>
+<section class="box"><h2>Requirements</h2><div id="requirements"><!-- requirement blocks, the current state --></div></section>
 <section class="box"><h2 id="plan-h">Plan</h2><div id="plan"><!-- step sections --></div></section>
 <section class="box"><h2>Plan updates</h2><div id="plan-updates"><!-- plan updates, newest last --></div></section>
 <section class="box"><h2>Decisions</h2><div id="decisions"><!-- decision blocks, optional --></div></section>
@@ -119,7 +119,7 @@ Reviewer Assigned: <person set as reviewer></script>
       <dt>Validation</dt>
       <dd>One row per acceptance criterion with its test. Dropped criteria: ~~criterion~~ | Crossed out (&lt;date&gt;). Criteria checked outside tests: "Staging check" or "Test harness run", marked "still open" while pending. Under "Also": further tests, existing tests changed and why, manual checks and how to run them, suites run locally. Do not mention failures that the changes of this ticket do not cause.</dd>
       <dt>Open questions answered with defaults</dt>
-      <dd>Delete this section if there are none.</dd>
+      <dd>The question replies with data-answered="default" (rules.md rule 12.8): each question, its default and the other answer. Delete this section if there are none.</dd>
       <dt>Still open</dt>
       <dd>Delete this section if there is nothing. Decisions needed, staging checks, dependencies on other tickets.</dd>
       <dt>Rollout and recovery</dt>

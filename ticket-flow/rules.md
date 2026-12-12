@@ -93,7 +93,6 @@ Use these words with these meanings only.
 - **Reply block**: a text that I post. Each reply block has a Copy button.
 - **Question reply**: a reply block that asks a question. It is an **open question** until its answer is recorded.
 - **Confirmation reply**: a reply block on a thread that tells what was done.
-- **Combined reply**: one ClickUp comment that contains more than one question reply. Only `/tf-ask` writes it.
 - **Test loop**: rule 8. **Code review procedure**: rule 9. **Question review**: rule 11.4. **Gate check**: rule 12.4.
 
 ## 5. Plan file
@@ -123,7 +122,7 @@ Use these words with these meanings only.
 16. Save each text that I paste into another system (ClickUp, GitHub, GitLab, Slack) in the ticket folder as raw Markdown, in a block with a Copy button: a reply in a reply block of the plan file, the MR description in `#mr` of the plan file, a follow-up ticket in its file in the follow-ups folder. Showing it only in chat is not enough. Write it as the Markdown source, not as rendered HTML: write `- item`, `**bold**` and `` `code` `` as characters, not `<ul>`, `<b>` or `<code>`. Each such text is in a `<script type="text/markdown">` block: write it exactly as it is pasted, with `<`, `>` and `&` as they are and no HTML escapes such as `&lt;`. The one thing it must not contain is the characters `</script`; if a text needs them, tell me. Use only the Markdown that the target shows: GitHub and GitLab show their Markdown (on GitLab, paste into the source editor). Slack shows no headings, no tables, no `**bold**` and no `[text](url)` links: use `*bold*`, plain URLs and `-` lists there.
 17. Text that is copied to another system or to other people must not mention internal ticket flow IDs. This covers each reply, each commit message, the MR description, each follow-up ticket, each Slack text and each summary that I forward. Internal ticket flow IDs are: refs (`S3`, `U24`, `GC12`), which are also the element ids of the plan file, thread IDs, holds and the names of the plan file blocks. Name the thing itself instead: the file, the function, the comment or the ticket. The ClickUp ticket number and the links to ClickUp and MR comments are not internal IDs.
 18. The plan file is outside the repository, so it records which project it belongs to: the absolute path of the project folder in `#project-dir` and the repository (project file) in `#repo`. `/tf-analyze` writes them. Each other command checks that the session runs in that project folder before it reads or changes code or runs git. If not, it stops and tells me the folder.
-19. After each change of the plan file, run `bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <plan file>`. It checks the blocks of this rule: the containers, the ids and refs, the attributes and their values, the links between blocks (holds, combined replies, steps, comments, threads), the attachment links and the Markdown texts. Fix each problem that it reports and run it again, until it reports "plan file OK". A hook runs it after each Edit and Write of a plan file and shows you the problems; after a change with any other tool (for example a Bun script), run it yourself.
+19. After each change of the plan file, run `bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <plan file>`. It checks the blocks of this rule: the containers, the ids and refs, the attributes and their values, the links between blocks (holds, steps, comments, threads), the attachment links and the Markdown texts. Fix each problem that it reports and run it again, until it reports "plan file OK". A hook runs it after each Edit and Write of a plan file and shows you the problems; after a change with any other tool (for example a Bun script), run it yourself.
 20. The plan file holds only content. Its style and its view script are shared by all plan files, in `{{CLAUDE_HOME}}/ticket-flow/plan-view.css` and `plan-view.js`; the plan file links them. Do not copy them into the plan file and do not read them: they do not hold ticket data.
 21. **Attachments.** The attachments of the ticket are part of the read: the analysis uses them as it uses the ticket description and the comments. Only `/tf-analyze` and `/tf-read-answers` download and read them, into the attachments folder (rule 1). Do these steps:
     - If the plan file has no `#attachments` (it was made before the template had it), skip these steps. Do not add the container.
@@ -148,7 +147,7 @@ Use these words with these meanings only.
 | `Q<n>` | Plan question | The next free number |
 | `G<n>` | Gate event | The next free number |
 | `CC<n>` | ClickUp comment, ClickUp reply or change entry | The next free number |
-| `CR<n>` | Reply block for ClickUp, also a combined reply | The next free number |
+| `CR<n>` | Reply block for ClickUp | The next free number |
 | `T<n>` | Thread section | The next free number |
 | `GC<n>` | Review comment | The next free number |
 | `GR<n>` | Reply block for a thread | The next free number |
@@ -156,7 +155,7 @@ Use these words with these meanings only.
 1. A new item gets the next free number of its prefix: the highest number of that prefix in the file, plus 1.
 2. A ref never changes and is never used again, also when its item is dropped or not needed.
 3. `S`, `CH` and `AC` come from numbers that already exist. An `AC` ref follows the list position, so a criterion that is added to the ticket later can move the refs below it.
-4. The ref is the element id of its block: `<section class="step" id="S4">`, `<article class="update" id="U24">`, `<div class="reply" id="CR3">`. A block has no other id. A hold and a combined reply name blocks by their ref.
+4. The ref is the element id of its block: `<section class="step" id="S4">`, `<article class="update" id="U24">`, `<div class="reply" id="CR3">`. A block has no other id. A hold names a block by its ref.
 
 ### Plan file blocks
 
@@ -352,11 +351,11 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 ```
 
 - `id`: `GR` and the next free number for a reply block in `#threads`, `CR` and the next free number for one in `#clickup-replies`.
-- `data-kind`: `question`, `confirmation` or `combined` (rule 4). `data-for`: the person that it is for.
+- `data-kind`: `question` or `confirmation` (rule 4). `data-for`: the person that it is for.
 - `data-comment`: the ID of the comment that it answers. Leave it out when the question does not answer a comment.
-- `data-posted` and `data-answered`: `no` or `yes`.
+- `data-posted` and `data-answered`: `no` or `yes`. `data-answered` can also be `default`: a posted question reply in `#clickup-replies` without an answer, for which loop 1 uses its "My preference" answer (rule 12.8).
 - `data-needed`: leave it out, or set `no` when I tell you that the reply is not needed any more. The page then does not list the reply under "Needs me". Do not set it on a posted reply.
-- `data-contains`: for a combined reply, the refs of the question replies in it, separated by commas.
+- Older plan files can hold a combined reply (`data-kind="combined"` with `data-contains`). Keep it as it is. Do not write a new one: the Copy button of "My ClickUp replies" copies the question replies to post as one comment (`/tf-ask`).
 - `data-url`: the link to my posted comment (rule 5.9). Empty until it is posted.
 - `.reply-text`: only the text to paste, as raw Markdown (rule 5.16). `.answer`: the recorded answer, empty until there is one.
 
@@ -410,7 +409,7 @@ These rules apply to the text of each reply block. They do not apply to this fil
 3. Write like a person: short sentences, no headings, no bullet list for one point, no em-dashes, no closing summary.
 4. Do not use stock phrases, for example "You're right!", "You're absolutely right", "Great catch!", "Good point!", "Great question!", "Absolutely!", "Certainly!", "Thanks for pointing that out!", "I apologize for the confusion", "Hope this helps!" or "Let me know if you have any questions". Start with the content.
 5. The reply must not read as text from an LLM.
-6. Write one reply for one comment, with one to three short sentences (rule 10.12), unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the combined reply of `/tf-ask`.
+6. Write one reply for one comment, with one to three short sentences (rule 10.12), unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the ClickUp comment of `/tf-ask`: all question replies to post, copied together.
 7. Write each question so that it is asked to everyone, or into the void. Do not address a person: no name, no `@` mention, no "you", no "your", no "the reviewer", no "the ticket creator". Use an impersonal form, for example "Would it be better to ...?" or "Is there a reason for ...?". The `data-for` of the reply block still names the person it is for, because only the plan file reads it.
 8. A confirmation reply tells what changed, in the follow-up, with the file or the function. It does not thank and does not repeat the comment.
 9. Do not write an internal ticket flow ID (rule 5.17) in a reply, a commit message, the MR description, a follow-up ticket or any other text that is copied to another system or to other people. Name the thing itself: the file, the function, the comment or the ticket.
@@ -418,9 +417,9 @@ These rules apply to the text of each reply block. They do not apply to this fil
 11. **Question form.** Each question reply is a numbered question followed by its possible answers, each with a letter, so that the reader can answer with the number and the letter only (for example "1b" or "1a and 2c"):
     - first the question as a numbered list item (`1. ...`), with the context that a reader who does not know the code needs (rule 10.12). If more than one answer can apply together, say so in the question, for example "Which of these apply (one or more)?".
     - then each possible answer as an indented list item that starts with its letter and a closing parenthesis: `a)`, `b)`, `c)` and so on (`   - a) ...`), then the choice, a colon, and what it changes in the ticket or the code (rule 10.12). Give as many answers as there are realistic choices, at least two. They must not overlap, and together they must cover the realistic choices. Write an answer as a choice, not as a recommendation.
-    - then one indented line that names the answer the plan uses if nobody answers, by its letter: `   Without an answer: a.`
+    - end the answer that the plan uses if nobody answers with `My preference.`: `   - a) Keep it: these orders are saved, as today. My preference.` Mark one answer in each question. When more than one answer can apply together, mark each answer that the plan uses.
 
-    A reply with one question numbers it `1.`. In the combined reply of `/tf-ask`, the questions are `1.`, `2.`, `3.` and so on, each with its own answers from `a)` and its own "Without an answer" line. Outside its question, name an answer by the number of the question and the letter, for example `1b`. Keep the numbers and the letters when a question is rewritten, so that an answer that quotes them stays right.
+    A reply with one question numbers it `1.`. `/tf-ask` numbers the question replies that are posted together `1.`, `2.`, `3.` and so on, in their order in `#clickup-replies`, each with its own answers from `a)` and its own "My preference" answer. Outside its question, name an answer by the number of the question and the letter, for example `1b`. Keep the numbers and the letters when a question is rewritten, so that an answer that quotes them stays right.
 
 12. **Short replies.** Write each reply short and plain, as a developer types it in a chat or a review thread: the question replies with their answers, the confirmations and every other reply on ClickUp, GitHub or GitLab. Keep every fact that the reader needs; remove the words around the facts.
     - A reply: start with the fact, for example what changed and where, or the open point. Do not repeat the comment, do not say that you agree, do not say what you will do next.
@@ -443,11 +442,9 @@ Examples. A question, when the ticket says that an order without an address is s
 
 ```markdown
 1. Orders without an address must still be saved, so `OrderMapper.php:88` returns null for the address. Should the null check stay?
-   - a) Keep it: these orders are saved, as today.
+   - a) Keep it: these orders are saved, as today. My preference.
    - b) Remove it: these orders fail validation.
    - c) Move it to `OrderService`: same behaviour, no rules in the mapper.
-
-   Without an answer: a.
 ```
 
 A confirmation, for "Move this validation into the service":
@@ -484,7 +481,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    - **Premise.** Is every fact in the question true? Does the code, the config or the ticket say what the question says?
    - **Already answered.** Do the ticket description, a comment, a requirement, a decision, an answered question or the code already answer it? Then the question is not needed.
    - **Needed.** Does the answer change a requirement, a step or a test? If every answer leads to the same plan, the question is not needed; a default is enough.
-   - **Complete.** Does it have the form of rule 10.11: the numbered question, at least two possible answers with letters, and the "Without an answer" line with a letter? If more than one answer can apply, does the question say so? Does it give the context that a reader who does not know the code needs? Are the possible answers correct, without overlap and complete? Does each one say what it changes? Does it mix more than one question?
+   - **Complete.** Does it have the form of rule 10.11: the numbered question, at least two possible answers with letters, and one answer that ends with "My preference"? If more than one answer can apply, does the question say so? Does it give the context that a reader who does not know the code needs? Are the possible answers correct, without overlap and complete? Does each one say what it changes? Does it mix more than one question?
    - **Short.** Does it obey rule 10.12? For each question or answer that can lose words without losing a fact, give the short text.
    - **Right person.** Is it for the person it names?
 
@@ -511,7 +508,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
 2. The requirements are complete when all these checks pass:
    1. **Coverage.** Each item of the change list and each acceptance criterion that is not struck is in the `data-source` of a requirement. Each requirement that is not dropped is cited by a step, or a decision puts it out of scope.
    2. **No open requirement.** No requirement has `data-state="open"`.
-   3. **No open question for the ticket creator.** No question reply in `#clickup-replies` is unposted or posted without an answer, except the ones that I set `data-needed="no"`.
+   3. **No open question for the ticket creator.** No question reply in `#clickup-replies` is unposted or posted without an answer, except the ones that I set `data-needed="no"` and the ones with `data-answered="default"` (rule 12.8).
    4. **No open plan question.** Each plan question has an answer, or "Default accepted".
    5. **No deciding assumption.** No `Assumed:` line of a step decides the design.
    6. **No hold.** No plan update is on hold for a question reply in `#clickup-replies`.
@@ -527,6 +524,18 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    In loop 2, also write in `data-resume` the loop 2 command to continue with. Tell me that loop 2 is paused and the next loop 1 command.
 6. **ClickUp changes during loop 2.** `/tf-review-read` does not record or judge ClickUp changes, and does not open the gate. When it finds a ticket edit, a new or edited ClickUp comment that is not mine, or a dependency change, it sets `data-pending="clickup"` on `#gate`. This pauses loop 2 (rule 12.4) without a new confirmation. `/tf-read-answers` processes the changes and removes `data-pending`. It opens the gate only when a change changes a requirement (rule 12.5). If no requirement changed, the gate stays complete and loop 2 continues.
 7. While the gate is open, loop 1 runs: `/tf-ask` posts the questions, `/tf-read-answers` reads the answers and changes the requirements and the plan, and `/tf-check-requirements` checks again.
+8. **Complete with default assumptions.** I can continue to loop 2 without the answers of posted questions. Then loop 1 uses the "My preference" answer of each such question (rule 10.11). `/tf-check-requirements` offers it only when all these are true:
+   - Only checks 2, 3 and 6 of rule 12.2 fail.
+   - Each ref that makes them fail is a posted question reply in `#clickup-replies` without an answer, or a requirement or plan update that waits only for such a reply. An unposted question is not covered: post it first (`/tf-ask`), or I set `data-needed="no"`.
+   - Check 7 passes: the newest answers are read.
+
+   When I choose it, `/tf-check-requirements` does this for each such question reply:
+   - Set `data-answered="default"`. Write the default in `.answer`, for example "Default: 1a. No answer yet."
+   - Apply the "My preference" answer as an answer is applied (`/tf-read-answers` step 8, items c and d): change the requirements that it settles and set them `clear`, and remove or drop the holds. Name the question reply in the `data-source` of each requirement that it changes.
+
+   The gate event that completes the gate names the question replies: "Requirements confirmed complete with default assumptions: CR3, CR4". The gate is `complete`, so loop 2 runs as usual. The page shows the state "Completed with default assumptions" while a question reply has `data-answered="default"`.
+
+   A later answer to such a question: `/tf-read-answers` records it and sets `data-answered="yes"`. If the answer is the "My preference" answer, nothing else changes: tell me that the default is confirmed. If it is another answer, it changes requirements, and the gate opens (rule 12.5).
 
 ## 13. Follow-up tickets
 

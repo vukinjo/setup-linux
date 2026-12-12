@@ -74,9 +74,9 @@ without one and does not ask.
 |---|---|---|---|
 | A1 Read and analyze | `/tf-analyze <ticket>` | Claude | Reads the ticket, all comments, the attachments (images and files) and the dependent tickets with their branches and MRs, and saves the read in a new plan file. Then analyzes from that file: the requirements, and the plan steps checked against the code. Each unclear point becomes a question. Makes the project file on the first run. If a session ends during the analysis, run it again: it continues from the saved read. |
 | A2 Advisory review | `/tf-check-plan <ticket>` | `plan-reviewer` | Checks the requirements and the plan with no context from your session. Gaps become changes or questions. |
-| A3 Questions to post | `/tf-ask <ticket>` | Claude, then you | `plan-reviewer` checks each question. Claude writes one ClickUp comment with the questions that are still needed. You post it. |
+| A3 Questions to post | `/tf-ask <ticket>` | Claude, then you | `plan-reviewer` checks each question. Claude numbers the questions that are still needed as one ClickUp comment. You copy it with the Copy button of "My ClickUp replies" and post it. |
 | A4 Read the answers | `/tf-read-answers <ticket>` | Claude | Reads the ticket again, records the answers and changes, and updates the requirements and the plan. New questions go back to A3. When an answer moves part of the ticket to later work, it offers a follow-up ticket. |
-| A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no open Blocker from `plan-reviewer` (a Blocker without a question is fixed and closed by a narrow review). You confirm, and the gate is complete. |
+| A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no open Blocker from `plan-reviewer` (a Blocker without a question is fixed and closed by a narrow review). You confirm, and the gate is complete. When only posted questions wait for answers, you can continue with their default answers: loop 1 is then "Completed with default assumptions", and a later answer that differs opens the gate again. |
 
 ## Loop 2: implementation
 

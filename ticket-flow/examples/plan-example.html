@@ -9,6 +9,7 @@
   waiting for the next review. The ticket, the people and the code are made up.
   It links the view as ../plan-view.css and ../plan-view.js, so that it opens from ticket-flow/examples/ in the
   repository. A real plan file in ~/ticket-flow/<ticket>/ links ../../.claude/ticket-flow/plan-view.css and .js.
+  The attachment links point to files that are not in the repository.
   Check it with: bun ticket-flow/check-plan.js ticket-flow/examples/plan-example.html
 -->
 <link rel="stylesheet" href="../plan-view.css">
@@ -55,20 +56,20 @@
   <article class="gate-event" id="G4" data-state="complete" data-date="2026-12-02T09:30">Requirements confirmed complete again: Nora keeps R1 (answer CC7).</article>
 </div></section>
 
-<section class="box"><h2>Requirements</h2><div id="requirements">
-  <article class="req" id="R1" data-state="clear" data-source="CH1, AC1, CC7">An order without a shipping address is imported, not rejected. This also covers an address without a postcode: it counts as a missing address.</article>
-  <article class="req" id="R2" data-state="clear" data-source="CH1, AC2, CC2, Q1">Such an order gets the status <code>address_missing</code>, in line with the other state names.</article>
-  <article class="req" id="R3" data-state="clear" data-source="CH2, AC3, CC4">A later address webhook completes the order: the address is stored and the order moves to <code>open</code>. No second import runs. A webhook that arrives twice changes nothing the second time.</article>
-  <article class="req" id="R4" data-state="clear" data-source="CH3, AC4, CC1, CC6">The admin order list has a filter "Address missing" that lists these orders and shows their number.</article>
-  <article class="req" id="R5" data-state="clear" data-source="AC5, CC5">Dropped: the email to the customer moved to the follow-up ticket 86c1ffff (CC5).</article>
-</div></section>
-
 <section class="box"><h2>The problem in simple terms</h2><div id="explain">
   <p>Marketplace orders that arrive without a shipping address are lost: the shop rejects them, and someone has to ask for them again.</p>
   <p>The import treats a missing address as an error, although the address almost always follows a few hours later through a second message from the marketplace.</p>
   <p><b>The fix:</b> the shop keeps such an order with the status "address missing", completes it when the address arrives, and shows these orders to the admins with their number.</p>
   <p><b>Open:</b> nothing. The email to the customer is a separate ticket (R5).</p>
   <p><b>One technical catch:</b> the marketplace sometimes sends the address message twice, so completing the order must not run twice (U1).</p>
+</div></section>
+
+<section class="box"><h2>Requirements</h2><div id="requirements">
+  <article class="req" id="R1" data-state="clear" data-source="CH1, AC1, CC7, import-error.log">An order without a shipping address is imported, not rejected. This also covers an address without a postcode: it counts as a missing address.</article>
+  <article class="req" id="R2" data-state="clear" data-source="CH1, AC2, CC2, Q1">Such an order gets the status <code>address_missing</code>, in line with the other state names.</article>
+  <article class="req" id="R3" data-state="clear" data-source="CH2, AC3, CC4">A later address webhook completes the order: the address is stored and the order moves to <code>open</code>. No second import runs. A webhook that arrives twice changes nothing the second time.</article>
+  <article class="req" id="R4" data-state="clear" data-source="CH3, AC4, CC1, CC6, admin-filter-mockup.png">The admin order list has a filter "Address missing" that lists these orders and shows their number.</article>
+  <article class="req" id="R5" data-state="clear" data-source="AC5, CC5">Dropped: the email to the customer moved to the follow-up ticket 86c1ffff (CC5).</article>
 </div></section>
 
 <section class="box"><h2 id="plan-h">Plan</h2><div id="plan">
@@ -146,6 +147,16 @@
     <tr><td>86c1aaaa: Address webhook handler</td><td>uses its webhook route</td><td>complete</td><td>merged</td><td>!2902 merged</td><td>2026-12-02T09:15:42Z</td></tr>
     <tr><td>86c1ffff: Email the customer about a missing address</td><td>follow-up, from R5 (file 86c1ffff-email-missing-address.html)</td><td>to do</td><td>none</td><td>none</td><td>2026-12-02T09:15:42Z</td></tr>
     <tr><td>86c1fffe: One method for the order state checks</td><td>follow-up, from GC5 (file 86c1fffe-state-checks-one-method.html)</td><td>to do</td><td>none</td><td>none</td><td>2026-12-02T09:15:42Z</td></tr>
+  </table>
+</div></section>
+
+<section class="box"><h2>Attachments</h2><div id="attachments">
+  <table>
+    <tr><th>File</th><th>Source</th><th>Size</th><th>As read</th></tr>
+    <tr><td><a href="attachments/clickup/3f9a1c07-import-error.log">import-error.log</a></td><td>ClickUp: description</td><td>4 KB</td><td>Log of the import on 2026-11-18. Two orders rejected with MissingAddressException at OrderImporter.php:88: MP-48211 (no shipping address) and MP-48230 (an address with an empty postcode). So an address without a postcode is also rejected today (R1).</td></tr>
+    <tr><td><a href="attachments/clickup/a41d6e2b-admin-filter-mockup.png">admin-filter-mockup.png</a></td><td>ClickUp: comment CC1 (Nora)</td><td>182 KB</td><td>Mockup of the admin order list. The filter menu has a new entry "Address missing (12)" below "Payment pending (4)": the number is part of the label. A click on it lists only the orders with the status "Address missing". No other change on the page (R4).</td></tr>
+    <tr><td><a href="attachments/clickup/d2e8f410-orders-export.zip">orders-export.zip</a></td><td>ClickUp: comment CC2 (Felix)</td><td>1.2 MB</td><td>not read: zip archive</td></tr>
+    <tr><td><a href="attachments/gitlab/c07b55e9-filter-screenshot.png">filter-screenshot.png</a></td><td>MR</td><td>96 KB</td><td>Screenshot of the review app: the filter "Address missing (3)" with three orders in the list. It matches the mockup. Information only, not a source of requirements.</td></tr>
   </table>
 </div></section>
 
@@ -241,9 +252,7 @@ Reviewer Assigned: Felix</script>
     <div class="reply" id="GR1" data-kind="question" data-for="Felix" data-comment="9102" data-posted="yes" data-answered="yes" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9121">
       <script type="text/markdown" class="reply-text">1. Only the import sets `address_missing` (`OrderImporter.php:88`), so an order whose address is removed later stays `open`. Should the filter list these orders too?
    - a) Yes: removing an address also sets `address_missing`.
-   - b) No: only orders that arrive without an address, as in the ticket.
-
-   Without an answer: b.</script>
+   - b) No: only orders that arrive without an address, as in the ticket. My preference.</script>
       <p class="answer">1b, only at import. Removing an address is an admin action anyway.</p>
     </div>
     <article class="comment" id="GC4" data-kind="comment" data-id="9125" data-url="https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931#note_9125" data-author="Felix"
@@ -299,38 +308,19 @@ Reviewer Assigned: Felix</script>
   <div class="reply" id="CR1" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
     <script type="text/markdown" class="reply-text">1. When the address comes later through the webhook, the order stays `address_missing`. What should happen?
    - a) Complete it: store the address, move the order to `open`.
-   - b) Store the address; an admin moves the order to `open`.
-
-   Without an answer: b.</script>
+   - b) Store the address; an admin moves the order to `open`. My preference.</script>
     <p class="answer">1a</p>
   </div>
   <div class="reply" id="CR2" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
     <script type="text/markdown" class="reply-text">2. The marketplace sometimes sends the same address webhook twice. What should the second one do?
-   - a) Nothing: the order is already complete.
-   - b) Log a warning, nothing else.
-
-   Without an answer: a.</script>
+   - a) Nothing: the order is already complete. My preference.
+   - b) Log a warning, nothing else.</script>
     <p class="answer">2a</p>
-  </div>
-  <div class="reply" id="CR3" data-kind="combined" data-for="Nora" data-posted="yes" data-answered="no" data-contains="CR1, CR2" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
-    <script type="text/markdown" class="reply-text">1. When the address comes later through the webhook, the order stays `address_missing`. What should happen?
-   - a) Complete it: store the address, move the order to `open`.
-   - b) Store the address; an admin moves the order to `open`.
-
-   Without an answer: b.
-2. The marketplace sometimes sends the same address webhook twice. What should the second one do?
-   - a) Nothing: the order is already complete.
-   - b) Log a warning, nothing else.
-
-   Without an answer: a.</script>
-    <p class="answer"></p>
   </div>
   <div class="reply" id="CR4" data-kind="question" data-for="Nora" data-comment="9103" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90030">
     <script type="text/markdown" class="reply-text">1. A review comment asks to keep rejecting orders without a postcode, since they cannot be shipped. The ticket only says orders without an address are kept. What about an address without a postcode?
-   - a) Treat it as missing: the order stays `address_missing` and shows in the admin filter.
-   - b) Reject the order, as today.
-
-   Without an answer: a, the requirement as it is now.</script>
+   - a) Treat it as missing: the order stays `address_missing` and shows in the admin filter. My preference.
+   - b) Reject the order, as today.</script>
     <p class="answer">1a, keep them like a missing address.</p>
   </div>
 </div></section>

@@ -148,9 +148,11 @@ export function check(html) {
       const review = inside(el, "threads");
       if (review) { parentIs((p) => hasClass(p, "thread") || p.attrs.id === "threads", "a thread section or #threads"); idIs(/^GR\d+$/, "thread reply block"); }
       else { parentIs((p) => p.attrs.id === "clickup-replies", "#clickup-replies"); idIs(/^CR\d+$/, "ClickUp reply block"); }
+      // "combined": only in older plan files; /tf-ask no longer writes it.
       need(el, "data-kind", ...oneOf(review ? ["question", "confirmation"] : ["question", "combined"]));
       need(el, "data-for", (v) => v.trim() !== "", "name the person");
-      need(el, "data-posted", ...oneOf(["no", "yes"])); need(el, "data-answered", ...oneOf(["no", "yes"]));
+      need(el, "data-posted", ...oneOf(["no", "yes"])); need(el, "data-answered", ...oneOf(["no", "yes", "default"]));
+      if (el.attrs["data-answered"] === "default" && (review || el.attrs["data-kind"] !== "question" || el.attrs["data-posted"] !== "yes")) say(el, "data-answered=\"default\" is only on a posted question reply in #clickup-replies (rule 12.8)");
       if ("data-needed" in el.attrs && (el.attrs["data-needed"] !== "no" || el.attrs["data-posted"] === "yes")) say(el, "data-needed is only \"no\", and only on a reply that is not posted");
       const contains = (el.attrs["data-contains"] ?? "").split(/[\s,]+/).filter(Boolean);
       if (el.attrs["data-kind"] === "combined") {
