@@ -45,12 +45,12 @@ Do the sections in this order. The scripts have no tests, so do not refactor the
 
 ### 6. Attachments in the ticket folder
 
-- [ ] Download the attachments into the ticket folder, one folder per source: `~/ticket-flow/<ticket>/attachments/<service>/` (`clickup`, `gitlab`, `github`). Now they go to `<tmp>/agent-attachments/<service>/`, mixed with the files of other tickets.
+- [x] Download the attachments into the ticket folder, one folder per source: `~/ticket-flow/<ticket>/attachments/<service>/` (`clickup`, `gitlab`, `github`). Now they go to `<tmp>/agent-attachments/<service>/`, mixed with the files of other tickets.
   - The script builds the folder from a checked ticket id. The caller does not give a path.
   - A new run makes the folder match the source: it adds new files, replaces changed files and removes the files that the source no longer has.
   - Keep `<tmp>/agent-attachments/` for a read outside the ticket flow (no ticket).
   - Update the header comment of `agent-http.js` ("the scripts write only to ...") and the hooks, if they limit the arguments.
-- [ ] Reference the attachments in the plan file: a list with the title, the source (task, MR, issue, comment) and the relative path of each file. Add the section to `ticket-flow/plan-template.html`, and to `check-plan.js` if it checks the sections.
+- [x] Reference the attachments in the plan file: a list with the title, the source (task, MR, issue, comment) and the relative path of each file. Add the section to `ticket-flow/plan-template.html`, and to `check-plan.js` if it checks the sections.
 
 ### Do not do
 

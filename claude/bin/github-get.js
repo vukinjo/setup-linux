@@ -10,19 +10,21 @@
 //       header, with the issues and PRs it refers to and their state, and that path
 //   issue <owner/repo> <number>
 //       the same for an issue
-//   attachments <owner/repo> <number>
+//   attachments <owner/repo> <number> [--ticket <ticket>]
 //       downloads the files linked in the PR or issue description and comments (user-attachments,
 //       images) to a local folder; prints the local path of each. Sent without the token; images
-//       come from GitHub's signed URLs, so they also download from a private repo.
+//       come from GitHub's signed URLs, so they also download from a private repo. With --ticket
+//       (the PR of a ticket only), the folder is ~/ticket-flow/<ticket>/attachments/github/, which
+//       then holds exactly the current files.
 //   release-asset <owner/repo> <asset id>
 //       downloads one release asset (id from `get repos/o/r/releases`) with the token
 // REST with GET only, plus one fixed GraphQL query (a POST) that `pr` sends to read the resolved state
 // of the review threads; no other GraphQL is sent. Exit 110: bad arguments, 111: GITHUB_TOKEN not set,
 // 112: GitHub answered with an error.
-import { addRef, apiUrl, body, check, CLICKUP_LINK, CODE, downloadAll, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, MAX_PAGES, nameFromUrl, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, request, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, body, check, CLICKUP_LINK, CODE, downloadAll, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, MAX_PAGES, nameFromUrl, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, request, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 const BASE = 'https://api.github.com/';
-const USAGE = 'github-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] [--accept diff|patch|raw] | pr <owner/repo> <number> | issue <owner/repo> <number> | attachments <owner/repo> <number> | release-asset <owner/repo> <asset id>';
+const USAGE = 'github-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] [--accept diff|patch|raw] | pr <owner/repo> <number> | issue <owner/repo> <number> | attachments <owner/repo> <number> [--ticket <ticket>] | release-asset <owner/repo> <asset id>';
 const ACCEPT = {
   json: 'application/vnd.github+json',
   // `full` adds body_html, where images have signed URLs that download without the token.
@@ -261,7 +263,8 @@ async function itemTexts(r, number) {
 /**
  * The `attachments` command. Downloads from body_html: there, images have short-lived signed URLs
  * that need no token, also in a private repo. A text without body_html falls back to its Markdown.
- * Stops the script with {@link EXIT.USAGE} when there are more than 50 attachments.
+ * Stops the script with {@link EXIT.USAGE} when there are more than 50 attachments, or when --ticket
+ * is given for an issue: the ticket folder holds the files of the ticket's PR only.
  * @param {string} repoName The `owner/repo` argument.
  * @param {string} number The PR or issue number argument.
  * @returns {Promise<({ name: string } & import('./agent-http.js').Download)[]>}
@@ -269,11 +272,14 @@ async function itemTexts(r, number) {
 async function attachments(repoName, number) {
   const r = repo(repoName);
   numberOf(number);
-  const list = attachmentsIn((await itemTexts(r, number)).map((x) => x.body_html ?? x.body));
-  return downloadAll(list, async (a) => {
+  const folder = attachmentFolder('github', options.ticket);
+  const texts = await itemTexts(r, number);
+  if (options.ticket !== undefined && !texts[0].pull_request) fail(EXIT.USAGE, `#${number} in ${r} is an issue; --ticket takes only the pull request of the ticket.`);
+  const list = attachmentsIn(texts.map((x) => x.body_html ?? x.body));
+  return downloadAll(list, folder, async (a, dir) => {
     const u = httpsUrl(a.url, attachmentHost, 'attachment URL');
     // No token goes to github.com or githubusercontent.com; a redirect to a signed URL is followed.
-    return { name: a.name, ...(await saveDownload('github', await get(u, { 'User-Agent': 'github-get.js' }, { bareRedirect: true }), a.name, `${u.origin}${u.pathname}`)) };
+    return { name: a.name, ...(await saveDownload(dir, await get(u, { 'User-Agent': 'github-get.js' }, { bareRedirect: true }), a.name, `${u.origin}${u.pathname}`)) };
   });
 }
 
@@ -288,7 +294,7 @@ async function releaseAsset(repoName, id) {
   check(id, /^[0-9]{1,12}$/, 'asset id');
   const meta = await one(`repos/${r}/releases/assets/${id}`);
   const response = await get(apiUrl(BASE, `repos/${r}/releases/assets/${id}`), { ...headers(), Accept: 'application/octet-stream' }, { bareRedirect: true });
-  return saveDownload('github', response, meta.name ?? `asset-${id}`, `${r}/releases/assets/${id}`);
+  return saveDownload(attachmentFolder('github').dir, response, meta.name ?? `asset-${id}`, `${r}/releases/assets/${id}`);
 }
 
 // References in a text, outside code: issue and PR links on github.com, `#12` and `owner/repo#12`;
@@ -660,7 +666,7 @@ async function issue(repoName, number) {
   return saveRead('github', fileName('issue', r, i.number), header, sections, 'description, attachments, comments, timeline');
 }
 
-const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'accept', 'part']);
+const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'accept', 'part', 'ticket']);
 
 /**
  * The `get` command: one page, or every page with --all. One page is printed here, because the note
@@ -686,6 +692,7 @@ const [command, ...rest] = positional;
 await run(async () => {
   const [count, fn] = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
   if (rest.length !== count) usage(USAGE);
+  if (options.ticket !== undefined && command !== 'attachments') usage('--ticket goes only with attachments.');
   const out = await fn(...rest);
   if (out !== undefined) print(out, options);
 });

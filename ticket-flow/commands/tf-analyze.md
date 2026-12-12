@@ -29,13 +29,14 @@ The first argument is the ticket number. Below, `<ticket>` is the ticket number 
    c. `#dependencies`: each ticket, its relation, its status, its branch, its MR state and its read time.
    d. The project: the absolute path of the project folder (the folder where the session runs) in `#project-dir` and the repository in `#repo` (rules.md rule 5.18).
    e. The gate event "Loop 1 started" with the state `open`. Keep the gate `open`.
+   f. The attachments of the ticket and of the MR of the ticket branch: download them, read each file and list them with what they tell in `#attachments` (rules.md rule 5.21).
 
-   Tell me in a few lines what you read: the number of changes, criteria, comments and dependencies.
+   Tell me in a few lines what you read: the number of changes, criteria, comments, attachments and dependencies.
 
 **Analyze from the plan file**
 
-9. Work only from the read saved in the plan file, not from this conversation, so that a new session gives the same result.
-10. Write the requirements in `#requirements` (rules.md rule 5, "Requirement"): one requirement for each item of the change list, each acceptance criterion and each ClickUp comment that adds or changes what the ticket asks for. Put items that ask for the same thing into one requirement. Apply the conflict rules (rules.md rule 6). Set a requirement to `open` when it is not clear enough to build.
+9. Work only from the read saved in the plan file, not from this conversation, so that a new session gives the same result. The read includes the files in the attachments folder: open a file again when its "As read" text does not answer a question of the analysis.
+10. Write the requirements in `#requirements` (rules.md rule 5, "Requirement"): one requirement for each item of the change list, each acceptance criterion, each ClickUp comment and each ClickUp attachment that adds or changes what the ticket asks for (for example a flow or a screen in an image). Put items that ask for the same thing into one requirement. Apply the conflict rules (rules.md rule 6). Set a requirement to `open` when it is not clear enough to build.
 11. Write the plan in `#plan`. Use the step markup of rules.md rule 5 ("Plan file blocks").
     a. Make one step for each requested change. Put related changes into one step. Cite the requirements of each step.
     b. Plan for the smallest impact (rules.md rule 3).

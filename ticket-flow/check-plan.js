@@ -166,6 +166,12 @@ export function check(html) {
     }
   }
 
+  // Attachments: optional, because older plan files do not have the container. Each link is a file that an attachments --ticket run saved.
+  const attachments = container("attachments");
+  if (attachments) for (const a of elements(attachments).filter((e) => e.tag === "a")) {
+    if (!/^attachments\/(clickup|gitlab|github)\/[0-9a-f]{8}-[^/]+$/.test(a.attrs.href ?? "")) say(a, `the attachment link "${a.attrs.href ?? ""}" is not a file of the ticket folder: write attachments/<service>/<file name> as the script printed it (rule 5, "Plan file blocks")`);
+  }
+
   // MR description, ticket description and the Markdown texts
   const mr = container("mr");
   if (mr) {

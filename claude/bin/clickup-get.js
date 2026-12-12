@@ -6,16 +6,20 @@
 //                                the people mentioned; its checklists, attachments, and every comment
 //                                and reply; saved to <tmp>/agent-output/clickup/ticket-<id>.md;
 //                                prints the header and that path
-//   attachments <id>             downloads the task's attachments and those in its comments to a
-//                                local folder; prints the local path of each
+//   attachments <id> [--ticket <id>]
+//                                downloads the task's attachments and those in its comments to a
+//                                local folder; prints the local path of each. With --ticket (the
+//                                same id: the ticket's own task), the folder is
+//                                ~/ticket-flow/<id>/attachments/clickup/, which then holds exactly
+//                                the current files
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
 // <id> is a ClickUp id (86c1abcd). Custom ids (ABC-123) are not supported.
 // Exit 110: bad arguments, 111: CLICKUP_TOKEN not set, 112: ClickUp answered with an error.
-import { addRef, apiUrl, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 const BASE = 'https://api.clickup.com/api/v2/';
 const PAGE = 25;
-const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> | download <url>';
+const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> [--ticket <id>] | download <url>';
 
 /**
  * The request headers with the token.
@@ -265,22 +269,26 @@ const attachmentHost = (h) => h === 'clickup.com' || h.endsWith('.clickup.com') 
  * {@link EXIT.USAGE} when the URL is not https on a ClickUp host.
  * @param {string | undefined} url
  * @param {string} [title] The file name; without it, the name comes from the URL.
+ * @param {string} [dir] The folder to save it to.
  * @returns {Promise<import('./agent-http.js').Download>}
  */
-async function downloadOne(url, title) {
+async function downloadOne(url, title, dir = attachmentFolder('clickup').dir) {
   const u = httpsUrl(url, attachmentHost, 'attachment URL');
-  return saveDownload('clickup', await get(u, {}, { bareRedirect: true }), title ?? nameFromUrl(u), u);
+  return saveDownload(dir, await get(u, {}, { bareRedirect: true }), title ?? nameFromUrl(u), u);
 }
 
 /**
  * The `attachments` command: downloads the task's attachments and those in its comments. Stops the
- * script with {@link EXIT.USAGE} when there are more than 50.
+ * script with {@link EXIT.USAGE} when there are more than 50, or when --ticket names another task: the
+ * ticket folder holds the files of the ticket's own task only.
  * @param {string | undefined} id The task id argument.
  * @returns {Promise<({ title: string, where: string } & import('./agent-http.js').Download)[]>}
  */
 async function attachments(id) {
+  const folder = attachmentFolder('clickup', options.ticket);
+  if (options.ticket !== undefined && options.ticket !== id) fail(EXIT.USAGE, `--ticket ${options.ticket} takes only the ticket's own task: attachments ${options.ticket} --ticket ${options.ticket}`);
   const list = attachmentList(await task(id), await thread(id));
-  return downloadAll(list, async (a) => ({ title: a.title, where: a.where, ...(await downloadOne(a.url, a.title)) }), ' Use download <url> for the ones you need.');
+  return downloadAll(list, folder, async (a, dir) => ({ title: a.title, where: a.where, ...(await downloadOne(a.url, a.title, dir)) }), ' Use download <url> for the ones you need.');
 }
 
 /** The reads of {@link brief}, by task id, so that each task is read once, also by parallel calls. */
@@ -423,7 +431,7 @@ async function ticket(id) {
   return saveRead('clickup', `ticket-${safeName(t.id)}.md`, [...header, ...counts], sections, 'description, checklists, attachments, comments');
 }
 
-const { positional, options } = parseArgs(process.argv.slice(2), ['fields', 'part']);
+const { positional, options } = parseArgs(process.argv.slice(2), ['fields', 'part', 'ticket']);
 // Each command: the number of its arguments and its function, which returns what to print.
 const COMMANDS = {
   task: [1, task],
@@ -436,5 +444,6 @@ const [command, ...rest] = positional;
 await run(async () => {
   const [count, fn] = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
   if (rest.length !== count) usage(USAGE);
+  if (options.ticket !== undefined && command !== 'attachments') usage('--ticket goes only with attachments.');
   print(await fn(...rest), options);
 });

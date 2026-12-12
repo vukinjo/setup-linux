@@ -393,6 +393,10 @@
     $("#mr .mr-meta")?.append(" ", copyButton($("#mr .mr-text")));
     $("#mr .mr-note-meta")?.append(" ", copyButton($("#mr .mr-note")));
   }
+  // Attachments: only in plan files made after the template got the box; hidden when there are no files.
+  const files = $$("#attachments a").length;
+  const attachBox = counted(named("attachments", "sec-attachments"), files ? `${files}` : null);
+  if (attachBox) attachBox.hidden = !files;
   const view = [
     overview,
     named("gate", "sec-gate"),
@@ -406,6 +410,7 @@
     counted(named("clickup-comments", "sec-clickup"), `${$$("#clickup-comments .comment").length}`),
     counted(named("clickup-replies", "sec-replies"), `${$$("#clickup-replies .reply").length}`),
     named("dependencies", "sec-deps"),
+    attachBox,
     $("#last-sync")
   ].filter(Boolean);
   $("main > header").after(...view);
@@ -454,7 +459,9 @@
       return `<a class="sub" href="#${esc(th.id)}"><i class="dot ${tone}" title="${tip}"></i><span class="t">${esc((refOf(th) ? refOf(th) + " · " : "") + headingText(th))}</span></a>`;
     }).join("") +
     `<h4>Ticket</h4><a href="#sec-clickup"><span class="t">ClickUp comments</span></a><a href="#sec-replies"><span class="t">My ClickUp replies</span></a>` +
-    `<a href="#sec-deps"><span class="t">Dependencies</span></a><a href="#last-sync"><span class="t">Description and last sync</span></a>`;
+    `<a href="#sec-deps"><span class="t">Dependencies</span></a>` +
+    (files ? `<a href="#sec-attachments"><span class="t">Attachments</span><span class="n">${files}</span></a>` : "") +
+    `<a href="#last-sync"><span class="t">Description and last sync</span></a>`;
 
   // Highlight the item in view.
   if ("IntersectionObserver" in window) {

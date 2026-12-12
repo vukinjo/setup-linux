@@ -52,7 +52,7 @@ way around it.
 |---|---|
 | `mr <project> <iid>` | Saves the full MR read to a local file: the header, the Markdown description, the list of attachments, every discussion (resolved yes/no/not resolvable, file and line or line range of a diff note) with each note's id, author, created and last-updated time and Markdown body, and the system notes apart. Prints only the header and the file path. The header has title, URL, state and draft, branches, author, assignees, reviewers, labels, milestone, times, merged and closed by, merge status, approvals, number of changed files, head SHA and pipeline, the issues it closes, the issues and MRs that the description and notes refer to (each with title, state and where), the ClickUp task links, and the number of discussions and attachments. |
 | `issue <project> <iid>` | The same for an issue. The header has title, URL, type, state and closed by, confidential, author, assignees, labels, milestone, due date, times, task progress, linked issues (with the link type), related MRs, the referenced issues, MRs and ClickUp tasks, and the number of discussions and attachments. |
-| `attachments <project> <iid>` | Downloads the files linked in the MR description and notes (`/uploads/<hash>/<name>`) into a local folder and prints, for each, the name, the local `path`, size and content type. |
+| `attachments <project> <iid> [--ticket <ticket>]` | Downloads the files linked in the MR description and notes (`/uploads/<hash>/<name>`) into a local folder and prints, for each, the name, the local `path`, size and content type. With `--ticket` (only when the caller asks for it), the folder is `~/ticket-flow/<ticket>/attachments/gitlab/`: the run replaces it with the current files, and a failed run keeps the old files. |
 | `issue-attachments <project> <iid>` | The same for an issue. |
 | `ticket-work <project> <ticket> [<ticket>...]` | For each ticket id: the branches whose name holds it and their MRs, then the other MRs of the project whose title or description holds it. Only when the project has none: the first 100 MRs that mention it in all projects the token can see. Each MR has its reference, iid, title, state, draft, branches, author, URL and last updated. |
 | `get <path> [--all] [--fields a,b.c] [--limit N] [--tail N]` | Any API path below `/api/v4`, as JSON, or as text for a text answer. `--all` reads every page, at most 20 pages of 100. `--fields` keeps only those dotted fields of an object or of each list item. `--limit N` keeps the first N items. `--tail N` keeps the last N lines of a text answer. |
@@ -97,7 +97,7 @@ Useful paths for `get` (URL-encode the project path and a file path, `/` as `%2F
 attachments, files, screenshots or images (or asks to read an MR or issue fully), also run
 `attachments <project> <iid>` (or `issue-attachments`) and report each local `path` with its name.
 You cannot open the files yourself; the caller reads them from the path. Skip it when the header
-says `Attachments: 0`. If a download fails, quote the error and still report the upload path. Files
+says `Attachments: 0`, unless the caller asks for a `--ticket` run. If a download fails, quote the error and still report the upload path. Files
 in the repository are not attachments: read those with `get` on `.../repository/files/<path>/raw`.
 
 ## Reading an MR or an issue

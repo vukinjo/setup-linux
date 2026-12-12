@@ -9,7 +9,7 @@
 //   clickup/ response examples of https://developer.clickup.com/openapi/clickup-api-v2-reference.json
 // A change of a sample for one test is made in that test and has a comment.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -24,7 +24,8 @@ afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
 /**
  * Runs a script with the fake fetch, as the hooks run it, with only the given token in the
- * environment (no GITLAB_URL or real token from the shell).
+ * environment (no GITLAB_URL or real token from the shell). HOME is the temp folder, so a ticket folder
+ * (~/ticket-flow/<ticket>/) is made there, with {@link ticketFolder}.
  * @param {string} script For example `github-get.js`.
  * @param {string[]} args
  * @param {Record<string, object>} routes `"<METHOD> <url>"` to `{ status?, headers?, body? }`.
@@ -33,12 +34,24 @@ afterEach(() => rmSync(tmp, { recursive: true, force: true }));
  *   The output with the temp folder as `<tmp>`, the requests sorted, the text of the saved full read,
  *   and the most requests that ran together.
  */
+/**
+ * Makes the ticket folder of a ticket in the temp folder, with a plan file, as /tf-analyze does.
+ * @param {string} ticket
+ * @returns {string} The ticket folder.
+ */
+function ticketFolder(ticket) {
+  const dir = join(tmp, 'ticket-flow', ticket);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'plan.html'), '');
+  return dir;
+}
+
 function runScript(script, args, routes, env = {}) {
   writeFileSync(join(tmp, 'routes.json'), JSON.stringify(routes));
   writeFileSync(join(tmp, 'requests.log'), '');
   const p = Bun.spawnSync(
     ['bun', '--no-env-file', `--config=${join(ROOT, 'claude/bin/bunfig.toml')}`, `--preload=${join(import.meta.dir, 'fake-fetch.js')}`, join(ROOT, 'claude/bin', script), ...args],
-    { env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: tmp, FAKE_ROUTES: join(tmp, 'routes.json'), FAKE_LOG: join(tmp, 'requests.log'), ...env } },
+    { env: { PATH: process.env.PATH, HOME: tmp, TMPDIR: tmp, FAKE_ROUTES: join(tmp, 'routes.json'), FAKE_LOG: join(tmp, 'requests.log'), ...env } },
   );
   const clean = (s) => s.replaceAll(tmp, '<tmp>');
   const stdout = p.stdout.toString();
@@ -190,6 +203,39 @@ describe('github-get.js', () => {
     expect(r.requests).toMatchSnapshot();
   });
 
+  test('attachments --ticket saves the files of the PR in the ticket folder', () => {
+    const dir = ticketFolder('86c1abcd');
+    const r = runScript('github-get.js', ['attachments', 'octocat/Hello-World', '1347', '--ticket', '86c1abcd'], {
+      [`GET ${GH}/issues/1347`]: { body: { ...fixture('github/issue'), body: '![screenshot](https://github.com/user-attachments/assets/abc-123)' } },
+      [`GET ${GH}/issues/1347/comments?per_page=100`]: { body: [] },
+      [`GET ${GH}/pulls/1347/reviews?per_page=100`]: { body: [] },
+      [`GET ${GH}/pulls/1347/comments?per_page=100`]: { body: [] },
+      'GET https://github.com/user-attachments/assets/abc-123': { body: 'PNG1', headers: { 'content-type': 'image/png' } },
+    }, TOKEN);
+    expect(r.stderr).toBe('');
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/ticket-flow/86c1abcd/attachments/github/4f047b9c-screenshot']);
+    expect(readdirSync(join(dir, 'attachments'))).toEqual(['github']);
+  });
+
+  test('attachments --ticket refuses an issue: the ticket folder holds the PR files only', () => {
+    ticketFolder('86c1abcd');
+    const { pull_request, ...issue } = fixture('github/issue');
+    const r = runScript('github-get.js', ['attachments', 'octocat/Hello-World', '1347', '--ticket', '86c1abcd'], {
+      [`GET ${GH}/issues/1347`]: { body: issue },
+      [`GET ${GH}/issues/1347/comments?per_page=100`]: { body: [] },
+    }, TOKEN);
+    expect(r.code).toBe(110);
+    expect(r.stderr).toBe('#1347 in octocat/Hello-World is an issue; --ticket takes only the pull request of the ticket.\n');
+    expect(existsSync(join(tmp, 'ticket-flow', '86c1abcd', 'attachments'))).toBe(false);
+  });
+
+  test('--ticket with another command prints the usage error', () => {
+    const r = runScript('github-get.js', ['pr', 'octocat/Hello-World', '1347', '--ticket', '86c1abcd'], {}, TOKEN);
+    expect(r.code).toBe(110);
+    expect(r.stderr).toBe('usage: --ticket goes only with attachments.\n');
+  });
+
   test('attachments refuses more than 50 files', () => {
     const { pull_request, ...issue } = fixture('github/issue');
     const body = Array.from({ length: 51 }, (_, i) => `![f](https://github.com/user-attachments/assets/${i})`).join('\n');
@@ -208,10 +254,10 @@ describe('github-get.js', () => {
   });
 
   test.each([
-    [['get', 'repos/o/r', '--nope'], "Unknown option '--nope'. Allowed: --all --fields --limit --tail --accept --part\n"],
-    [['get', 'repos/o/r', '--limit'], "Option '--limit <value>' argument missing. Allowed: --all --fields --limit --tail --accept --part\n"],
-    [['get', 'repos/o/r', '--a.b'], "Unknown option '--a.b'. Allowed: --all --fields --limit --tail --accept --part\n"],
-    [['get', 'repos/o/r', '--limit', '-5'], "Option '--limit' argument is ambiguous. Allowed: --all --fields --limit --tail --accept --part\n"],
+    [['get', 'repos/o/r', '--nope'], "Unknown option '--nope'. Allowed: --all --fields --limit --tail --accept --part --ticket\n"],
+    [['get', 'repos/o/r', '--limit'], "Option '--limit <value>' argument missing. Allowed: --all --fields --limit --tail --accept --part --ticket\n"],
+    [['get', 'repos/o/r', '--a.b'], "Unknown option '--a.b'. Allowed: --all --fields --limit --tail --accept --part --ticket\n"],
+    [['get', 'repos/o/r', '--limit', '-5'], "Option '--limit' argument is ambiguous. Allowed: --all --fields --limit --tail --accept --part --ticket\n"],
     [['get', 'repos/o/r', '--limit', '0'], 'Invalid --limit: 0\n'],
     [['get', 'repos/o/r', '--fields', 'a;b'], 'Invalid --fields: a;b\n'],
   ])('%j exits 110 before any request', (args, stderr) => {
@@ -359,6 +405,24 @@ describe('gitlab-get.js', () => {
     expect(r.requests).toMatchSnapshot();
   });
 
+  test('attachments --ticket saves the files of the MR in the ticket folder', () => {
+    ticketFolder('86c1abcd');
+    const secret = '0123456789abcdef0123456789abcdef';
+    const r = runScript('gitlab-get.js', ['attachments', 'marcel.amirault/test-project', '133', '--ticket', '86c1abcd'], {
+      [`GET ${MR}`]: { body: { ...fixture('gitlab/merge-request'), description: `![log](/uploads/${secret}/build.txt)` } },
+      [`GET ${MR}/discussions?per_page=100&page=1`]: { body: [] },
+      [`GET ${GL}/marcel.amirault%2Ftest-project/uploads/${secret}/build.txt`]: { body: 'LOG', headers: { 'content-type': 'text/plain' } },
+    }, TOKEN);
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual([expect.stringMatching(/^<tmp>\/ticket-flow\/86c1abcd\/attachments\/gitlab\/[0-9a-f]{8}-build\.txt$/)]);
+  });
+
+  test('issue-attachments refuses --ticket: the ticket folder holds the MR files only', () => {
+    const r = runScript('gitlab-get.js', ['issue-attachments', 'group/proj', '1', '--ticket', '86c1abcd'], {}, TOKEN);
+    expect(r.code).toBe(110);
+    expect(r.stderr).toBe('usage: --ticket goes only with attachments (the MR of the ticket).\n');
+  });
+
   test.each([[['nope']], [['mr', 'group/proj']], [['ticket-work', 'group/proj']], [['issue-attachments', 'group/proj', '1', '2']]])('%j prints the usage with exit 110', (args) => {
     const r = runScript('gitlab-get.js', args, {}, TOKEN);
     expect(r.code).toBe(110);
@@ -453,6 +517,62 @@ describe('clickup-get.js', () => {
         '- Mentioned people: @Jane in comment 458',
       ].join('\n'),
     );
+  });
+
+  describe('attachments --ticket', () => {
+    const task = fixture('clickup/task');
+    const routes = (attachment) => ({
+      [`GET ${CU}/task/9hx?include_markdown_description=true`]: { body: task },
+      [`GET ${CU}/task/9hx/comment`]: { body: fixture('clickup/comments') },
+      [`GET ${CU}/comment/458/reply`]: { body: fixture('clickup/replies') },
+      [`GET ${task.attachments[0].url}`]: attachment,
+    });
+    const TOKEN = { CLICKUP_TOKEN: 'test-token' };
+
+    test('replaces the ClickUp folder of the ticket with the current files', () => {
+      const dir = join(ticketFolder('9hx'), 'attachments', 'clickup');
+      // A file that the task no longer has, and a folder that a failed run left.
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'old.txt'), 'old');
+      mkdirSync(`${dir}.new`);
+      writeFileSync(join(`${dir}.new`, 'half.txt'), 'half');
+      const r = runScript('clickup-get.js', ['attachments', '9hx', '--ticket', '9hx'], routes({ body: 'ERR', headers: { 'content-type': 'text/plain' } }), TOKEN);
+      expect(r.stderr).toBe('');
+      expect(r.code).toBe(0);
+      expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/ticket-flow/9hx/attachments/clickup/b53b5465-error-logs.txt']);
+      expect(readdirSync(dir)).toEqual(['b53b5465-error-logs.txt']);
+      expect(readFileSync(join(dir, 'b53b5465-error-logs.txt'), 'utf8')).toBe('ERR');
+      expect(existsSync(`${dir}.new`)).toBe(false);
+    });
+
+    test('a failed download keeps the files of the last download', () => {
+      const dir = join(ticketFolder('9hx'), 'attachments', 'clickup');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'old.txt'), 'old');
+      const r = runScript('clickup-get.js', ['attachments', '9hx', '--ticket', '9hx'], routes({ status: 500, body: 'error' }), TOKEN);
+      expect(r.code).toBe(112);
+      expect(readdirSync(dir)).toEqual(['old.txt']);
+    });
+
+    test.each([
+      [['attachments', '9hx', '--ticket', 'abc1'], "--ticket abc1 takes only the ticket's own task: attachments abc1 --ticket abc1\n"],
+      [['attachments', '9hx', '--ticket', '../9hx'], 'Invalid --ticket: ../9hx\n'],
+      [['task', '9hx', '--ticket', '9hx'], 'usage: --ticket goes only with attachments.\n'],
+    ])('%j exits 110 before any request', (args, stderr) => {
+      ticketFolder('9hx');
+      ticketFolder('abc1');
+      const r = runScript('clickup-get.js', args, {}, TOKEN);
+      expect(r.code).toBe(110);
+      expect(r.stderr).toBe(stderr);
+      expect(r.requests).toEqual([]);
+    });
+
+    test('exits 110 when the ticket folder has no plan file', () => {
+      const r = runScript('clickup-get.js', ['attachments', '9hx', '--ticket', '9hx'], {}, TOKEN);
+      expect(r.code).toBe(110);
+      expect(r.stderr).toBe('<tmp>/ticket-flow/9hx has no plan file; --ticket needs a ticket folder that /tf-analyze made.\n');
+      expect(existsSync(join(tmp, 'ticket-flow'))).toBe(false);
+    });
   });
 
   test('attachments downloads the task files without the token', () => {

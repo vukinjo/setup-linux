@@ -1,14 +1,15 @@
 // Shared read-only HTTP helpers for clickup-get.js, gitlab-get.js and github-get.js: requests, output,
 // downloads, saved reads and references. Paging and the security checks stay in each script.
-// Besides stdout, the scripts write only to <tmp>/agent-attachments/ and <tmp>/agent-output/.
+// Besides stdout, the scripts write only to <tmp>/agent-attachments/ and <tmp>/agent-output/, and, with
+// --ticket, to the attachments folder of an existing ticket folder: ~/ticket-flow/<ticket>/attachments/<service>/.
 // Every request is a GET to one fixed API origin; the token is read from the environment here and
 // never printed. The hooks allow only `bun --no-env-file --config=<empty bunfig> <script> <args>`,
 // so these scripts are the only code that runs with the token.
 
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { parseArgs as parseArgv } from 'node:util';
 
 /** Exit codes of the scripts: bad arguments, token not set, error answer from the API. */
@@ -439,39 +440,74 @@ export function nameFromUrl(url) {
  */
 
 /**
- * Saves a response body to <tmp>/agent-attachments/<service>/. Stops the script with
- * {@link EXIT.HTTP} when the body is larger than {@link MAX_BYTES}.
+ * @typedef {object} AttachmentFolder
+ * @property {string} dir The folder that the files are saved to.
+ * @property {string} [final] With a ticket: the folder that `dir` replaces when every file is saved.
+ */
+
+/**
+ * The folder for the files of an `attachments` command. Without a ticket: <tmp>/agent-attachments/<service>/,
+ * shared by all reads. With a ticket: ~/ticket-flow/<ticket>/attachments/<service>/, which holds only the
+ * files of the last download (see {@link downloadAll}). Stops the script with {@link EXIT.USAGE} when the
+ * ticket id is not valid or the ticket folder has no plan file.
  * @param {string} service The folder of the service: `clickup`, `gitlab` or `github`.
+ * @param {string} [ticket] The `--ticket` value: a ClickUp task id.
+ * @returns {AttachmentFolder}
+ */
+export function attachmentFolder(service, ticket) {
+  if (ticket === undefined) return { dir: join(tmpdir(), 'agent-attachments', service) };
+  const ticketDir = join(homedir(), 'ticket-flow', check(ticket, /^[A-Za-z0-9]{1,32}$/, '--ticket'));
+  if (!existsSync(join(ticketDir, 'plan.html'))) fail(EXIT.USAGE, `${ticketDir} has no plan file; --ticket needs a ticket folder that /tf-analyze made.`);
+  const final = join(ticketDir, 'attachments', service);
+  return { dir: `${final}.new`, final };
+}
+
+/**
+ * Saves a response body to a folder (see {@link attachmentFolder}). Stops the script with
+ * {@link EXIT.HTTP} when the body is larger than {@link MAX_BYTES}.
+ * @param {string} dir The folder.
  * @param {Response} response The answer with the file.
  * @param {string} name The file name; the script sanitizes it.
  * @param {URL | string} source The source; its hash makes the saved name unique.
  * @returns {Promise<Download>}
  */
-export async function saveDownload(service, response, name, source) {
+export async function saveDownload(dir, response, name, source) {
   const length = Number(response.headers.get('content-length') ?? 0);
   if (length > MAX_BYTES) fail(EXIT.HTTP, `${name} is ${length} bytes; the limit is ${MAX_BYTES}.`);
   const data = Buffer.from(await response.arrayBuffer());
   if (data.length > MAX_BYTES) fail(EXIT.HTTP, `${name} is larger than ${MAX_BYTES} bytes.`);
   const safe = safeName(name).slice(-100) || 'file';
-  const path = savePrivate('agent-attachments', service, `${createHash('sha256').update(String(source)).digest('hex').slice(0, 8)}-${safe}`, data);
+  const path = savePrivate(dir, `${createHash('sha256').update(String(source)).digest('hex').slice(0, 8)}-${safe}`, data);
   return { path, bytes: data.length, content_type: response.headers.get('content-type') ?? 'unknown', source: String(source) };
 }
 
 /**
  * Downloads the files of an `attachments` command, one at a time: each file stays in memory (up to
- * 50 MB) until it is saved. Stops the script with {@link EXIT.USAGE} when there are more than
- * {@link MAX_FILES}.
- * @template T, R
+ * 50 MB) until it is saved. With a ticket, the files go to a new folder that replaces the attachments
+ * folder of the service only when every file is saved: the folder then holds exactly the current files,
+ * and a failed download leaves the files of the last download in place. Stops the script with
+ * {@link EXIT.USAGE} when there are more than {@link MAX_FILES}.
+ * @template T
+ * @template {{ path: string }} R
  * @param {T[]} list The files to download.
- * @param {(item: T) => Promise<R>} fetchOne Downloads one file and saves it with {@link saveDownload}.
+ * @param {AttachmentFolder} folder From {@link attachmentFolder}.
+ * @param {(item: T, dir: string) => Promise<R>} fetchOne Downloads one file and saves it to `dir` with {@link saveDownload}.
  * @param {string} [hint] A text added to the error message, for example another command to use.
- * @returns {Promise<R[]>}
+ * @returns {Promise<R[]>} The files, with their paths in the final folder.
  */
-export async function downloadAll(list, fetchOne, hint = '') {
+export async function downloadAll(list, folder, fetchOne, hint = '') {
   if (list.length > MAX_FILES) fail(EXIT.USAGE, `${list.length} attachments; the limit is ${MAX_FILES}.${hint}`);
+  if (folder.final) {
+    // A new folder: a failed earlier run can have left one behind.
+    rmSync(folder.dir, { recursive: true, force: true });
+    mkdirSync(folder.dir, { recursive: true, mode: 0o700 });
+  }
   const out = [];
-  for (const item of list) out.push(await fetchOne(item));
-  return out;
+  for (const item of list) out.push(await fetchOne(item, folder.dir));
+  if (!folder.final) return out;
+  rmSync(folder.final, { recursive: true, force: true });
+  renameSync(folder.dir, folder.final);
+  return out.map((o) => ({ ...o, path: join(folder.final, basename(o.path)) }));
 }
 
 /**
@@ -490,7 +526,7 @@ export const safeName = (name) => String(name).replace(/[^A-Za-z0-9._-]/g, '_').
  * @returns {string} The local path.
  */
 export function saveText(service, name, text) {
-  return savePrivate('agent-output', service, name, text);
+  return savePrivate(join(tmpdir(), 'agent-output', service), name, text);
 }
 
 /**
@@ -510,15 +546,13 @@ export function saveRead(service, name, header, sections, contents) {
 }
 
 /**
- * Writes `data` to <tmp>/<folder>/<service>/<name>, readable only by this user.
- * @param {string} folder `agent-attachments` or `agent-output`.
- * @param {string} service The folder of the service.
+ * Writes `data` to <dir>/<name>, readable only by this user.
+ * @param {string} dir The folder, made when it does not exist.
  * @param {string} name The file name.
  * @param {string | Buffer} data
  * @returns {string} The local path.
  */
-function savePrivate(folder, service, name, data) {
-  const dir = join(tmpdir(), folder, service);
+function savePrivate(dir, name, data) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, name);
   writeFileSync(path, data, { mode: 0o600 });

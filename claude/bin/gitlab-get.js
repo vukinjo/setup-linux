@@ -12,12 +12,13 @@
 //       <tmp>/agent-output/gitlab/; prints the header, with the issues and MRs it refers to, and that path
 //   issue <project> <iid>
 //       the same for an issue
-//   attachments <project> <iid> / issue-attachments <project> <iid>
+//   attachments <project> <iid> [--ticket <ticket>] / issue-attachments <project> <iid>
 //       downloads the files linked in the MR or issue description and notes (/uploads/...) to a
-//       local folder; prints the local path of each
+//       local folder; prints the local path of each. With --ticket (MRs only), the folder is
+//       ~/ticket-flow/<ticket>/attachments/gitlab/, which then holds exactly the current files.
 // <project> is a path (group/subgroup/project) or a numeric id.
 // Exit 110: bad arguments, 111: GITLAB_TOKEN not set, 112: GitLab answered with an error.
-import { addRef, apiUrl, body, check, CLICKUP_LINK, CODE, downloadAll, EXIT, fail, get, getJson, json, markdownLinks, MAX_PAGES, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, body, check, CLICKUP_LINK, CODE, downloadAll, EXIT, fail, get, getJson, json, markdownLinks, MAX_PAGES, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 // The GitLab instance: $GITLAB_URL, a plain https URL (a path prefix is allowed), default https://gitlab.com.
 const ORIGIN = gitlabUrl(process.env.GITLAB_URL || 'https://gitlab.com');
@@ -50,7 +51,7 @@ function gitlabUrl(value) {
   }
   return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 }
-const USAGE = 'gitlab-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] | ticket-work <project> <ticket>... | mr <project> <iid> | issue <project> <iid> | attachments <project> <iid> | issue-attachments <project> <iid>';
+const USAGE = 'gitlab-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] | ticket-work <project> <ticket>... | mr <project> <iid> | issue <project> <iid> | attachments <project> <iid> [--ticket <ticket>] | issue-attachments <project> <iid>';
 
 /**
  * The request headers with the token.
@@ -288,9 +289,10 @@ function uploadsOf(item, discussions) {
  * @param {string} p The encoded project.
  * @param {string} webUrl The web_url of the MR or issue.
  * @param {Upload} u
+ * @param {string} dir The folder to save it to.
  * @returns {Promise<import('./agent-http.js').Download>}
  */
-async function downloadUpload(p, webUrl, u) {
+async function downloadUpload(p, webUrl, u, dir) {
   check(u.file, /^[^/\\]{1,200}$/, 'upload name');
   const api = apiUrl(BASE, `projects/${p}/uploads/${u.secret}/${encodeURIComponent(decodeURIComponent(u.file))}`);
   let response = await get(api, headers(), { soft: true });
@@ -300,7 +302,7 @@ async function downloadUpload(p, webUrl, u) {
     if (web.origin !== new URL(ORIGIN).origin) fail(EXIT.HTTP, `web_url ${webUrl} is not on ${ORIGIN}.`);
     response = await get(web, headers());
   }
-  return saveDownload('gitlab', response, decodeURIComponent(u.file), `${p}/${u.secret}/${u.file}`);
+  return saveDownload(dir, response, decodeURIComponent(u.file), `${p}/${u.secret}/${u.file}`);
 }
 
 /**
@@ -314,10 +316,11 @@ async function downloadUpload(p, webUrl, u) {
 async function attachments(kind, projectPath, iid) {
   const p = project(projectPath);
   iidOf(iid, kind === 'issues' ? 'issue iid' : 'MR iid');
+  const folder = attachmentFolder('gitlab', options.ticket);
   const path = `projects/${p}/${kind}/${iid}`;
   const item = await getJson(apiUrl(BASE, path), headers());
   const list = uploadsOf(item, await all(`${path}/discussions`));
-  return downloadAll(list, async (u) => ({ name: u.name, ...(await downloadUpload(p, item.web_url, u)) }));
+  return downloadAll(list, folder, async (u, dir) => ({ name: u.name, ...(await downloadUpload(p, item.web_url, u, dir)) }));
 }
 
 // References in a text, outside code: issue and MR links on this instance, `#12`, `!12`,
@@ -534,7 +537,7 @@ async function issue(projectPath, iid) {
   return saveRead('gitlab', fileName('issue', name, i.iid), header, bodySections(i, uploads, blocks, system, `issue-attachments ${name} ${i.iid}`), CONTENTS);
 }
 
-const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'part']);
+const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'part', 'ticket']);
 
 /**
  * The `get` command: one page, or every page with --all. One page is printed here, because the note
@@ -566,6 +569,8 @@ const [command, ...rest] = positional;
 await run(async () => {
   const [min, fn, max = min] = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
   if (!fn || rest.length < min || rest.length > max) usage(USAGE);
+  // The ticket folder holds the files of the ticket's MR only: no issue-attachments.
+  if (options.ticket !== undefined && command !== 'attachments') usage('--ticket goes only with attachments (the MR of the ticket).');
   const out = await fn(...rest);
   if (out !== undefined) print(out, options);
 });
