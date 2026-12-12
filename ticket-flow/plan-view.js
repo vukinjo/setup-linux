@@ -241,7 +241,8 @@
     const chips = group("Changes", nums("Changes").map(n => chipLink("change", n, changes[n]))) +
       group("Criteria", nums("Acceptance criteria").map(n => chipLink("criterion", n, criteria[n]))) +
       group("Requirements", nums("Requirements").map(refChip)) +
-      group("Decisions", nums("Decisions").map(refChip));
+      group("Decisions", nums("Decisions").map(refChip)) +
+      group("Depends on", (st.dataset.depends || "").split(/[\s,]+/).filter(Boolean).map(d => byRef(d) ? `<a class="chip" href="#${esc(d)}" title="${esc(headingText(byRef(d)))}">${esc(d)}</a>` : `<span class="chip">${esc(d)}</span>`));
     const ups = updates.filter(u => stepsOf(u).includes(num));
     const pending = ups.filter(updOpen).length;
     const card = make("details", "card");
@@ -266,6 +267,9 @@
     if (tests) tests.before(make("p", "label", "Tests"));
     const impl = $(":scope > .impl", body);
     if (impl && impl.children.length) impl.before(make("p", "label", "Implementation details"));
+    // Sub-task text (rules.md rule 16): the description that the person who builds the sub-task gets.
+    const sub = $(":scope > .subtask-text", body);
+    if (sub) { const label = make("p", "label", "Sub-task text "); label.append(copyButton(sub)); sub.before(label); shortText(sub); }
   });
 
   // Review threads: a card inside each thread section, like the step cards. A divider marks where the round changes.

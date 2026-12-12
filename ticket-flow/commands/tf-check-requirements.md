@@ -21,4 +21,4 @@ The first argument is the ticket number. It is optional: without it, find the ti
 7. When I confirm:
    a. Set `data-state="complete"` on `#gate`.
    b. Add a gate event with the state `complete`, the date and the text "Requirements confirmed complete". If a question reply has `data-answered="default"`, the text is "Requirements confirmed complete with default assumptions: <the refs of those question replies>" (rules.md rule 12.8).
-8. Tell me the next command: the command in `data-resume` of `#gate` if it has one (then remove `data-resume`), otherwise `/tf-branch`.
+8. Tell me the next command: the command in `data-resume` of `#gate` if it has one (then remove `data-resume`), otherwise `/tf-branch`, or `/tf-subtasks` when other people build the ticket (rules.md rule 16).

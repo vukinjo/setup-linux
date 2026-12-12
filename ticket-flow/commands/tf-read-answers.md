@@ -8,7 +8,7 @@ The first argument is the ticket number. It is optional: without it, find the ti
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md` and the project file (rules.md rule 1). Obey all rules in them.
 2. Note the previous read times: `#desc-read`, `#clickup-read` and the "Read" column of `#dependencies` (rules.md rule 5.7). Use the ClickUp agent. Read ticket `<ticket>` and all comments, also the threaded replies. Get the IDs, the links, the times (rules.md rule 5.6) and the `Read at` time of the read.
-3. Read the dependent tickets again with the ClickUp agent, and their branches and MRs with the source code agent.
+3. Read the dependent tickets again with the ClickUp agent, and their branches and MRs with the source code agent. Also read each branch, MR or PR that the description, a comment or an attachment links to, as `/tf-analyze` step 6 does, with the new links included.
 3a. Download the attachments of the ticket and of the MR of the ticket branch again. Read each new and each replaced file, and update `#attachments` (rules.md rule 5.21). Do this also when step 4 stops. A new or replaced ClickUp attachment is new, as a new comment is (step 4); an attachment that is gone is changed.
 4. Find what is new and what changed since the previous read times (rules.md rule 5.7). If nothing is new or changed, write the new read times, remove `data-pending` from `#gate`, tell me the previous read time and stop.
 5. Process my comments (rules.md rule 5.9).

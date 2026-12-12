@@ -79,6 +79,7 @@ export function check(html) {
   for (const el of all) if ("data-ref" in el.attrs) say(el, "data-ref is the old format: the ref is the id of the block (rule 5, \"Refs\", item 4)");
 
   const steps = new Set(all.filter((e) => hasClass(e, "step")).map((e) => e.attrs.id));
+  const refsIn = (v) => (v ?? "").split(/[\s,]+/).filter(Boolean);
   const commentIds = new Set(all.filter((e) => hasClass(e, "comment") && e.attrs["data-id"]).map((e) => e.attrs["data-id"]));
   const threadIds = new Set(all.filter((e) => hasClass(e, "thread")).map((e) => e.attrs["data-thread"]));
   const questionRefs = new Set(all.filter((e) => hasClass(e, "reply") && e.attrs["data-kind"] === "question").map((e) => e.attrs.id));
@@ -111,6 +112,9 @@ export function check(html) {
       const p = kids(el, (c) => c.tag === "p")[0];
       if (p && !/^\s*Requirements:/.test(textOf(p))) say(el, "the <p> of a step starts with \"Requirements: <refs>.\"");
       if (!kids(el, (c) => hasClass(c, "impl")).length) say(el, "a step needs its <div class=\"impl\">");
+      for (const d of refsIn(el.attrs["data-depends"])) if (!steps.has(d)) say(el, `data-depends names ${d}, which is not a step (rule 16.2)`);
+      const sub = kids(el, (c) => hasClass(c, "subtask-text"))[0];
+      if (sub && (sub.tag !== "script" || sub.attrs.type !== "text/markdown")) say(el, "the sub-task text must be in <script type=\"text/markdown\" class=\"subtask-text\"> (rule 16.4), not in <" + sub.tag + ">");
     } else if (hasClass(el, "update")) {
       parentIs((p) => p.attrs.id === "plan-updates", "#plan-updates"); idIs(/^U\d+$/, "plan update");
       need(el, "data-date", (v) => DATE.test(v), "write YYYY-MM-DD");
@@ -174,6 +178,18 @@ export function check(html) {
       need(el, "data-date", (v) => DATE.test(v), "write YYYY-MM-DD");
     }
   }
+
+  // Sub-task dependencies (rule 16.2): no cycle. A step that depends on itself is a cycle too. Each cycle is reported once.
+  const depsOf = new Map(all.filter((e) => hasClass(e, "step")).map((e) => [e.attrs.id, refsIn(e.attrs["data-depends"]).filter((d) => steps.has(d))]));
+  const walked = new Set();
+  const walk = (s, path) => {
+    if (walked.has(s)) return;
+    const at = path.indexOf(s);
+    if (at >= 0) { say(byId.get(s), `the dependencies form a cycle: ${[...path.slice(at), s].join(" -> ")}; a sub-task cannot wait for itself (rule 16.2)`); return; }
+    for (const d of depsOf.get(s)) walk(d, [...path, s]);
+    walked.add(s);
+  };
+  for (const s of depsOf.keys()) walk(s, []);
 
   // Attachments: optional, because older plan files do not have the container. Each link is a file that an attachments --ticket run saved.
   const attachments = container("attachments");

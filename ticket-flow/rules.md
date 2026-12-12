@@ -7,7 +7,8 @@ The steps of the flow and their commands: `{{CLAUDE_HOME}}/ticket-flow/README.md
 The flow has two loops. **Loop 1 (requirements)** reads the ticket, analyzes it, asks the open questions in
 the ticketing system and reads the answers, until the requirements are complete. **Loop 2 (implementation)**
 builds the plan, opens the MR and acts on the review comments in the source code system. Loop 2 can start
-only when the requirements gate is complete (rule 12).
+only when the requirements gate is complete (rule 12). When other people build the ticket, `/tf-subtasks`
+runs instead of loop 2: it splits the plan into sub-tasks and writes no code (rule 16).
 
 ## 1. Names
 
@@ -77,6 +78,7 @@ Use these words with these meanings only.
 - **Requirement**: one thing that the ticket asks for, as it stands now. It comes from the change list, the acceptance criteria, a ClickUp comment or an answer. Each requirement is `clear` or `open` (an open question touches it).
 - **Gate**: the requirements gate (rule 12). It is `open` or `complete`.
 - **Step**: one numbered part of the plan. Steps have the numbers 1, 2, 3 and so on. A number never changes.
+- **Sub-task**: a step that one person can build alone, on its own branch and MR (rule 16). A sub-task **depends on** each sub-task that must be merged before it starts.
 - **Status**: the state of a step. The statuses are `open`, `implemented, not pushed` and `pushed`.
 - **Plan update**: a dated change to the plan. A plan update has a step number, a reason and a link to the comment that caused it.
 - **Active plan update**: a plan update that is not on hold and not dropped.
@@ -99,7 +101,7 @@ Use these words with these meanings only.
 
 1. Make the plan file from the plan template. Do not write the page structure yourself.
 2. Use the block markup under "Plan file blocks" below for each item that you add. Keep the attribute names and values exactly. The script in the plan file reads them to build the page.
-3. Do not change the original plan text. Add a plan update for each change. The exceptions always tell the current state: the problem in simple terms (`#explain`), the requirements, the gate and the MR description (`#mr`).
+3. Do not change the original plan text. Add a plan update for each change. The exceptions always tell the current state: the problem in simple terms (`#explain`), the requirements, the gate, the MR description (`#mr`), and the dependencies and the sub-task text of a step (rule 16).
 4. Do not renumber steps. Give a new step the next free number, its own step section and the status `open`.
 5. Set the status `implemented, not pushed` only in `/tf-implement`. I set all other statuses.
 6. For each comment, record: the comment ID, the link to the comment (rule 1) in `data-url`, the author, the created time, the last-updated time, the time that you read it and the outcome. A ClickUp reply is a comment too. Its link needs the ID of the comment it replies to.
@@ -119,8 +121,8 @@ Use these words with these meanings only.
 13. Each thread has one section in `#threads`. Find the section of a comment by its thread in `data-discussion` (GitLab: the discussion ID; GitHub: the ID of the first comment of the thread). Compare by prefix, because an existing value can be shortened. If the thread has no section, add one at the end of `#threads`. On each read, write the resolved state of the thread in `data-resolved` of its section: GitLab gives it for each discussion, the GitHub agent for each review comment thread (`resolved: yes`, `no` or `not known`). Leave `data-resolved` out when the state is not known, or the thread is not resolvable (a GitHub conversation comment or review).
 14. Record new review comments in the order of their created time. In a thread section, keep the comments and reply blocks in the order that you record them. Put a new reply block right below the comment that it answers if nothing was recorded after that comment. Otherwise put it at the end of the section. `data-comment` links it to the comment in both cases. A reply block that starts a new thread goes at the end of `#threads`, outside any section, until it is posted (rule 5.9). A reply block in a resolved thread that is not posted is not needed. Do not post it. If a plan update is on hold for such a question reply, tell me. I decide about the hold.
 15. Give each new block its ref (see "Refs"). In the plan file and in chat, name an item by its ref.
-16. Save each text that I paste into another system (ClickUp, GitHub, GitLab, Slack) in the ticket folder as raw Markdown, in a block with a Copy button: a reply in a reply block of the plan file, the MR description in `#mr` of the plan file, a follow-up ticket in its file in the follow-ups folder. Showing it only in chat is not enough. Write it as the Markdown source, not as rendered HTML: write `- item`, `**bold**` and `` `code` `` as characters, not `<ul>`, `<b>` or `<code>`. Each such text is in a `<script type="text/markdown">` block: write it exactly as it is pasted, with `<`, `>` and `&` as they are and no HTML escapes such as `&lt;`. The one thing it must not contain is the characters `</script`; if a text needs them, tell me. Use only the Markdown that the target shows: GitHub and GitLab show their Markdown (on GitLab, paste into the source editor). Slack shows no headings, no tables, no `**bold**` and no `[text](url)` links: use `*bold*`, plain URLs and `-` lists there.
-17. Text that is copied to another system or to other people must not mention internal ticket flow IDs. This covers each reply, each commit message, the MR description, each follow-up ticket, each Slack text and each summary that I forward. Internal ticket flow IDs are: refs (`S3`, `U24`, `GC12`), which are also the element ids of the plan file, thread IDs, holds and the names of the plan file blocks. Name the thing itself instead: the file, the function, the comment or the ticket. The ClickUp ticket number and the links to ClickUp and MR comments are not internal IDs.
+16. Save each text that I paste into another system (ClickUp, GitHub, GitLab, Slack) in the ticket folder as raw Markdown, in a block with a Copy button: a reply in a reply block of the plan file, the MR description in `#mr` of the plan file, a follow-up ticket in its file in the follow-ups folder, a sub-task text in its step (rule 16). Showing it only in chat is not enough. Write it as the Markdown source, not as rendered HTML: write `- item`, `**bold**` and `` `code` `` as characters, not `<ul>`, `<b>` or `<code>`. Each such text is in a `<script type="text/markdown">` block: write it exactly as it is pasted, with `<`, `>` and `&` as they are and no HTML escapes such as `&lt;`. The one thing it must not contain is the characters `</script`; if a text needs them, tell me. Use only the Markdown that the target shows: GitHub and GitLab show their Markdown (on GitLab, paste into the source editor). Slack shows no headings, no tables, no `**bold**` and no `[text](url)` links: use `*bold*`, plain URLs and `-` lists there.
+17. Text that is copied to another system or to other people must not mention internal ticket flow IDs. This covers each reply, each commit message, the MR description, each follow-up ticket, each sub-task text, each Slack text and each summary that I forward. Internal ticket flow IDs are: refs (`S3`, `U24`, `GC12`), which are also the element ids of the plan file, thread IDs, holds and the names of the plan file blocks. Name the thing itself instead: the file, the function, the comment or the ticket. The ClickUp ticket number and the links to ClickUp and MR comments are not internal IDs.
 18. The plan file is outside the repository, so it records which project it belongs to: the absolute path of the project folder in `#project-dir` and the repository (project file) in `#repo`. `/tf-analyze` writes them. Each other command checks that the session runs in that project folder before it reads or changes code or runs git. If not, it stops and tells me the folder.
 19. After each change of the plan file, run `bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <plan file>`. It checks the blocks of this rule: the containers, the ids and refs, the attributes and their values, the links between blocks (holds, steps, comments, threads), the attachment links and the Markdown texts. Fix each problem that it reports and run it again, until it reports "plan file OK". A hook runs it after each Edit and Write of a plan file and shows you the problems; after a change with any other tool (for example a Bun script), run it yourself.
 20. The plan file holds only content. Its style and its view script are shared by all plan files, in `{{CLAUDE_HOME}}/ticket-flow/plan-view.css` and `plan-view.js`; the plan file links them. Do not copy them into the plan file and do not read them: they do not hold ticket data.
@@ -172,7 +174,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Plan update | `#plan-updates`, newest last |
 | Decision (optional) | `#decisions` |
 | Plan question (optional) | `#plan-questions` |
-| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7) |
+| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7). A branch, MR or PR that the ticket, a comment or an attachment links to, and that belongs to no related ticket, gets a row with `–` as the ticket and `linked` as the relation. |
 | Follow-up | `#follow-ups`, in the order they were agreed (rule 13) |
 | ClickUp comment, change entry | `#clickup-comments`, in date order |
 | ClickUp reply block | `#clickup-replies` |
@@ -269,13 +271,14 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 **Step**
 
 ```html
-<section class="step" id="S4" data-status="open">
+<section class="step" id="S4" data-status="open" data-depends="S2, S3">
   <h3>4. Short step title</h3>
   <p>Requirements: R1, R3. Changes: 3, 4. Acceptance criteria: 2. Files: ... Reuses: ... Checked: ... Assumed: ...</p>
   <ul class="tests"><li>Test: what it proves</li></ul>
   <div class="impl">
     <article class="impl-entry" data-date="2026-10-24">Files, functions, approach, tests</article>
   </div>
+  <script type="text/markdown" class="subtask-text">Only the text to paste.</script>
 </section>
 ```
 
@@ -284,6 +287,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - The `<p>` starts with `Requirements: <refs>.`, then `Changes: <numbers>.` and `Acceptance criteria: <numbers>.` A change number is the number of the item in the change list of the ticket description. An acceptance criterion number counts the items of the acceptance criteria list from 1, struck items included. `Decisions: <refs>.` can follow in the same form. The page links the refs and numbers to their blocks and to the ticket description.
 - After `Reuses:` the `<p>` holds `Checked: ...` and `Assumed: ...` (rule 15.4).
 - `data-date` of an implementation details entry: the date of the entry.
+- `data-depends` and `.subtask-text`: only `/tf-subtasks` writes them (rule 16). `data-depends` holds the refs of the steps that this step depends on, separated by commas; leave it out when there are none. `.subtask-text` comes after `.impl`.
 
 **Plan update**
 
@@ -535,7 +539,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    7. **Answers read.** The ClickUp read time in Last sync is later than the time that the newest question reply was posted, and later than the newest gate event.
    8. **Review.** The plan reviewer, with the scope "completeness", finds no Blocker, or each Blocker that it finds is closed (rule 11.5). Give it this instruction too: "Report as a Blocker each requirement that two developers could build in different ways, and each acceptance criterion that no test can check."
 3. Only `/tf-check-requirements` sets the gate to `complete`, and only after I confirm. It adds a gate event with the date.
-4. **Gate check.** Each loop 2 command starts with it, except `/tf-review-read`, `/tf-review-triage`, `/tf-set-statuses` and `/tf-set-status`. Read `#gate`. If `data-state` is not `complete`, stop. Tell me the reason of the newest gate event and the next loop 1 command. If `#gate` has `data-pending="clickup"`, stop. Tell me to run `/tf-read-answers` first.
+4. **Gate check.** `/tf-subtasks` and each loop 2 command start with it, except `/tf-review-read`, `/tf-review-triage`, `/tf-set-statuses` and `/tf-set-status`. Read `#gate`. If `data-state` is not `complete`, stop. Tell me the reason of the newest gate event and the next loop 1 command. If `#gate` has `data-pending="clickup"`, stop. Tell me to run `/tf-read-answers` first.
 5. **Opening the gate.** Set `data-state="open"` and add a gate event with the reason when any of these happens while the gate is complete:
    - a ticket edit, a new or edited ClickUp comment or a dependency change that changes a requirement (`/tf-read-answers` decides),
    - a review comment with the outcome `requirements` (`/tf-review-triage`),
@@ -604,3 +608,25 @@ A test has value if it **can fail for a reason that a user or a consumer of the 
 3. **Cover every environment.** If the config has per-environment blocks or overrides, list each block the step touches. A change that is missing in one block leaves that environment without it.
 4. **Mark each claim.** In the step, write `Checked:` for what you read in the code, with the file and line, and `Assumed:` for what you did not read. An assumption that decides the design must be read before the step is final, or it becomes a plan question (`Q`) or a question for the ticket creator.
 5. **Check the other end of a value that two places must agree on.** Example: a threshold keyed by queue name must match the key the monitor actually computes. Add a test for it if a mismatch would fail without any error.
+
+## 16. Sub-tasks
+
+When other people build the ticket, `/tf-subtasks` ends the analysis instead of loop 2. It splits the plan into sub-tasks and writes the text of each sub-task for the person who builds it. It writes no code. It runs after the gate is complete (rule 12.4), and only while every step is `open`.
+
+1. **Sub-task.** A step is a sub-task when one person can build it alone:
+   - on its own branch from the base branch, with its own MR, after the sub-tasks that it depends on are merged,
+   - its tests pass on that branch, and its MR can be reviewed and merged alone without breaking the base branch,
+   - it does not change the same code as another sub-task, unless it depends on that sub-task.
+2. **Dependency.** Sub-task A depends on sub-task B when A needs code, data or config that B adds or changes. Write only the dependencies that are needed, because each one stops parallel work. A step does not depend on itself, and the dependencies have no cycle. `check-plan.js` checks the refs and the cycles.
+3. **Split and move.**
+   - Split a step that does more than one sub-task can do, or that two people can build in parallel. The new part is a new step (rule 5.4). Add a plan update to the old step that names what moves to the new step.
+   - When two steps cannot be built apart, move the work of one into the other with a plan update. The step that has no work left gets no sub-task text.
+4. **Sub-task text.** Each step that is a sub-task has a `.subtask-text` (rule 5, "Step"): the description of a ClickUp subtask, as raw Markdown (rule 5.16), without internal ticket flow IDs (rule 5.17). The `<h3>` of the step is the name of the subtask. The text tells the current state: the step with its active plan updates. Write it for a developer who does not know the ticket:
+   - **Introduction**, with no heading: what the sub-task builds and why, and the ticket link (rule 1).
+   - **Depends on**: the names of the sub-tasks that must be merged first, or "none". Its branch starts from the base branch after they are merged.
+   - **Change**: numbered items. Each item is one wanted behavior, with the files and the existing code to use as pointers (`file:line`).
+   - **Acceptance criteria**: a checklist that someone can check from outside the code.
+   - **Tests**: each test and what it proves (rule 14).
+   - **Assumptions**: only when a requirement that it covers uses a default answer (rule 12.8). The default, and that a later answer can change the sub-task.
+5. **Review.** Start the plan reviewer with the scope "sub-tasks". Give it what rule 11.1 lists, rule 5.17 and this instruction: "Check each sub-task: can one developer build, test and merge it on its own branch after the sub-tasks that it depends on are merged? Report as a Blocker: a requirement or an acceptance criterion that no sub-task covers, a missing dependency, a dependency that is not needed, two sub-tasks without a dependency that change the same code, and a sub-task text that leaves a design choice open." Record the findings (rule 11.3). Close each Blocker without a question with a narrow review (rule 11.5). A question for the ticket creator opens the gate (rule 11.3): the next command is `/tf-ask`.
+6. **Done.** The analysis is complete when the review finds no Blocker, or each Blocker is closed. Run `/tf-subtasks` again after a requirement changes (the gate opens, then `/tf-check-requirements` closes it): it writes the sub-task texts again and tells me which texts changed, so that I tell the people who build them.

@@ -13,6 +13,10 @@ The flow has two loops:
    in GitHub or GitLab, round after round, until the MR is merged. It can only start when the gate is
    complete.
 
+When other people build the ticket, **A6 `/tf-subtasks`** runs instead of loop 2. It is analysis only: it
+splits the plan into sub-tasks with their dependencies and writes the text of each sub-task. Each sub-task
+is built by one person, on its own branch and MR.
+
 If the ticket changes, or a review comment disagrees with the requirements, the gate opens again: loop 2
 pauses, loop 1 settles the point, and loop 2 continues where it stopped.
 
@@ -27,6 +31,8 @@ flowchart TD
     A5 -- "something open" --> A3
   end
   A5 == "gate complete" ==> I1
+  A5 == "gate complete, other people build it" ==> A6["A6 Sub-tasks, analysis only<br>/tf-subtasks"]
+  A6 -- "question for the ticket creator" --> A3
   subgraph L2["Loop 2: implementation (GitHub or GitLab)"]
     I1["I1 Branch<br>/tf-branch"] --> I2["I2 Rubber ducky<br>/tf-check-step step"]
     I2 --> I3["I3 Implement<br>/tf-implement step"]
@@ -72,11 +78,12 @@ without one and does not ask.
 
 | Step | Command | Who | What happens |
 |---|---|---|---|
-| A1 Read and analyze | `/tf-analyze <ticket>` | Claude | Reads the ticket, all comments, the attachments (images and files) and the dependent tickets with their branches and MRs, and saves the read in a new plan file. Then analyzes from that file: the requirements, and the plan steps checked against the code. Each unclear point becomes a question. Makes the project file on the first run. If a session ends during the analysis, run it again: it continues from the saved read. |
+| A1 Read and analyze | `/tf-analyze <ticket>` | Claude | Reads the ticket, all comments, the attachments (images and files) and the dependent tickets with their branches and MRs, the branches, MRs and PRs that the ticket links to, and saves the read in a new plan file. Then analyzes from that file: the requirements, and the plan steps checked against the code. Each unclear point becomes a question. Makes the project file on the first run. If a session ends during the analysis, run it again: it continues from the saved read. |
 | A2 Advisory review | `/tf-check-plan <ticket>` | `plan-reviewer` | Checks the requirements and the plan with no context from your session. Gaps become changes or questions. |
 | A3 Questions to post | `/tf-ask <ticket>` | Claude, then you | `plan-reviewer` checks each question. Claude numbers the questions that are still needed as one ClickUp comment. You copy it with the Copy button of "My ClickUp replies" and post it. |
 | A4 Read the answers | `/tf-read-answers <ticket>` | Claude | Reads the ticket again, records the answers and changes, and updates the requirements and the plan. New questions go back to A3. When an answer moves part of the ticket to later work, it offers a follow-up ticket. |
 | A5 Requirements complete? | `/tf-check-requirements <ticket>` | Claude, then you | Checks that nothing is open: every change and criterion covered, no open question, no deciding assumption, no open Blocker from `plan-reviewer` (a Blocker without a question is fixed and closed by a narrow review). You confirm, and the gate is complete. When only posted questions wait for answers, you can continue with their default answers: loop 1 is then "Completed with default assumptions", and a later answer that differs opens the gate again. |
+| A6 Sub-tasks (analysis only) | `/tf-subtasks <ticket>` | Claude, `plan-reviewer`, then you | Instead of loop 2, when other people build the ticket. Splits the plan into sub-tasks: each one can be built, tested and merged alone, on its own branch and MR, after the sub-tasks that it depends on are merged. Sets the dependencies and writes the text of each sub-task (its change, acceptance criteria and tests) with a Copy button in its step card. `plan-reviewer` checks the split until no Blocker is left; a question for the ticket creator goes back to A3. You create the subtasks in ClickUp and paste the texts. After a requirement changes, run it again: it tells you which texts changed. |
 
 ## Loop 2: implementation
 
@@ -117,11 +124,11 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 
 | File | What it is |
 |---|---|
-| `~/.claude/commands/tf-*.md` | The 23 commands. |
+| `~/.claude/commands/tf-*.md` | The 24 commands. |
 | `~/.claude/ticket-flow/rules.md` | All rules. Each command reads it first. |
 | `~/.claude/ticket-flow/plan-template.html`, `follow-up-template.html` | The templates of the plan file and of a follow-up ticket. A plan file holds only the ticket content. Open it in a browser to see the gate and what needs you. |
 | `~/.claude/ticket-flow/plan-view.css`, `plan-view.js` | The view of every plan file: its style and the script that builds the page. A change here changes all plan files. |
-| `~/.claude/ticket-flow/check-plan.js` | Checks a plan file against `rules.md` rule 5. A hook in `~/.claude/settings.json` runs it after each edit of a plan file; `bun ~/.claude/ticket-flow/check-plan.js <plan.html>` runs it by hand. |
+| `~/.claude/ticket-flow/check-plan.js` | Checks a plan file against `rules.md` rule 5. A hook in `~/.claude/settings.json` runs it after each edit of a plan file; `bun ~/.claude/ticket-flow/check-plan.js <plan.html>` runs it by hand. Its tests: `bun test tests/check-plan` in this repository. |
 | `~/.claude/ticket-flow/flow-map.html` | The flow as a metro map: the two loops, the gate, every step with what it reads and writes, and the states. Open it in a browser. |
 | `ticket-flow/examples/plan-example.html` (in this repository only) | An example plan file: a made-up ticket after both loops and one review round, with the MR waiting for review. Open it in a browser from the repository. |
 | `ticket-flow/examples/follow-ups/86c1ffff-email-missing-address.html` (in this repository only) | An example follow-up ticket of that plan file: the email to the customer, which the ticket owner moved to later work. It describes the wanted behavior, not the implementation. |
