@@ -3,11 +3,13 @@
 Set up an Ubuntu development machine on WSL 2 with one script.
 It installs the development tools, and it copies a global Claude Code configuration to `~/.claude`.
 
-To see each item and the tools that it installs, run the script without an option:
+To see the options, each item and the tools that it installs, run the script without an option:
 
 ```bash
 bash setup.sh
 ```
+
+The help of the script is the reference for the options. This file tells only what the help does not.
 
 ## Before you start
 
@@ -35,126 +37,21 @@ bash setup.sh
    bash ~/projects/setup-linux/setup.sh --install
    ```
 
-3. In the menu, select what to install, then press Enter. See
-   [Choose what to install](#choose-what-to-install).
-4. Read the summary at the end of the output. The summary shows the result of each item: `ok`,
-   `FAILED`, or `skipped`. If an item fails, the script continues with the other items. It skips only
-   the items that need the failed item.
+3. In the menu, select what to install, then press Enter.
+4. Restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
+5. Open a new terminal, or run `source ~/.bashrc`.
 
-5. Restart WSL to use the new WSL settings. See [WSL settings](#wsl-settings).
-6. Open a new terminal, or run `source ~/.bashrc`.
-
-The script writes all output to a log file, `/tmp/setup-linux-<user>/install-<date>-<time>.log`. The
-summary shows the path. The log files stay until WSL restarts. If an item fails, look for
-the cause in the log file. Then run the script again. The script skips the tools that are installed.
-
-## Choose what to install
-
-The script shows a menu with the items in groups, for example "Languages and runtimes":
-
-```text
-Select what to install (21 of 23 selected)
-↑↓ move   space select   a all   n none   enter start   q quit   [#] needed
-Languages and runtimes
-  [ ] php             sudo PHP of Ubuntu (php-cli) and common extensions
-  [x] node                 fnm and the newest Node LTS
-  [#] sdkman               SDKMAN, the Java version manager (needed by: java)
-> [x] java                 Temurin JDK 26 27 (the first is the default) (needs: sdkman)
-```
-
-| Key | Effect |
-| --- | --- |
-| `↑` `↓` (or `k` `j`) | Go to the previous or next item |
-| Space | Select or unselect the item |
-| `a` | Select all items |
-| `n` | Unselect all items, except the items that are always installed |
-| Enter | Install the selected items |
-| `q` | Quit. The script changes nothing. |
-
-Some items need other items. When you select an item, the menu also selects the items that it needs.
-For example, `java` needs `sdkman`. The menu shows what it changed at the bottom of the screen.
-
-While a selected item needs an item, you cannot unselect that item. The menu shows it dim, with `[#]`
-and the items that need it, for example `(needed by: java)`. To unselect `sdkman`, unselect `java`
-first.
-
-You cannot unselect `apt` and `shell-config`. The other items need them.
-
-The items that need `sudo` show `sudo` before their description. The script runs them first and asks for your password one
-time. Then it drops `sudo`: the other items run as you.
-
-The script saves your choice in `~/.config/setup-linux/selection`. The next time, the menu starts with
-this choice. Items that are new in the script are selected.
-
-Some items are not selected by default, for example `php`. Select them in the menu if you want them.
-`bash setup.sh` marks them with `[off by default]`. After you select one, the saved choice keeps it
-selected.
-
-To install without the menu, use one of these options:
-
-| Command | What it installs |
-| --- | --- |
-| `bash setup.sh --install --all` | All items. The script saves this choice. |
-| `bash setup.sh --install --only node,java` | Only these items, and the items that they need. The script does not save this choice. |
-| `bash setup.sh --install-missing --all` | Only the items that are not installed completely. See [Install only what is missing](#install-only-what-is-missing). |
-
-The options also work with `--update`. To see the names of the items, run `bash setup.sh`.
-
-If the script does not run in a terminal, for example in a container build, it does not show the menu.
-It installs the saved choice. When there is no saved choice, it installs all items, except the items
-that are not selected by default.
+If an item fails, look for the cause in the log file that the summary shows. Then run the script again.
+The script skips the tools that are installed.
 
 ## Check what is installed
-
-To see which items are installed and which parts are missing, run:
 
 ```bash
 bash ~/projects/setup-linux/setup.sh --check
 ```
 
-The check changes nothing. It does not show the menu, does not ask for your password, and writes no
-log file. It shows each item by group:
-
-```text
-Languages and runtimes
-  php              missing: php-cli, php-curl, ... (not selected)
-  node             ok
-  uv               missing: uv's Python in ~/.local/bin
-```
-
-- `ok`: everything that the item installs is there.
-- `missing: ...`: the parts of the item that are not there.
-- `(not selected)`: the item is not in your saved choice.
-- A yellow note in parentheses: something that the check did not check or that you must do yourself,
-  for example a token that is not set.
-
-At the end, the check shows the versions of the installed tools. The exit code is `1` if an item in
-your saved choice is not installed completely. Otherwise it is `0`.
-
-The check does not go online, so it does not find tools that have a newer version. To get the newer
-versions, run `--update`. See [Update the tools](#update-the-tools).
-
-`--check` also works with `--all` (check all items, as if all were selected) and with `--only node,java`
-(check only these items and the items that they need).
-
-## Install only what is missing
-
-To install only the items that `--check` shows as missing, run:
-
-```bash
-bash ~/projects/setup-linux/setup.sh --install-missing
-```
-
-The script checks the items of your saved choice. Then it shows the menu with only the items that are
-not installed completely selected. It also selects the items that they need, if those are not installed
-completely. An item that they need and that is installed completely is not selected: the items that
-need it run without it. You can change the selection in the menu. When you select an item there, the
-menu also selects only the items that it needs that are not installed completely. If nothing is
-missing, the script installs nothing.
-
-`--install-missing` does not change your saved choice. It works with `--all` (the missing items of all
-items) and with `--only node,java` (the missing items of these items). With these options, it does not
-show the menu. It does not work with `--update`.
+The check changes nothing and does not go online, so it does not find newer versions. To get them, run
+`--update`. To install the missing items, run `--install-missing`.
 
 ## Add the tokens for the Claude Code agents
 
@@ -295,16 +192,6 @@ the script.
 ```bash
 bash ~/projects/setup-linux/setup.sh --update
 ```
-
-The `--update` option shows the menu with all the installed items selected. It updates the selected
-items: fnm, Node, bun, uv, Python, Rust, SDKMAN, Java, Claude Code, the Claude Code plugins, Starship and the AWS CLI.
-It always updates the `apt` packages.
-
-An item that is not installed completely (as `--check` shows) is disabled: the menu shows it dim, with
-`[-]` and `(not installed)`, and you cannot select it. To install it, use `--install-missing`. The
-items that are always installed (`apt`, `shell-config`) always run. `--update --all` updates all
-the installed items. `--update --only a,b` stops when one of the items is not installed completely.
-`--update` does not change the saved choice of the menu.
 
 The update keeps only the default Node version and removes the other Node versions. If a project
 needs an older Node version, run `fnm use` in that project. fnm installs the version again.
