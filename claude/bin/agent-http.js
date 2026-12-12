@@ -9,30 +9,70 @@ import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+/** Exit codes of the scripts: bad arguments, token not set, error answer from the API. */
 export const EXIT = { USAGE: 110, NO_TOKEN: 111, HTTP: 112 };
 
+/**
+ * Writes the message to stderr and stops the script.
+ * @param {number} code The exit code, one of {@link EXIT}.
+ * @param {string} message The text to write.
+ * @returns {never}
+ */
 export function fail(code, message) {
   process.stderr.write(`${message}\n`);
   process.exit(code);
 }
 
+/**
+ * Stops the script with the usage text and exit code {@link EXIT.USAGE}.
+ * @param {string} text The usage text, without the `usage: ` prefix.
+ * @returns {never}
+ */
 export function usage(text) {
   fail(EXIT.USAGE, `usage: ${text}`);
 }
 
+/**
+ * Reads a token from the environment. Stops the script with {@link EXIT.NO_TOKEN} when it is not set.
+ * @param {string} name The name of the environment variable, for example `GITHUB_TOKEN`.
+ * @returns {string} The token. Never print it.
+ */
 export function token(name) {
   const value = process.env[name];
   if (!value) fail(EXIT.NO_TOKEN, `${name} is not set.`);
   return value;
 }
 
+/**
+ * Checks a value against a pattern. Stops the script with {@link EXIT.USAGE} when it does not match.
+ * @param {unknown} value The value to check. It must be a string.
+ * @param {RegExp} pattern The pattern that the whole value must match.
+ * @param {string} what The name of the value for the error message.
+ * @returns {string} The value.
+ */
 export function check(value, pattern, what) {
   if (typeof value !== 'string' || !pattern.test(value)) fail(EXIT.USAGE, `Invalid ${what}: ${value ?? '(missing)'}`);
   return value;
 }
 
-// Splits argv into positionals and the options named in `allowed`: --all is a flag; --fields,
-// --limit, --tail and --part are checked; any other option (--accept) is kept as text.
+/**
+ * @typedef {object} Options
+ * @property {boolean} [all] `--all`: read every page.
+ * @property {string[]} [fields] `--fields a,b.c`: the dotted fields to keep.
+ * @property {number} [limit] `--limit N`: keep the first N items of a list.
+ * @property {number} [tail] `--tail N`: keep the last N lines of a text.
+ * @property {number} [part] `--part N`: print part N of a long output.
+ * @property {string} [accept] `--accept`: any other option, kept as text.
+ */
+
+/**
+ * Splits argv into positionals and the options named in `allowed`: --all is a flag; --fields,
+ * --limit, --tail and --part are checked; any other option (--accept) is kept as text.
+ * Stops the script with {@link EXIT.USAGE} for an option that is not allowed or has no value.
+ * @param {string[]} argv The arguments after the script path.
+ * @param {string[]} allowed The option names without `--`.
+ * @returns {{ positional: string[], options: Options }}
+ */
 export function parseArgs(argv, allowed) {
   const positional = [];
   const options = {};
@@ -57,9 +97,14 @@ export function parseArgs(argv, allowed) {
   return { positional, options };
 }
 
-// Builds the request URL for a caller-given path and refuses anything outside the API base.
-// Git Bash rewrites an argument that starts with `/` into a Windows path, and the URL parser
-// resolves `..`, `%2e%2e` and `\`, so the check runs on the parsed URL.
+/**
+ * Builds the request URL for a caller-given path and refuses anything outside the API base.
+ * Git Bash rewrites an argument that starts with `/` into a Windows path, and the URL parser
+ * resolves `..`, `%2e%2e` and `\`, so the check runs on the parsed URL.
+ * @param {string} base The API base URL, with a trailing `/`.
+ * @param {string} path The path relative to the base, with an optional query.
+ * @returns {URL}
+ */
 export function apiUrl(base, path) {
   check(path, /^[A-Za-z0-9/_.~%=&?,:+@-]+$/, 'path');
   const baseUrl = new URL(base);
@@ -70,10 +115,24 @@ export function apiUrl(base, path) {
   return url;
 }
 
+/**
+ * The path and query of a URL, without the origin, for error messages.
+ * @param {URL} url
+ * @returns {string}
+ */
 const shortPath = (url) => `${url.pathname}${url.search}`;
 
-// GET with the auth headers. A redirect is followed with the headers only within the same origin.
-// With `bareRedirect`, a redirect to another origin (a signed log URL) is followed once without them.
+/**
+ * GET with the auth headers. A redirect is followed with the headers only within the same origin.
+ * With `bareRedirect`, a redirect to another origin (a signed log URL) is followed once without them.
+ * Stops the script with {@link EXIT.HTTP} for an error answer, unless `soft` is set.
+ * @param {URL | string} url The request URL.
+ * @param {Record<string, string>} headers The request headers, with the token.
+ * @param {object} [settings]
+ * @param {boolean} [settings.bareRedirect] Follow one https redirect to another origin, without the headers.
+ * @param {boolean} [settings.soft] Return null for an error answer, so that the caller can try another route.
+ * @returns {Promise<Response | null>} The response; null only when `soft` is set and the request failed.
+ */
 export async function get(url, headers, { bareRedirect = false, soft = false } = {}) {
   let current = new URL(url);
   for (let hop = 0; hop < 5; hop++) {
@@ -106,10 +165,21 @@ export async function get(url, headers, { bareRedirect = false, soft = false } =
   fail(EXIT.HTTP, `Too many redirects for ${shortPath(url)}.`);
 }
 
+/**
+ * GET a URL and parse the JSON answer.
+ * @param {URL | string} url The request URL.
+ * @param {Record<string, string>} headers The request headers, with the token.
+ * @returns {Promise<any>}
+ */
 export async function getJson(url, headers) {
   return json(await get(url, headers));
 }
 
+/**
+ * Parses the body of a response as JSON. Stops the script with {@link EXIT.HTTP} when it is not JSON.
+ * @param {Response} response
+ * @returns {Promise<any>}
+ */
 export async function json(response) {
   const text = await response.text();
   try {
@@ -119,15 +189,23 @@ export async function json(response) {
   }
 }
 
-// Reads a JSON or text response; JSON is parsed, anything else is returned as text.
+/**
+ * Reads a JSON or text response; JSON is parsed, anything else is returned as text.
+ * @param {Response} response
+ * @returns {Promise<any>} The parsed JSON, or the text.
+ */
 export async function body(response) {
   const type = response.headers.get('content-type') ?? '';
   return type.includes('json') ? json(response) : response.text();
 }
 
-// A list endpoint answers with an array, or with an object that wraps one array next to its
-// `total_count` (GitHub's `items`, `check_runs`, `workflow_runs`, `statuses`). Returns that array,
-// or null when there is none.
+/**
+ * A list endpoint answers with an array, or with an object that wraps one array next to its
+ * `total_count` (GitHub's `items`, `check_runs`, `workflow_runs`, `statuses`). Returns that array,
+ * or null when there is none.
+ * @param {unknown} data A parsed JSON answer.
+ * @returns {any[] | null}
+ */
 export function listOf(data) {
   if (Array.isArray(data)) return data;
   if (data && typeof data === 'object' && 'total_count' in data) {
@@ -137,7 +215,11 @@ export function listOf(data) {
   return null;
 }
 
-// Runs a script's main function; a network failure exits 112 like an HTTP error.
+/**
+ * Runs a script's main function; a network failure exits 112 like an HTTP error.
+ * @param {() => Promise<void>} main
+ * @returns {Promise<void>}
+ */
 export async function run(main) {
   try {
     await main();
@@ -146,11 +228,22 @@ export async function run(main) {
   }
 }
 
+/**
+ * Reads a dotted field of a value. A missing step gives `undefined` or `null`.
+ * @param {any} value
+ * @param {string} path For example `user.login`.
+ * @returns {any}
+ */
 function pick(value, path) {
   return path.split('.').reduce((v, key) => (v == null ? v : v[key]), value);
 }
 
-// Keeps only the given dotted fields of an object, or of each object in an array.
+/**
+ * Keeps only the given dotted fields of an object, or of each object in an array.
+ * @param {any} data An object or an array of objects.
+ * @param {string[]} [fields] The dotted fields. Without them, the data is returned unchanged.
+ * @returns {any}
+ */
 export function project(data, fields) {
   if (!fields) return data;
   const one = (item) => Object.fromEntries(fields.map((f) => [f, pick(item, f)]));
@@ -161,6 +254,14 @@ export function project(data, fields) {
 // longer than this is printed in parts, one part per call, chosen with --part N.
 const PART_CHARS = 25000;
 
+/**
+ * Cuts a text into parts of at most {@link PART_CHARS} characters, at line ends where possible, and
+ * prints one part with a footer that names the next part. Stops the script with {@link EXIT.USAGE}
+ * when the part does not exist.
+ * @param {string} text
+ * @param {number} [part] The part to print, from 1.
+ * @returns {void}
+ */
 function writeParts(text, part = 1) {
   const parts = [];
   let current = '';
@@ -182,7 +283,12 @@ function writeParts(text, part = 1) {
   process.stdout.write(`${parts[part - 1]}${footer}\n`);
 }
 
-// Applies --fields, --limit and --tail, then prints JSON or text, in parts when it is long.
+/**
+ * Applies --fields, --limit and --tail, then prints JSON or text, in parts when it is long.
+ * @param {any} data A text, or a value to print as JSON.
+ * @param {Options} [options] The parsed options; `fields` and `limit` apply to JSON, `tail` to text.
+ * @returns {void}
+ */
 export function print(data, { fields, limit, tail, part } = {}) {
   if (typeof data === 'string') {
     // A log ends with a newline; without trimming it, --tail N would keep N-1 lines and a blank.
@@ -198,8 +304,17 @@ export function print(data, { fields, limit, tail, part } = {}) {
   writeParts(JSON.stringify(project(out, fields), null, 2), part);
 }
 
-// ISO 8601 UTC without milliseconds, from a Date, an ISO string or Unix milliseconds.
+/**
+ * ISO 8601 UTC without milliseconds, from a Date, an ISO string or Unix milliseconds.
+ * @param {Date | string | number} value Unix milliseconds can also come as a string of digits.
+ * @returns {string} For example `2026-12-12T09:30:00Z`.
+ */
 export const isoSeconds = (value) => new Date(typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/**
+ * The current time as ISO 8601 UTC without milliseconds.
+ * @returns {string}
+ */
 export const now = () => isoSeconds(new Date());
 
 // Attachments. A download goes to one fixed folder, <tmp>/agent-attachments/<service>/, under a name
@@ -207,7 +322,14 @@ export const now = () => isoSeconds(new Date());
 // chooses. The agent prints the local path; the caller reads the file. The file is data, not code.
 const MAX_BYTES = 50 * 1024 * 1024;
 
-// Parses a URL the caller or a fetched page named: https only, no credentials, host passes `hostOk`.
+/**
+ * Parses a URL the caller or a fetched page named: https only, no credentials, host passes `hostOk`.
+ * Stops the script with {@link EXIT.USAGE} when one of these checks fails.
+ * @param {string} value The URL.
+ * @param {(hostname: string) => boolean} hostOk Tells if the host is an allowed attachment host.
+ * @param {string} what The name of the value for the error message.
+ * @returns {URL}
+ */
 export function httpsUrl(value, hostOk, what) {
   let url;
   try {
@@ -221,7 +343,11 @@ export function httpsUrl(value, hostOk, what) {
   return url;
 }
 
-// The last path segment of a URL as a file name.
+/**
+ * The last path segment of a URL as a file name, %-decoded when possible.
+ * @param {URL | string} url
+ * @returns {string} The name, or `file` when the path is empty.
+ */
 export function nameFromUrl(url) {
   const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? 'file';
   try {
@@ -231,7 +357,23 @@ export function nameFromUrl(url) {
   }
 }
 
-// Saves a response body and returns {path, bytes, content_type, source}.
+/**
+ * @typedef {object} Download
+ * @property {string} path The local path of the saved file.
+ * @property {number} bytes The size of the file.
+ * @property {string} content_type The content type of the answer, or `unknown`.
+ * @property {string} source The source of the file, as the caller gave it.
+ */
+
+/**
+ * Saves a response body to <tmp>/agent-attachments/<service>/. Stops the script with
+ * {@link EXIT.HTTP} when the body is larger than {@link MAX_BYTES}.
+ * @param {string} service The folder of the service: `clickup`, `gitlab` or `github`.
+ * @param {Response} response The answer with the file.
+ * @param {string} name The file name; the script sanitizes it.
+ * @param {URL | string} source The source; its hash makes the saved name unique.
+ * @returns {Promise<Download>}
+ */
 export async function saveDownload(service, response, name, source) {
   const length = Number(response.headers.get('content-length') ?? 0);
   if (length > MAX_BYTES) fail(EXIT.HTTP, `${name} is ${length} bytes; the limit is ${MAX_BYTES}.`);
@@ -242,13 +384,26 @@ export async function saveDownload(service, response, name, source) {
   return { path, bytes: data.length, content_type: response.headers.get('content-type') ?? 'unknown', source: String(source) };
 }
 
-// Saves a text the script rendered (a full ticket read) to <tmp>/agent-output/<service>/<name>, for
-// the caller to read, and returns the path. `name` is built by the script from checked values.
+/**
+ * Saves a text the script rendered (a full ticket read) to <tmp>/agent-output/<service>/<name>, for
+ * the caller to read, and returns the path. `name` is built by the script from checked values.
+ * @param {string} service The folder of the service: `clickup`, `gitlab` or `github`.
+ * @param {string} name The file name.
+ * @param {string} text
+ * @returns {string} The local path.
+ */
 export function saveText(service, name, text) {
   return savePrivate('agent-output', service, name, text);
 }
 
-// Writes `data` to <tmp>/<folder>/<service>/<name>, readable only by this user.
+/**
+ * Writes `data` to <tmp>/<folder>/<service>/<name>, readable only by this user.
+ * @param {string} folder `agent-attachments` or `agent-output`.
+ * @param {string} service The folder of the service.
+ * @param {string} name The file name.
+ * @param {string | Buffer} data
+ * @returns {string} The local path.
+ */
 function savePrivate(folder, service, name, data) {
   const dir = join(tmpdir(), folder, service);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -258,7 +413,11 @@ function savePrivate(folder, service, name, data) {
   return path;
 }
 
-// Markdown link and image targets in a text: [name](target) and ![alt](target), with the name.
+/**
+ * Markdown link and image targets in a text: [name](target) and ![alt](target), with the name.
+ * @param {unknown} [text]
+ * @returns {{ name: string, target: string }[]}
+ */
 export function markdownLinks(text = '') {
   const found = [];
   for (const m of String(text).matchAll(/!?\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)/g)) found.push({ name: m[1], target: m[2] });
