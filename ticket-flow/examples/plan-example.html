@@ -30,7 +30,7 @@
 <section id="last-sync" class="box">
   <h2>Last sync</h2>
   <p>Ticket ID: <code>86c1abcd</code> · Description last updated: <span id="desc-updated">2026-11-25T14:02:11Z</span> · Description read: <span id="desc-read">2026-12-02T09:15:42Z</span></p>
-  <p>ClickUp last read: <span id="clickup-read">2026-12-02T09:15:42Z</span> · Source code last read: <span id="source-read">2026-12-02T09:20:31Z</span></p>
+  <p>Ticket last read: <span id="clickup-read">2026-12-02T09:15:42Z</span> · Source code last read: <span id="source-read">2026-12-02T09:20:31Z</span></p>
   <p>Project folder: <code id="project-dir">/home/lena/projects/shop-core</code> · Repository: <code id="repo">laravel/shop/shop-core</code></p>
   <details><summary>Description as read</summary><div id="description"><script type="text/markdown">Orders from the marketplace sometimes arrive without a shipping address. The import rejects them today, so they are lost until someone re-sends them by hand. The address usually follows a few hours later through the address webhook.
 
@@ -232,11 +232,11 @@ The deploy adds the status `address_missing` to the state config; no migration. 
 - [x] Relevant checks pass
 - [x] The validation evidence is included
 - [x] Rollout and recovery are clear</script>
-  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ClickUp ticket.</p>
+  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ticket.</p>
   <script type="text/markdown" class="mr-release">POST RELEASE STEPS
 
 1. In the marketplace dashboard, re-send the orders that the import rejected for a missing address since 2026-11-18. They are now imported as `address_missing`.</script>
-  <p class="mr-meta mr-note-meta">ClickUp comment for the first push, to post after the push (I7). Not for pushes after review comments.</p>
+  <p class="mr-meta mr-note-meta">Ticket comment for the first push, to post after the push (I7). Not for pushes after review comments.</p>
   <script type="text/markdown" class="mr-note">BRANCH PUSHED (Ready for Code Review)
 
 MR: https://gitlab.com/laravel/shop/shop-core/-/merge_requests/2931
@@ -300,7 +300,7 @@ Reviewer Assigned: Felix</script>
   </section>
 </div></section>
 
-<section class="box"><h2>ClickUp comments</h2><div id="clickup-comments">
+<section class="box"><h2>Ticket comments</h2><div id="clickup-comments">
   <article class="comment" id="CC1" data-kind="comment" data-id="cu-90001" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90001" data-author="Nora"
            data-created="2026-11-20T08:12:00Z" data-updated="2026-11-20T08:12:00Z" data-read="2026-11-24T09:35:28Z" data-outcome="in plan">Please make sure the admins can find these orders.</article>
   <article class="comment" id="CC2" data-kind="comment" data-id="cu-90003" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90003" data-author="Felix"
@@ -321,7 +321,7 @@ Reviewer Assigned: Felix</script>
            data-created="2026-12-02T08:58:00Z" data-updated="2026-12-02T08:58:00Z" data-read="2026-12-02T09:15:28Z" data-outcome="answer">1a, keep them like a missing address.</article>
 </div></section>
 
-<section class="box"><h2>My ClickUp replies</h2><div id="clickup-replies">
+<section class="box"><h2>My ticket replies</h2><div id="clickup-replies">
   <div class="reply" id="CR1" data-kind="question" data-for="Nora" data-posted="yes" data-answered="yes" data-url="https://app.clickup.com/t/90000001/86c1abcd?comment=cu-90010">
     <script type="text/markdown" class="reply-text">1. When the address comes later through the webhook, the order stays `address_missing`. What should happen?
    - a) Complete it: store the address, move the order to `open`.

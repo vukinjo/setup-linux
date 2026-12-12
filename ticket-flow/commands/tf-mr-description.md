@@ -1,5 +1,5 @@
 ---
-description: I6 and I16 (loop 2). Write or update the MR description and the ClickUp comment for the first push in the plan file.
+description: I6 and I16 (loop 2). Write or update the MR description and the ticket comment for the first push in the plan file.
 argument-hint: [ticket]
 ---
 
@@ -16,7 +16,7 @@ The first argument is the ticket number. It is optional: without it, find the ti
 7a. Decide if the changes need steps by hand before or after the deploy (the "Pre-release steps, Post-release steps" item of "How to fill it in"). Look at the changes of the ticket branch: new or changed environment variables and config values, settings in other systems, commands, scripts and data changes that the deploy does not run.
    - If they do, write the steps in the release step sections of `.mr-text`, and the same steps in the `.mr-release` block after `.mr-text` (rules.md rule 5, "MR description"). Add the block if it does not exist.
    - If they do not, delete both release step sections and remove the `.mr-release` block with its `.mr-release-meta` line.
-   - Tell me the steps, or that the changes need none. Tell me to paste the steps into the ClickUp ticket when they are new or changed.
+   - Tell me the steps, or that the changes need none. Tell me to paste the steps into the ticket when they are new or changed.
 8. Set `data-written="yes"` on `#mr`.
-9. Fill in `.mr-note`, the ClickUp comment for the first push, only before the first push. Keep its three lines. Write the MR link in the `MR:` line if the MR exists, otherwise keep the placeholder. Ask me who the reviewer is and write the name in the `Reviewer Assigned:` line. If I do not know yet, keep the placeholder. After the first push, change only a placeholder.
+9. Fill in `.mr-note`, the ticket comment for the first push, only before the first push. Keep its three lines. Write the MR link in the `MR:` line if the MR exists, otherwise keep the placeholder. Ask me who the reviewer is and write the name in the `Reviewer Assigned:` line. If I do not know yet, keep the placeholder. After the first push, change only a placeholder.
 10. Obey rule 10 of the reply rules (rules.md rule 10).

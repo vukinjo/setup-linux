@@ -11,7 +11,7 @@
   Replace {{TICKET}} with this ticket's number and {{FOLLOW_UP}} with the follow-up ticket's number, or with "xxxxx" while it does not exist yet.
   Do not change the <style> or the last <script>. Fill in each part; write "none" where a part does not apply.
   The text to paste and the current description are raw Markdown in <script type="text/markdown">: no escaping.
-  The ticket box has the parts of a ClickUp ticket description, in the same order: introduction, Why, Change,
+  The ticket box has the parts of a ticket description, in the same order: introduction, Why, Change,
   Acceptance criteria. The text to paste is that box as Markdown.
 -->
 <style>
@@ -61,7 +61,7 @@ ul.checks { list-style: none; padding-left: 0; }
     <ul id="links">
       <li>Follow-up ticket: <a href="https://app.clickup.com/t/{{FOLLOW_UP}}">{{FOLLOW_UP}}</a> (write "not created yet" while the file is xxxxx-…)</li>
       <li>This ticket: <a href="https://app.clickup.com/t/{{TICKET}}">{{TICKET}}</a></li>
-      <li>Came from: the ClickUp comment, or the review thread with the link to its first comment</li>
+      <li>Came from: the ticket comment, or the review thread with the link to its first comment</li>
       <li>The ticket flow: <a href="../../../.claude/ticket-flow/README.md">README.md</a></li>
     </ul>
   </div>
@@ -88,7 +88,7 @@ ul.checks { list-style: none; padding-left: 0; }
 
 <section class="box" id="questions">
   <h2>Questions for the ticket owner</h2>
-  <div class="meta">Not part of the ticket description. I ask them in a ClickUp comment.</div>
+  <div class="meta">Not part of the ticket description. I ask them in a ticket comment.</div>
   <ol>
     <li>Questions to answer before the work starts.</li>
   </ol>
@@ -98,7 +98,7 @@ ul.checks { list-style: none; padding-left: 0; }
      Then the text to paste below is only the addition to its description. Remove this section otherwise. -->
 <section class="box" id="current">
   <h2>Current description (verbatim)</h2>
-  <script type="text/markdown" class="current-text">The follow-up ticket's description as ClickUp shows it now.</script>
+  <script type="text/markdown" class="current-text">The follow-up ticket's description as the ticketing system shows it now.</script>
 </section>
 
 <section class="box paste" id="paste">
@@ -106,7 +106,7 @@ ul.checks { list-style: none; padding-left: 0; }
     <h2>Text to paste</h2>
     <button class="copy" type="button">Copy</button>
   </div>
-  <div class="meta">The ticket box as Markdown, or only the addition when the ticket exists already. You paste it into ClickUp.</div>
+  <div class="meta">The ticket box as Markdown, or only the addition when the ticket exists already. You paste it into the ticketing system.</div>
   <script type="text/markdown" class="paste-text">Introduction.
 
 ## Why

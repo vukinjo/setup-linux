@@ -21,4 +21,4 @@ The first argument is the ticket number. It is optional: without it, find the ti
     - the sub-tasks in an order that obeys the dependencies, each with its ref, its name and the sub-tasks it depends on,
     - the sub-tasks that can start now, in parallel,
     - when sub-task texts existed before (step 4): the texts that changed, are new or were removed,
-    - that each sub-task text has a Copy button in its step card of the plan file. I create the subtasks in ClickUp and paste the texts.
+    - that each sub-task text has a Copy button in its step card of the plan file. I create the sub-tasks in the ticketing system and paste the texts.

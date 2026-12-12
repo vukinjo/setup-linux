@@ -12,7 +12,7 @@
 -->
 <style> or the last <script>. Fill in each part; write "none" where a part does not apply.
   The text to paste and the current description are raw Markdown in <script type="text/markdown">: no escaping.
-  The ticket box has the parts of a ClickUp ticket description, in the same order: introduction, Why, Change,
+  The ticket box has the parts of a ticket description, in the same order: introduction, Why, Change,
   Acceptance criteria. The text to paste is that box as Markdown.
 -->
 <style>
@@ -98,7 +98,7 @@ ul.checks { list-style: none; padding-left: 0; }
 
 <section class="box" id="questions">
   <h2>Questions for the ticket owner</h2>
-  <div class="meta">Not part of the ticket description. I ask them in a ClickUp comment.</div>
+  <div class="meta">Not part of the ticket description. I ask them in a ticket comment.</div>
   <ol>
     <li>The address often arrives a few hours after the order. When should the email go out?
       <ul>
@@ -119,7 +119,7 @@ ul.checks { list-style: none; padding-left: 0; }
     <h2>Text to paste</h2>
     <button class="copy" type="button">Copy</button>
   </div>
-  <div class="meta">The ticket box as Markdown. You paste it into ClickUp.</div>
+  <div class="meta">The ticket box as Markdown. You paste it into the ticketing system.</div>
   <script type="text/markdown" class="paste-text">Ticket 86c1abcd keeps marketplace orders that arrive without a shipping address, with the status `address_missing`, and completes them when the address webhook brings the address. Its last acceptance criterion, an email that asks the customer for the address, moved to this ticket, because the email template needs marketing first. This ticket depends on 86c1abcd being merged.
 
 ## Why

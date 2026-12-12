@@ -80,7 +80,7 @@ tr.sep td{border-bottom:2px solid var(--ink)}
     <div class="head">
       <div>
         <h1>Ticket flow map</h1>
-        <p class="lead">Two loops take a ClickUp ticket to a merged MR. Loop 1 asks in ClickUp until the requirements are complete; only then does loop 2 build, open the MR and work through the review rounds on GitHub or GitLab.</p>
+        <p class="lead">Two loops take a ticket to a merged MR. Loop 1 asks in the ticketing system until the requirements are complete; only then does loop 2 build, open the MR and work through the review rounds on GitHub or GitLab.</p>
       </div>
       <div class="figs">
         <div><b>2</b><span>loops, joined by one gate</span></div>
@@ -125,15 +125,15 @@ tr.sep td{border-bottom:2px solid var(--ink)}
           <li>No question for the ticket creator is unposted or waiting for an answer.</li>
           <li>Every plan question has an answer or an accepted default.</li>
           <li>No step rests on an assumption that decides the design.</li>
-          <li>No plan update is on hold for a ClickUp question.</li>
-          <li>ClickUp was read after the last question was posted.</li>
+          <li>No plan update is on hold for a ticket question.</li>
+          <li>The ticket was read after the last question was posted.</li>
           <li><code>plan-reviewer</code> finds no requirement that two developers could build differently.</li>
         </ol>
       </div>
       <div>
         <h3>Three things open it again</h3>
         <ol class="checks">
-          <li>A4 finds that a ClickUp change (a ticket edit, a new or edited comment, a dependency change) changes a requirement. I9 only pauses loop 2 until A4 has looked; a change that touches no requirement lets loop 2 go on.</li>
+          <li>A4 finds that a ticket change (a ticket edit, a new or edited comment, a dependency change) changes a requirement. I9 only pauses loop 2 until A4 has looked; a change that touches no requirement lets loop 2 go on.</li>
           <li>I10 marks a review comment <code>requirements</code>: it disagrees with the ticket. A question for the ticket creator goes to A3.</li>
           <li>A review agent finds a question that only the ticket creator can answer.</li>
         </ol>
@@ -146,7 +146,7 @@ tr.sep td{border-bottom:2px solid var(--ink)}
 <section class="band alt">
   <div class="wrap">
     <h2>The plan file is the only shared memory</h2>
-    <p>Steps never pass data to each other directly: each one reads <code>~/ticket-flow/&lt;ticket&gt;/plan.html</code> and adds to it. Loop 1 writes the ClickUp side and the requirements; loop 2 writes the code side and the review threads. A1 saves its read of the ticket in the plan file before it analyzes, so the analysis can continue in a new session.</p>
+    <p>Steps never pass data to each other directly: each one reads <code>~/ticket-flow/&lt;ticket&gt;/plan.html</code> and adds to it. Loop 1 writes the ticket side and the requirements; loop 2 writes the code side and the review threads. A1 saves its read of the ticket in the plan file before it analyzes, so the analysis can continue in a new session.</p>
     <div class="scroll"><table id="matrix"></table></div>
   </div>
 </section>
@@ -159,7 +159,7 @@ tr.sep td{border-bottom:2px solid var(--ink)}
         <h3>The gate</h3>
         <div class="flow"><span class="chip hold">open</span><span class="arr">A5 checks pass, you confirm</span><span class="chip ok">complete</span></div>
         <div class="flow"><span class="chip ok">complete</span><span class="arr">A4, I10 or a review agent</span><span class="chip hold">open</span></div>
-        <div class="flow"><span class="chip ok">complete</span><span class="arr">I9: ClickUp changed</span><span class="chip hold">complete, paused</span><span class="arr">A4: no requirement changed</span><span class="chip ok">complete</span></div>
+        <div class="flow"><span class="chip ok">complete</span><span class="arr">I9: ticket changed</span><span class="chip hold">complete, paused</span><span class="arr">A4: no requirement changed</span><span class="chip ok">complete</span></div>
         <p class="note">Each change of the state adds a gate event with its reason and date. The pause is a mark on the gate, not a new state: it needs no new confirmation.</p>
       </div>
       <div>
@@ -176,7 +176,7 @@ tr.sep td{border-bottom:2px solid var(--ink)}
         <h3>A plan update</h3>
         <div class="flow"><span class="chip">not implemented</span><span class="arr">I3 or I14</span><span class="chip ok">implemented</span></div>
         <div class="flow"><span class="chip hold">on hold</span><span class="arr">answer accepts</span><span class="chip">not implemented</span><span class="arr">answer declines</span><span class="chip no">dropped</span></div>
-        <p class="note">A4 lifts holds for ClickUp answers, I10 for answers on a review thread.</p>
+        <p class="note">A4 lifts holds for answers in the ticket, I10 for answers on a review thread.</p>
       </div>
     </div>
   </div>
@@ -188,10 +188,10 @@ const P={u:"var(--u)",b:"var(--b)",s:"var(--s)",y:"var(--y)"};
 const L1=[
  {id:"A1",n:"Read and analyze",p:"u",m:"gate",cmd:"/tf-analyze <ticket>",ag:"clickup · source agent",reads:"The ticket, every comment and reply, the dependent tickets, their branches and MRs; then, for the analysis, only the read saved in the plan file, and the code each step depends on.",writes:"First the read: plan.html with the description, comments, dependencies, last sync and gate event 'loop 1 started'. Then the analysis: requirements (clear or open), steps, problem text, comment outcomes, a question for each unclear point. First run in a project: the project file.",wait:"First run only: you confirm the project values and give the missing ones.",next:"A2. If the session ends during the analysis, run it again: it continues from the saved read."},
  {id:"A2",n:"Advisory review",p:"u",m:"st",cmd:"/tf-check-plan <ticket>",ag:"plan-reviewer · clickup",reads:"Requirements and the whole plan, summaries of the dependent tickets.",writes:"Changed requirements, plan updates, question replies, comment outcomes.",wait:"",next:"A3 if there are questions, otherwise A5."},
- {id:"A3",n:"Post questions",p:"u",m:"gate",cmd:"/tf-ask <ticket>",ag:"plan-reviewer · clickup",reads:"Every unposted question for the ticket creator.",writes:"The question replies as one ClickUp comment, copied with the Copy button of My ClickUp replies; posted marks once you confirm.",wait:"You decide on questions judged not needed, post the comment and confirm.",next:"A4, once the answers are in ClickUp."},
+ {id:"A3",n:"Post questions",p:"u",m:"gate",cmd:"/tf-ask <ticket>",ag:"plan-reviewer · clickup",reads:"Every unposted question for the ticket creator.",writes:"The question replies as one ticket comment, copied with the Copy button of My ticket replies; posted marks once you confirm.",wait:"You decide on questions judged not needed, post the comment and confirm.",next:"A4, once the answers are in the ticketing system."},
  {id:"A4",n:"Read answers",p:"u",m:"st",cmd:"/tf-read-answers <ticket>",ag:"clickup · source agent · plan-reviewer",reads:"The ticket, comments, replies and dependencies again.",writes:"Answers, requirements set clear or rewritten, holds lifted or updates dropped, new plan updates or steps, conflict questions, last sync. Work that the owner moves to later becomes a dropped requirement and, when you agree, an entry in Follow-ups (/tf-follow-up writes its file).",wait:"",next:"A3 for new questions, otherwise A5."},
  {id:"A5",n:"Complete?",p:"y",m:"dia",cmd:"/tf-check-requirements <ticket>",ag:"plan-reviewer",reads:"Requirements, questions, plan questions, Assumed lines, holds, read times; the narrow review of each Blocker fix.",writes:"Gate complete and a gate event, after you confirm.",wait:"You confirm that the requirements are complete.",next:"I1, or the loop 2 command stored when the gate reopened. A6 instead of loop 2 when other people build the ticket."},
- {id:"A6",n:"Sub-tasks",p:"u",m:"gate",cmd:"/tf-subtasks <ticket>",ag:"plan-reviewer",reads:"The steps, their active plan updates, the requirements and the code that the steps name. Runs only after the gate is complete and while every step is open.",writes:"Split steps with plan updates, the dependencies of each step, the text of each sub-task with a Copy button, the problem text. No code.",wait:"You choose between valid splits, create the subtasks in ClickUp and paste the texts.",next:"Nothing: the analysis is complete. A3 if the review finds a question for the ticket creator. Run it again after a requirement changes."}
+ {id:"A6",n:"Sub-tasks",p:"u",m:"gate",cmd:"/tf-subtasks <ticket>",ag:"plan-reviewer",reads:"The steps, their active plan updates, the requirements and the code that the steps name. Runs only after the gate is complete and while every step is open.",writes:"Split steps with plan updates, the dependencies of each step, the text of each sub-task with a Copy button, the problem text. No code.",wait:"You choose between valid splits, create the sub-tasks in the ticketing system and paste the texts.",next:"Nothing: the analysis is complete. A3 if the review finds a question for the ticket creator. Run it again after a requirement changes."}
 ];
 const L2=[
  {id:"I1",n:"Branch",p:"b",m:"gate",cmd:"/tf-branch <ticket>",ag:"",reads:"Base branch and branch pattern of the project file, dependencies.",writes:"The local branch, its name and base in dependencies.",wait:"You pull if the base is behind; you see the branch name first.",next:"I2 for the first step."},
@@ -199,13 +199,13 @@ const L2=[
  {id:"I3",n:"Implement",p:"b",m:"st",cmd:"/tf-implement <ticket> <step>",ag:"",reads:"The latest implementation details entry.",writes:"Code and tests; status implemented, not pushed; plan updates implemented.",wait:"",next:"I2 for the next step; after the last one I4 starts by itself."},
  {id:"I4",n:"Code review",p:"b",m:"st",cmd:"/tf-code-review <ticket>",ag:"/code-review",reads:"The ticket branch against its base, committed or not.",writes:"Fixes through the test loop, a list of findings.",wait:"",next:"I5."},
  {id:"I5",n:"Commits",p:"b",m:"gate",cmd:"/tf-commit-plan <ticket>",ag:"",reads:"Uncommitted changes; Before the MR, title pattern, local files of the project file.",writes:"Before-the-MR files, commits/commit-plan.md, commits/commits.sh.",wait:"You approve the groups and titles.",next:"I6. Claude never runs the script."},
- {id:"I6",n:"MR description",p:"b",m:"gate",cmd:"/tf-mr-description <ticket>",ag:"source agent",reads:"Requirements, plan, branch changes, commit plan, MR rules; the MR if it exists.",writes:"MR text and the first-push ClickUp comment; the MR in dependencies.",wait:"You name the reviewer.",next:"I7."},
- {id:"I7",n:"Push, open MR",p:"b",m:"you",cmd:"none",ag:"you",reads:"commits.sh.",writes:"Commits, push, the MR, the ClickUp comment.",wait:"All of it is yours.",next:"I8."},
+ {id:"I6",n:"MR description",p:"b",m:"gate",cmd:"/tf-mr-description <ticket>",ag:"source agent",reads:"Requirements, plan, branch changes, commit plan, MR rules; the MR if it exists.",writes:"MR text and the first-push ticket comment; the MR in dependencies.",wait:"You name the reviewer.",next:"I7."},
+ {id:"I7",n:"Push, open MR",p:"b",m:"you",cmd:"none",ag:"you",reads:"commits.sh.",writes:"Commits, push, the MR, the ticket comment.",wait:"All of it is yours.",next:"I8."},
  {id:"I8",n:"Statuses",p:"b",m:"gate",cmd:"/tf-set-statuses <ticket>",ag:"",reads:"Steps, and which commits are on the remote branch.",writes:"The statuses you confirm.",wait:"You confirm or change the proposed statuses.",next:"I9 when review comments arrive."}
 ];
 const RV=[
- {id:"I9",n:"Read review",p:"s",m:"st",cmd:"/tf-review-read <ticket>",ag:"source agent · clickup",reads:"The MR and all review comments; the ClickUp ticket for changes.",writes:"New review comments in their threads with the head commit, the resolved state of each thread (GitLab discussions, GitHub review threads), the MR in dependencies. A ClickUp change marks the gate pending, which pauses loop 2 without a new confirmation.",wait:"",next:"I10, or A4 first if ClickUp changed. Ends when the MR is merged."},
- {id:"I10",n:"Triage",p:"s",m:"st",cmd:"/tf-review-triage <ticket>",ag:"",reads:"Review comments without an outcome.",writes:"Outcomes (answer, change, ask reviewer, requirements, follow-up, no change needed), plan updates, ClickUp questions for conflicts, the gate if needed.",wait:"You agree that each follow-up comment moves to a separate ticket: it becomes an entry in Follow-ups, and /tf-follow-up writes its file when you run it.",next:"A3 if the gate opened, else I11 or I12."},
+ {id:"I9",n:"Read review",p:"s",m:"st",cmd:"/tf-review-read <ticket>",ag:"source agent · clickup",reads:"The MR and all review comments; the ticket for changes.",writes:"New review comments in their threads with the head commit, the resolved state of each thread (GitLab discussions, GitHub review threads), the MR in dependencies. A ticket change marks the gate pending, which pauses loop 2 without a new confirmation.",wait:"",next:"I10, or A4 first if ticket changed. Ends when the MR is merged."},
+ {id:"I10",n:"Triage",p:"s",m:"st",cmd:"/tf-review-triage <ticket>",ag:"",reads:"Review comments without an outcome.",writes:"Outcomes (answer, change, ask reviewer, requirements, follow-up, no change needed), plan updates, ticket questions for conflicts, the gate if needed.",wait:"You agree that each follow-up comment moves to a separate ticket: it becomes an entry in Follow-ups, and /tf-follow-up writes its file when you run it.",next:"A3 if the gate opened, else I11 or I12."},
  {id:"I11",n:"Ask reviewer",p:"s",m:"gate",cmd:"/tf-review-questions <ticket>",ag:"plan-reviewer · clickup",reads:"Comments marked ask reviewer.",writes:"Question replies in their threads.",wait:"You decide on questions judged not needed, post them and confirm.",next:"I12. Answers come back through I9."},
  {id:"I12",n:"Advisory review",p:"s",m:"st",cmd:"/tf-review-check-plan <ticket>",ag:"plan-reviewer · clickup",reads:"Steps with active plan updates.",writes:"Plan updates, question replies, holds.",wait:"",next:"I13."},
  {id:"I13",n:"Rubber ducky",p:"s",m:"st",cmd:"/tf-review-check-fixes <ticket>",ag:"rubber-ducky",reads:"Active plan updates.",writes:"Implementation details of each fix.",wait:"",next:"I14."},
@@ -274,7 +274,7 @@ const wide=W=>{
   const xm=L-46;
   g+=`<path d="M${xt(0)} ${c1-14} L${xt(0)} ${c1-30} L${xm} ${c1-30} L${xm} ${yG+8}" fill="none" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 6"/>`+tri(xm,yG+10,-90,"var(--y)");
   g+=`<path d="M${xt(1)} ${c1-14} L${xt(1)} ${c1-30}" fill="none" stroke="var(--y)" stroke-width="3" stroke-dasharray="7 6"/>`;
-  g+=T(xm+8,yG+24,"I9 ClickUp changed: pause for A4, gate reopens only if a requirement changed · I10 comment disagrees: gate reopens, back to A3",{a:"start",s:12});
+  g+=T(xm+8,yG+24,"I9 ticket changed: pause for A4, gate reopens only if a requirement changed · I10 comment disagrees: gate reopens, back to A3",{a:"start",s:12});
   return [H,g];
 };
 
@@ -319,7 +319,7 @@ const groups=[["Loop 1: requirements","u",L1],["Loop 2: build","b",L2],["Loop 2:
 document.getElementById("loops").innerHTML=groups.map(([t,p,list])=>`<div class="loop"><h3><span class="line" style="background:${P[p]}"></span>${t}</h3>${list.map(card).join("")}</div>`).join("");
 
 /* write matrix */
-const C=["Project file","Gate","Require&shy;ments","Problem text","Steps","Plan updates","Impl. details","ClickUp comments","ClickUp replies","Review threads","Dependen&shy;cies","MR text","Status","Code","commits/"];
+const C=["Project file","Gate","Require&shy;ments","Problem text","Steps","Plan updates","Impl. details","Ticket comments","Ticket replies","Review threads","Dependen&shy;cies","MR text","Status","Code","commits/"];
 const Wm={A1:[0,1,2,3,4,7,8,10],A2:[2,3,5,7,8],A3:[8],A4:[1,2,3,4,5,7,8,10],A5:[1],A6:[1,3,4,5,8],
   I1:[10],I2:[6],I3:[5,12,13],I4:[13],I5:[13,14],I6:[10,11],I7:[],I8:[12],
   I9:[1,9,10],I10:[1,2,5,8,9],I11:[9],I12:[5,9],I13:[6],I14:[5,13],I16:[11],I17:[9],I18:[],I19:[]};

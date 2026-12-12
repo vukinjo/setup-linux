@@ -14,14 +14,20 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 
 | Item | Value |
 |---|---|
-| Ticketing system | ClickUp. Read it only with the ClickUp agent, `clickup`. |
+| Ticketing system | ClickUp. Read it only with the ticket agent: `clickup`. The rows from "Ticket ID" to "Ticket reply link" tell how ClickUp works. All other rules use only the general names: ticket, ticket comment, ticket reply, ticket agent. |
+| Ticket ID | The ClickUp task ID, for example `86c1abcd`. Custom task IDs (for example `ABC-123`) are not supported: if I give one, ask me for the task ID. |
+| Ticket link | `https://app.clickup.com/t/<workspace>/<ticket>`. The ClickUp workspace ID is in the project file. |
+| Ticket comment | A comment on the ticket. |
+| Ticket comment link | `<ticket link>?comment=<comment ID>` |
+| Ticket reply | A threaded reply to a ticket comment. It is a comment too. |
+| Ticket reply link | `<ticket link>?comment=<ID of the comment it replies to>&threadedComment=<reply ID>` |
 | Source code system | GitHub or GitLab, as the project file says. Read it only with the source code agent: `github` for GitHub, `gitlab` for GitLab. Give it the repository (project file) in each request. |
 | MR | A merge request on GitLab or a pull request on GitHub. |
 | Plan reviewer | `plan-reviewer`. It checks a plan against the requirements. |
 | Rubber ducky | `rubber-ducky`. It checks the planned changes in the code before they are written. |
 | Project file | `.claude/ticket-flow.md` in the project root (the folder where the session runs). It holds the values of this project: accounts, source code system and repository, branch and commit patterns, how to run the tests, code rules, MR rules and the work before the MR. Read it after this file. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
 | Project template | `{{CLAUDE_HOME}}/ticket-flow/project-template.md` |
-| Work folder | `~/ticket-flow` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ClickUp task ID is unique, so the ticket folders of all projects share it. |
+| Work folder | `~/ticket-flow` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ticket ID is unique, so the ticket folders of all projects share it. |
 | Ticket folder | `~/ticket-flow/<ticket>/`. It holds all files of one ticket. File names in it do not repeat the ticket number. |
 | Plan file | `~/ticket-flow/<ticket>/plan.html` |
 | Plan template | `{{CLAUDE_HOME}}/ticket-flow/plan-template.html` |
@@ -29,13 +35,10 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 | Attachments folder | `~/ticket-flow/<ticket>/attachments/<service>/`, with `<service>` one of `clickup`, `gitlab` or `github`: a copy of the attachments of the ticket and of its MR (rule 5.21). The scripts of the agents write it. Do not change the files in it. |
 | Follow-ups folder | `~/ticket-flow/<ticket>/follow-ups/`: one HTML file for each follow-up ticket (rule 13). |
 | Follow-up template | `{{CLAUDE_HOME}}/ticket-flow/follow-up-template.html` |
-| Ticket link | `https://app.clickup.com/t/<workspace>/<ticket>`. The workspace ID is in the project file. |
-| ClickUp comment link | `<ticket link>?comment=<comment ID>` |
-| ClickUp reply link | `<ticket link>?comment=<ID of the comment it replies to>&threadedComment=<reply ID>` |
 | GitLab comment link | `<MR URL>#note_<note ID>` |
 | GitHub comment links | A review comment: `<PR URL>#discussion_r<comment ID>`. A conversation comment: `<PR URL>#issuecomment-<comment ID>`. A review: `<PR URL>#pullrequestreview-<review ID>`. |
 
-`<ticket>` is the ClickUp task ID, for example `86c1abcd`. Custom task IDs (for example `ABC-123`) are not supported: if I give one, ask me for the task ID.
+`<ticket>` is the ticket ID (see "Ticket ID" above).
 
 **Ticket number.** Each command except `/tf-analyze` can run without the ticket number. The first argument is the ticket number, unless it is a step number (1 to 3 digits), a ref (`R`, `CC` or `GC` and a number) or a step status. Then the ticket number is missing and each argument moves up one place: the first argument is the step number, and so on. Without the ticket number, find the ticket of the branch.
 
@@ -53,9 +56,9 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Rule 11 tel
 ## 2. Hard rules
 
 1. Do not run `git commit`. Do not run `git push`. Do not run `git checkout`: it can discard changes in the working tree.
-2. Do not change a ClickUp ticket. Do not post to ClickUp.
+2. Do not change a ticket. Do not post to the ticketing system.
 3. Do not change an MR. Do not post to GitHub or GitLab.
-4. Use the ClickUp agent and the source code agent only to read.
+4. Use the ticket agent and the source code agent only to read.
 5. You can write code and tests. You can change local files. You can create the local ticket branch with `git switch -c <branch> <base branch>`. It stops when changes in the working tree would be lost.
 6. Write replies, commit messages and scripts for me. I post them and I run them.
 7. If a task needs a forbidden action, stop and ask me.
@@ -75,7 +78,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Rule 11 tel
 
 Use these words with these meanings only.
 
-- **Requirement**: one thing that the ticket asks for, as it stands now. It comes from the change list, the acceptance criteria, a ClickUp comment or an answer. Each requirement is `clear` or `open` (an open question touches it).
+- **Requirement**: one thing that the ticket asks for, as it stands now. It comes from the change list, the acceptance criteria, a ticket comment or an answer. Each requirement is `clear` or `open` (an open question touches it).
 - **Gate**: the requirements gate (rule 12). It is `open` or `complete`.
 - **Step**: one numbered part of the plan. Steps have the numbers 1, 2, 3 and so on. A number never changes.
 - **Sub-task**: a step that one person can build alone, on its own branch and MR (rule 16). A sub-task **depends on** each sub-task that must be merged before it starts.
@@ -85,7 +88,7 @@ Use these words with these meanings only.
 - **On hold**: the plan update waits for the answer to one question reply. The hold contains the ref of that reply.
 - **Dropped**: an answer turned the plan update down. Do not implement, review or reply to a dropped plan update. It counts as complete.
 - **Implementation details**: dated entries in a step or plan update. They give the files, the functions, the approach and the tests.
-- **Comment**: a ClickUp comment, a ClickUp reply or a review comment from a person. A **review comment** is a comment on the MR: a GitLab note, a GitHub review comment, a GitHub review with a text, or a GitHub conversation comment. A **change entry** is a record of a ticket description edit or a dependency change. Comments and change entries have an outcome.
+- **Comment**: a ticket comment, a ticket reply or a review comment from a person. A **review comment** is a comment on the MR: a GitLab note, a GitHub review comment, a GitHub review with a text, or a GitHub conversation comment. A **change entry** is a record of a ticket description edit or a dependency change. Comments and change entries have an outcome.
 - **Outcome**: the label that tells how a comment or change entry was processed. See rule 7.
 - **Thread**: one discussion on the MR. It has one section in the plan file. On GitLab, a discussion. On GitHub, a review comment with its replies, or one conversation comment, or one review with a text. Its **thread ID** is the ID of its first comment when its section is added. A thread ID never changes.
 - **Review round**: the review comments between two pushes. A push to the MR ends the round. A review round has one follow-up commit (`/tf-review-commit`). Each review comment records the MR head commit when it was first recorded (`data-head`). The comments with the same head commit belong to one round.
@@ -104,10 +107,10 @@ Use these words with these meanings only.
 3. Do not change the original plan text. Add a plan update for each change. The exceptions always tell the current state: the problem in simple terms (`#explain`), the requirements, the gate, the MR description (`#mr`), and the dependencies and the sub-task text of a step (rule 16).
 4. Do not renumber steps. Give a new step the next free number, its own step section and the status `open`.
 5. Set the status `implemented, not pushed` only in `/tf-implement`. I set all other statuses.
-6. For each comment, record: the comment ID, the link to the comment (rule 1) in `data-url`, the author, the created time, the last-updated time, the time that you read it and the outcome. A ClickUp reply is a comment too. Its link needs the ID of the comment it replies to.
+6. For each comment, record: the comment ID, the link to the comment (rule 1) in `data-url`, the author, the created time, the last-updated time, the time that you read it and the outcome. A ticket reply is a comment too. Use its link form from rule 1.
 7. **Read times.** Each read records when it happened, so that the next read knows what is new and what changed.
    - The read time is the `Read at` line of the agent's output (UTC, with seconds and `Z`, for example `2026-12-02T09:15:42Z`). If the output has none, take the UTC time right before the read (`date -u +%Y-%m-%dT%H:%M:%SZ`).
-   - Record it in each place that the read covers: the ticket description in `#desc-read`, the ClickUp comments in `#clickup-read`, the MR (its state, head commit and review comments) in `#source-read`, each comment in its `data-read`, each thread section in its `data-read` (with its resolved state), and each dependency in the "Read" column of `#dependencies`.
+   - Record it in each place that the read covers: the ticket description in `#desc-read`, the ticket comments in `#clickup-read`, the MR (its state, head commit and review comments) in `#source-read`, each comment in its `data-read`, each thread section in its `data-read` (with its resolved state), and each dependency in the "Read" column of `#dependencies`.
    - Before you overwrite a read time, keep its previous value: the comparison below uses it. Overwrite it only when the read is recorded in the plan file.
    - **New since the previous read:** a comment whose ID is not in the plan file, or whose created time is later than the previous read time of its source.
    - **Changed since the previous read:** a comment or the ticket description whose last-updated time is later than the recorded last-updated time; a value without a last-updated time (the MR state, the head commit, the resolved state of a thread, the status of a dependency) that differs from the recorded value.
@@ -121,20 +124,20 @@ Use these words with these meanings only.
 13. Each thread has one section in `#threads`. Find the section of a comment by its thread in `data-discussion` (GitLab: the discussion ID; GitHub: the ID of the first comment of the thread). Compare by prefix, because an existing value can be shortened. If the thread has no section, add one at the end of `#threads`. On each read, write the resolved state of the thread in `data-resolved` of its section: GitLab gives it for each discussion, the GitHub agent for each review comment thread (`resolved: yes`, `no` or `not known`). Leave `data-resolved` out when the state is not known, or the thread is not resolvable (a GitHub conversation comment or review).
 14. Record new review comments in the order of their created time. In a thread section, keep the comments and reply blocks in the order that you record them. Put a new reply block right below the comment that it answers if nothing was recorded after that comment. Otherwise put it at the end of the section. `data-comment` links it to the comment in both cases. A reply block that starts a new thread goes at the end of `#threads`, outside any section, until it is posted (rule 5.9). A reply block in a resolved thread that is not posted is not needed. Do not post it. If a plan update is on hold for such a question reply, tell me. I decide about the hold.
 15. Give each new block its ref (see "Refs"). In the plan file and in chat, name an item by its ref.
-16. Save each text that I paste into another system (ClickUp, GitHub, GitLab, Slack) in the ticket folder as raw Markdown, in a block with a Copy button: a reply in a reply block of the plan file, the MR description in `#mr` of the plan file, a follow-up ticket in its file in the follow-ups folder, a sub-task text in its step (rule 16). Showing it only in chat is not enough. Write it as the Markdown source, not as rendered HTML: write `- item`, `**bold**` and `` `code` `` as characters, not `<ul>`, `<b>` or `<code>`. Each such text is in a `<script type="text/markdown">` block: write it exactly as it is pasted, with `<`, `>` and `&` as they are and no HTML escapes such as `&lt;`. The one thing it must not contain is the characters `</script`; if a text needs them, tell me. Use only the Markdown that the target shows: GitHub and GitLab show their Markdown (on GitLab, paste into the source editor). Slack shows no headings, no tables, no `**bold**` and no `[text](url)` links: use `*bold*`, plain URLs and `-` lists there.
-17. Text that is copied to another system or to other people must not mention internal ticket flow IDs. This covers each reply, each commit message, the MR description, each follow-up ticket, each sub-task text, each Slack text and each summary that I forward. Internal ticket flow IDs are: refs (`S3`, `U24`, `GC12`), which are also the element ids of the plan file, thread IDs, holds and the names of the plan file blocks. Name the thing itself instead: the file, the function, the comment or the ticket. The ClickUp ticket number and the links to ClickUp and MR comments are not internal IDs.
+16. Save each text that I paste into another system (the ticketing system, GitHub, GitLab, Slack) in the ticket folder as raw Markdown, in a block with a Copy button: a reply in a reply block of the plan file, the MR description in `#mr` of the plan file, a follow-up ticket in its file in the follow-ups folder, a sub-task text in its step (rule 16). Showing it only in chat is not enough. Write it as the Markdown source, not as rendered HTML: write `- item`, `**bold**` and `` `code` `` as characters, not `<ul>`, `<b>` or `<code>`. Each such text is in a `<script type="text/markdown">` block: write it exactly as it is pasted, with `<`, `>` and `&` as they are and no HTML escapes such as `&lt;`. The one thing it must not contain is the characters `</script`; if a text needs them, tell me. Use only the Markdown that the target shows: GitHub and GitLab show their Markdown (on GitLab, paste into the source editor). Slack shows no headings, no tables, no `**bold**` and no `[text](url)` links: use `*bold*`, plain URLs and `-` lists there.
+17. Text that is copied to another system or to other people must not mention internal ticket flow IDs. This covers each reply, each commit message, the MR description, each follow-up ticket, each sub-task text, each Slack text and each summary that I forward. Internal ticket flow IDs are: refs (`S3`, `U24`, `GC12`), which are also the element ids of the plan file, thread IDs, holds and the names of the plan file blocks. Name the thing itself instead: the file, the function, the comment or the ticket. The ticket number and the links to the ticketing system and MR comments are not internal IDs.
 18. The plan file is outside the repository, so it records which project it belongs to: the absolute path of the project folder in `#project-dir` and the repository (project file) in `#repo`. `/tf-analyze` writes them. Each other command checks that the session runs in that project folder before it reads or changes code or runs git. If not, it stops and tells me the folder.
 19. After each change of the plan file, run `bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <plan file>`. It checks the blocks of this rule: the containers, the ids and refs, the attributes and their values, the links between blocks (holds, steps, comments, threads), the attachment links and the Markdown texts. Fix each problem that it reports and run it again, until it reports "plan file OK". A hook runs it after each Edit and Write of a plan file and shows you the problems; after a change with any other tool (for example a Bun script), run it yourself.
 20. The plan file holds only content. Its style and its view script are shared by all plan files, in `{{CLAUDE_HOME}}/ticket-flow/plan-view.css` and `plan-view.js`; the plan file links them. Do not copy them into the plan file and do not read them: they do not hold ticket data.
 21. **Attachments.** The attachments of the ticket are part of the read: the analysis uses them as it uses the ticket description and the comments. Only `/tf-analyze` and `/tf-read-answers` download and read them, into the attachments folder (rule 1). Do these steps:
     - If the plan file has no `#attachments` (it was made before the template had it), skip these steps. Do not add the container.
-    - Use the ClickUp agent. Ask it to run `attachments <ticket> --ticket <ticket>`.
+    - Use the ticket agent. Ask it to run `attachments <ticket> --ticket <ticket>`.
     - If the ticket branch has an MR, use the source code agent. Ask it to run `attachments <repository> <MR number> --ticket <ticket>`.
     - Ask for these runs also when a read says `Attachments: 0`. Each run replaces the folder of its service with the current files, so a removed attachment is removed from the folder too. A failed run keeps the files of the last run: tell me the error, and keep the rows of that service in `#attachments`.
     - Write `#attachments` again from the files that the runs report (rule 5, "Plan file blocks"). Keep the "As read" text of each file that is still there. Tell me which files are new and which are gone. A file that is gone, with a new file of the same title and service, is a replaced file: tell me that it was replaced.
     - Read each new and each replaced file yourself, with the Read tool and its path in the attachments folder. The agents cannot open files. Read an image (PNG, JPG, GIF, WebP) as an image. Read a text file, a log or a PDF as text, a large one in parts.
     - Write in the "As read" column what the file tells for the ticket. For an image: the screens, the flow (the order of the steps and what the user does at each step), the texts and labels, the states and the error messages that it shows. For a text file: the facts that the ticket needs, for example the error messages, the values and the steps to reproduce. Write each fact that a requirement or a step can use, so that the analysis can work from the plan file. For a file that you cannot read (for example an archive, a video or a Word file), write `not read: <file type>` and tell me.
-    - A ClickUp attachment is part of the description or the comment where it was found. It is a source of requirements with the same weight (rule 6). When the attachment and the text of the ticket disagree, it is a conflict (rule 6.4). An MR attachment is not a source of requirements: use it as information for the plan.
+    - A ticket attachment is part of the description or the comment where it was found. It is a source of requirements with the same weight (rule 6). When the attachment and the text of the ticket disagree, it is a conflict (rule 6.4). An MR attachment is not a source of requirements: use it as information for the plan.
 
 ### Refs
 
@@ -148,8 +151,8 @@ Use these words with these meanings only.
 | `D<n>` | Decision | The next free number |
 | `Q<n>` | Plan question | The next free number |
 | `G<n>` | Gate event | The next free number |
-| `CC<n>` | ClickUp comment, ClickUp reply or change entry | The next free number |
-| `CR<n>` | Reply block for ClickUp | The next free number |
+| `CC<n>` | Ticket comment, ticket reply or change entry | The next free number |
+| `CR<n>` | Reply block for the ticket | The next free number |
 | `T<n>` | Thread section | The next free number |
 | `GC<n>` | Review comment | The next free number |
 | `GR<n>` | Reply block for a thread | The next free number |
@@ -176,12 +179,12 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Plan question (optional) | `#plan-questions` |
 | Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7). A branch, MR or PR that the ticket, a comment or an attachment links to, and that belongs to no related ticket, gets a row with `–` as the ticket and `linked` as the relation. |
 | Follow-up | `#follow-ups`, in the order they were agreed (rule 13) |
-| ClickUp comment, change entry | `#clickup-comments`, in date order |
-| ClickUp reply block | `#clickup-replies` |
+| Ticket comment, change entry | `#clickup-comments`, in date order |
+| Ticket reply block | `#clickup-replies` |
 | MR description | `#mr`: the MR in `#mr-id` and the text to paste in `.mr-text` |
 | Thread section | `#threads`, newest thread last |
 | Review comment, thread reply block | the thread section. A reply block that starts a new thread: the end of `#threads` until it is posted (rule 5.14). |
-| Attachments | `#attachments`: one table with one row for each file in the attachments folder. The columns: the file as a link with the path relative to the plan file (`attachments/<service>/<file name>`, the file name of the `path` that the agent reports) and its title as the text; the source (`ClickUp` and where it was found, or `MR`); the size; "As read": what the file tells for the ticket, or `not read: <file type>` (rule 5.21). A requirement that comes from an attachment names its title in `data-source`. Older plan files do not have this container. |
+| Attachments | `#attachments`: one table with one row for each file in the attachments folder. The columns: the file as a link with the path relative to the plan file (`attachments/<service>/<file name>`, the file name of the `path` that the agent reports) and its title as the text; the source (the ticketing system and where it was found, or `MR`); the size; "As read": what the file tells for the ticket, or `not read: <file type>` (rule 5.21). A requirement that comes from an attachment names its title in `data-source`. Older plan files do not have this container. |
 | Last sync | `#desc-updated`, `#desc-read`, `#clickup-read` and `#source-read`; the project in `#project-dir` and `#repo` (rule 5.18) |
 | Ticket description as read | `#description`: the Markdown text in one `<script type="text/markdown">` |
 
@@ -201,7 +204,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 
 - `data-state` of `#gate`: `open` or `complete` (rule 12). The plan template starts with `open`.
 - `data-resume`: when the gate opens again during loop 2, the loop 2 command to continue with after it is complete. Leave it out in the first round of loop 1.
-- `data-pending="clickup"`: `/tf-review-read` found ClickUp changes that `/tf-read-answers` has not processed yet (rule 12.6). Leave it out otherwise.
+- `data-pending="clickup"`: `/tf-review-read` found ticket changes that `/tf-read-answers` has not processed yet (rule 12.6). Leave it out otherwise.
 - Each change of the state adds a gate event, newest last: `data-state` is the new state, the text is the reason, and for `complete` the date of my confirmation.
 
 **Requirement**
@@ -238,10 +241,10 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 <div id="mr" data-written="yes">
   <p class="mr-meta">For MR <span id="mr-id">!2868</span>. ...</p>
   <script type="text/markdown" class="mr-text">Only the text to paste.</script>
-  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ClickUp ticket.</p>
+  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ticket.</p>
   <script type="text/markdown" class="mr-release">PRE RELEASE STEPS ...</script>
   <p class="mr-meta mr-note-meta">...</p>
-  <script type="text/markdown" class="mr-note">The ClickUp comment for the first push.</script>
+  <script type="text/markdown" class="mr-note">The ticket comment for the first push.</script>
   <details class="fold">How to fill it in</details>
 </div>
 ```
@@ -250,8 +253,8 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `/tf-mr-description` replaces the skeleton with the text to paste and sets `data-written="yes"`. When it runs again, it changes the text in place. It has no ref and no history.
 - `#mr-id`: the MR as the source code system names it (`!2868` on GitLab, `#412` on GitHub).
 - `.mr-text`: only the text to paste, as raw Markdown (rule 5.16). Keep the order of the skeleton, delete each section that has nothing to say, and follow "How to fill it in" and the MR rules of the project file.
-- `.mr-release` with its `.mr-release-meta` line: the release steps that I paste into the ClickUp ticket, as raw Markdown. Only when the changes need steps by hand before or after the deploy ("How to fill it in", "Pre-release steps, Post-release steps"). Start with the line `PRE RELEASE STEPS`, then the numbered steps; then the line `POST RELEASE STEPS`, then its numbered steps. Leave out a part that has no step. The steps are the same as the release step sections of `.mr-text`. The plan template does not hold this block: `/tf-mr-description` adds it after `.mr-text` when there are steps and removes it when there are none.
-- `.mr-note`: the ClickUp comment I post after the first push, as raw Markdown. Three lines: `BRANCH PUSHED (Ready for Code Review)`, `MR: <link to the MR>` and `Reviewer Assigned: <person>`. It is never for a push after review comments. Keep the placeholder until the MR or the reviewer is known.
+- `.mr-release` with its `.mr-release-meta` line: the release steps that I paste into the ticket, as raw Markdown. Only when the changes need steps by hand before or after the deploy ("How to fill it in", "Pre-release steps, Post-release steps"). Start with the line `PRE RELEASE STEPS`, then the numbered steps; then the line `POST RELEASE STEPS`, then its numbered steps. Leave out a part that has no step. The steps are the same as the release step sections of `.mr-text`. The plan template does not hold this block: `/tf-mr-description` adds it after `.mr-text` when there are steps and removes it when there are none.
+- `.mr-note`: the ticket comment I post after the first push, as raw Markdown. Three lines: `BRANCH PUSHED (Ready for Code Review)`, `MR: <link to the MR>` and `Reviewer Assigned: <person>`. It is never for a push after review comments. Keep the placeholder until the MR or the reviewer is known.
 
 **Follow-up**
 
@@ -265,7 +268,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `id`: `F` and the next free number. `data-source`: the ref of the requirement or comment that it comes from.
 - `<h3>`: a short title. `<p>`: the short description. The details go in the follow-up file, not here.
 - `data-file`: empty until `/tf-follow-up` writes the follow-up file. Then the path of the file relative to the plan file: `follow-ups/<file name>`.
-- `data-ticket`: empty until I tell you the number of the follow-up ticket in ClickUp. Then the number.
+- `data-ticket`: empty until I tell you the number of the follow-up ticket in the ticketing system. Then the number.
 - An older plan file has no `#follow-ups`: add the Follow-ups box of the plan template after the Dependencies box, and move the follow-up rows of `#dependencies` into follow-up blocks.
 
 **Step**
@@ -332,14 +335,14 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `id`: `Q` and the next free number. `data-date`: the date of the question.
 - `.answer`: empty until there is an answer. When I accept the default, write "Default accepted". The page adds the label.
 
-**ClickUp comment or change entry**
+**Ticket comment or change entry**
 
 ```html
 <article class="comment" id="CC1" data-kind="comment" data-id="CLICKUP-COMMENT-ID" data-url="CLICKUP-COMMENT-LINK" data-author="name"
          data-created="2026-10-20T09:12" data-updated="2026-10-20T09:12" data-read="2026-10-24T10:00" data-outcome="in plan">Comment text</article>
 ```
 
-- `id`: `CC` and the next free number. `data-id`: the comment ID in ClickUp.
+- `id`: `CC` and the next free number. `data-id`: the comment ID in the ticketing system.
 - `data-kind`: `comment`, `ticket edit` or `dependency change`.
 - `data-url`: the link to the comment or reply (rule 1). A change entry has none.
 - `data-outcome`: rule 7.1.
@@ -379,22 +382,22 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `data-comment`: the ID of the comment that it answers. Leave it out when the question does not answer a comment.
 - `data-posted` and `data-answered`: `no` or `yes`. `data-answered` can also be `default`: a posted question reply in `#clickup-replies` without an answer, for which loop 1 uses its "My preference" answer (rule 12.8).
 - `data-needed`: leave it out, or set `no` when I tell you that the reply is not needed any more. The page then does not list the reply under "Needs me". Do not set it on a posted reply.
-- Older plan files can hold a combined reply (`data-kind="combined"` with `data-contains`). Keep it as it is. Do not write a new one: the Copy button of "My ClickUp replies" copies the question replies to post as one comment (`/tf-ask`).
+- Older plan files can hold a combined reply (`data-kind="combined"` with `data-contains`). Keep it as it is. Do not write a new one: the Copy button of "My ticket replies" copies the question replies to post as one comment (`/tf-ask`).
 - `data-url`: the link to my posted comment (rule 5.9). Empty until it is posted.
 - `.reply-text`: only the text to paste, as raw Markdown (rule 5.16). `.answer`: the recorded answer, empty until there is one.
 
 ## 6. Conflict rules
 
-1. A ClickUp comment and the ticket description disagree: obey the comment. This rule also applies to a later edit of the ticket description.
-2. Two ClickUp comments disagree: obey the newer comment.
+1. A ticket comment and the ticket description disagree: obey the comment. This rule also applies to a later edit of the ticket description.
+2. Two ticket comments disagree: obey the newer comment.
 3. A review comment and the requirements disagree: the requirements stay until the ticket creator answers. The conflict opens the gate (rule 12.5).
-4. Each conflict needs a question reply. A conflict with the requirements is a question for the ticket creator in ClickUp.
+4. Each conflict needs a question reply. A conflict with the requirements is a question for the ticket creator in the ticketing system.
 5. An answer never causes a new question.
 6. Do not make a new question about a plan update that came from an answered question, or whose hold was removed by an answer.
 
 ## 7. Outcomes
 
-1. Each ClickUp comment and change entry that is not mine gets one outcome. Loop 1 sets them (`/tf-analyze`, `/tf-check-plan`, `/tf-read-answers`):
+1. Each ticket comment and change entry that is not mine gets one outcome. Loop 1 sets them (`/tf-analyze`, `/tf-check-plan`, `/tf-read-answers`):
    - `answer`: the comment answers one of my question replies. Check this first.
    - `in plan`: the requirements and the plan cover the comment.
    - `requirement`: the comment adds or changes a requirement.
@@ -404,7 +407,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
    - `answer`: the comment answers one of my question replies on the thread. Check this first.
    - `change`: a change that the requirements allow, also a nit (for example a rename or a moved line). It gets a plan update.
    - `ask reviewer`: the comment is not clear, or it leaves a choice that the requirements do not settle. `/tf-review-questions` writes a question reply on the thread.
-   - `requirements`: the comment asks for something that the requirements do not allow, or that disagrees with the ticket or a ClickUp comment. It opens the gate (rule 12.5).
+   - `requirements`: the comment asks for something that the requirements do not allow, or that disagrees with the ticket or a ticket comment. It opens the gate (rule 12.5).
    - `follow-up`: the comment asks for an improvement that the ticket does not need and that does not disagree with it, for example a refactor nearby or a wider fix. It is worth doing later, in its own ticket (rule 13). It changes no requirement and does not open the gate.
    - `no change needed`: for example a question that the code already answers, or praise. Do not reply.
 
@@ -433,7 +436,7 @@ These rules apply to the text of each reply block. They do not apply to this fil
 3. Write like a person: short sentences, no headings, no bullet list for one point, no em-dashes, no closing summary.
 4. Do not use stock phrases, for example "You're right!", "You're absolutely right", "Great catch!", "Good point!", "Great question!", "Absolutely!", "Certainly!", "Thanks for pointing that out!", "I apologize for the confusion", "Hope this helps!" or "Let me know if you have any questions". Start with the content.
 5. The reply must not read as text from an LLM.
-6. Write one reply for one comment, with one to three short sentences (rule 10.12), unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the ClickUp comment of `/tf-ask`: all question replies to post, copied together.
+6. Write one reply for one comment, with one to three short sentences (rule 10.12), unless the reply needs code. The possible answers of a question (rule 10.11) do not count as sentences. The only exception is the ticket comment of `/tf-ask`: all question replies to post, copied together.
 7. Write each question so that it is asked to everyone, or into the void. Do not address a person: no name, no `@` mention, no "you", no "your", no "the reviewer", no "the ticket creator". Use an impersonal form, for example "Would it be better to ...?" or "Is there a reason for ...?". The `data-for` of the reply block still names the person it is for, because only the plan file reads it.
 8. A confirmation reply tells what changed, in the follow-up, with the file or the function. It does not thank and does not repeat the comment.
 9. Do not write an internal ticket flow ID (rule 5.17) in a reply, a commit message, the MR description, a follow-up ticket or any other text that is copied to another system or to other people. Name the thing itself: the file, the function, the comment or the ticket.
@@ -445,7 +448,7 @@ These rules apply to the text of each reply block. They do not apply to this fil
 
     A reply with one question numbers it `1.`. `/tf-ask` numbers the question replies that are posted together `1.`, `2.`, `3.` and so on, in their order in `#clickup-replies`, each with its own answers from `a)` and its own "My preference" answer. Outside its question, name an answer by the number of the question and the letter, for example `1b`. Keep the numbers and the letters when a question is rewritten, so that an answer that quotes them stays right.
 
-12. **Short replies.** Write each reply short and plain, as a developer types it in a chat or a review thread: the question replies with their answers, the confirmations and every other reply on ClickUp, GitHub or GitLab. Keep every fact that the reader needs; remove the words around the facts.
+12. **Short replies.** Write each reply short and plain, as a developer types it in a chat or a review thread: the question replies with their answers, the confirmations and every other reply in the ticketing system, on GitHub or on GitLab. Keep every fact that the reader needs; remove the words around the facts.
     - A reply: start with the fact, for example what changed and where, or the open point. Do not repeat the comment, do not say that you agree, do not say what you will do next.
     - A confirmation: one sentence with the change and the file or function.
     - The question: at most two short sentences of context, then the question in one sentence. Give only the facts that the choice depends on, with the code reference. Leave out what the reader already knows, for example their own comment or the text of their ticket.
@@ -536,17 +539,17 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
    4. **No open plan question.** Each plan question has an answer, or "Default accepted".
    5. **No deciding assumption.** No `Assumed:` line of a step decides the design.
    6. **No hold.** No plan update is on hold for a question reply in `#clickup-replies`.
-   7. **Answers read.** The ClickUp read time in Last sync is later than the time that the newest question reply was posted, and later than the newest gate event.
+   7. **Answers read.** The ticket read time in Last sync is later than the time that the newest question reply was posted, and later than the newest gate event.
    8. **Review.** The plan reviewer, with the scope "completeness", finds no Blocker, or each Blocker that it finds is closed (rule 11.5). Give it this instruction too: "Report as a Blocker each requirement that two developers could build in different ways, and each acceptance criterion that no test can check."
 3. Only `/tf-check-requirements` sets the gate to `complete`, and only after I confirm. It adds a gate event with the date.
 4. **Gate check.** `/tf-subtasks` and each loop 2 command start with it, except `/tf-review-read`, `/tf-review-triage`, `/tf-set-statuses` and `/tf-set-status`. Read `#gate`. If `data-state` is not `complete`, stop. Tell me the reason of the newest gate event and the next loop 1 command. If `#gate` has `data-pending="clickup"`, stop. Tell me to run `/tf-read-answers` first.
 5. **Opening the gate.** Set `data-state="open"` and add a gate event with the reason when any of these happens while the gate is complete:
-   - a ticket edit, a new or edited ClickUp comment or a dependency change that changes a requirement (`/tf-read-answers` decides),
+   - a ticket edit, a new or edited ticket comment or a dependency change that changes a requirement (`/tf-read-answers` decides),
    - a review comment with the outcome `requirements` (`/tf-review-triage`),
    - a new question for the ticket creator (rule 11.3).
 
    In loop 2, also write in `data-resume` the loop 2 command to continue with. Tell me that loop 2 is paused and the next loop 1 command.
-6. **ClickUp changes during loop 2.** `/tf-review-read` does not record or judge ClickUp changes, and does not open the gate. When it finds a ticket edit, a new or edited ClickUp comment that is not mine, or a dependency change, it sets `data-pending="clickup"` on `#gate`. This pauses loop 2 (rule 12.4) without a new confirmation. `/tf-read-answers` processes the changes and removes `data-pending`. It opens the gate only when a change changes a requirement (rule 12.5). If no requirement changed, the gate stays complete and loop 2 continues.
+6. **Ticket changes during loop 2.** `/tf-review-read` does not record or judge ticket changes, and does not open the gate. When it finds a ticket edit, a new or edited ticket comment that is not mine, or a dependency change, it sets `data-pending="clickup"` on `#gate`. This pauses loop 2 (rule 12.4) without a new confirmation. `/tf-read-answers` processes the changes and removes `data-pending`. It opens the gate only when a change changes a requirement (rule 12.5). If no requirement changed, the gate stays complete and loop 2 continues.
 7. While the gate is open, loop 1 runs: `/tf-ask` posts the questions, `/tf-read-answers` reads the answers and changes the requirements and the plan, and `/tf-check-requirements` checks again.
 8. **Complete with default assumptions.** I can continue to loop 2 without the answers of posted questions. Then loop 1 uses the "My preference" answer of each such question (rule 10.11). `/tf-check-requirements` offers it only when all these are true:
    - Only checks 2, 3 and 6 of rule 12.2 fail.
@@ -569,17 +572,17 @@ Two steps find follow-ups: `/tf-read-answers` when an answer or a comment moves 
 
 1. Write one HTML file for each follow-up ticket in the follow-ups folder (rule 1). Copy the follow-up template (rule 1) and fill it in. Do not write the page structure yourself. Replace `{{TICKET}}` with this ticket's number and `{{FOLLOW_UP}}` with the follow-up ticket's number, or with `xxxxx` while the follow-up ticket does not exist yet.
 2. Name the file `<follow-up ticket number>-<short-name>.html`, for example `869fjnw8d-remove-transactions.html`. If the follow-up ticket does not exist yet, use `xxxxx-<short-name>.html`, for example `xxxxx-remove-transactions.html`. When I tell you its number, rename the file.
-3. Build the ticket box like a ClickUp ticket description, because I copy it into ClickUp. Write "none" in a part that does not apply. Describe the wanted behavior, not the implementation: the developer of the follow-up ticket decides how to build it.
+3. Build the ticket box like a ticket description, because I copy it into the ticketing system. Write "none" in a part that does not apply. Describe the wanted behavior, not the implementation: the developer of the follow-up ticket decides how to build it.
    - **Introduction**, with no heading: where the work came from, why this ticket does not do it, and what it depends on.
    - **Why**: the current behavior and why it is a problem, as a user or a consumer of the code sees it. Name files and lines (`file:line`) only as pointers to where the behavior comes from.
    - **Change**: numbered items, each one wanted behavior: what happens, for which input or case, as a user or a consumer of the code sees it. Write each edge case as behavior in its item. An item can end with the files and lines to look at, as a guideline ("See `OrderMapper.php:88`."). Do not tell how to change the code: no functions or classes to add or change, no code, no implementation steps, no design.
    - **Acceptance criteria**: a checklist of behavior that someone can check from outside the code.
 4. Outside the ticket box, the file also has:
    - **Title and links** in the header: the ticket title, the follow-up ticket when it exists, this ticket, and the comment or thread that the follow-up came from.
-   - **Questions for the ticket owner**: they are not part of the description. I ask them in a ClickUp comment.
+   - **Questions for the ticket owner**: they are not part of the description. I ask them in a ticket comment.
    - **Text to paste**: the ticket box as Markdown (`## Why`, `## Change`, `## Acceptance criteria`), in one block with a Copy button. If the follow-up ticket exists already, show its current description verbatim, and give only the addition to paste below it.
 5. Base each claim on the code, the ticket or the comments, not on memory. Give the line numbers with the branch or the commit that they are from.
-6. Do not create or change the ticket in ClickUp. I create it and I paste the text (rule 2).
+6. Do not create or change the ticket in the ticketing system. I create it and I paste the text (rule 2).
 7. Link the follow-up block to its file: write the path in `data-file`. When I tell you the number of the follow-up ticket, rename the file (item 2), write the number in `data-ticket` and the new path in `data-file`, and replace `xxxxx` in the file with the number.
 8. A follow-up from a review comment gets a reply on its thread (`/tf-review-replies`), only after the follow-up ticket exists: one or two sentences that the point moves to a separate ticket, with its link (rule 10). A follow-up from the ticket owner gets no reply: the owner decided it.
 
@@ -621,7 +624,7 @@ When other people build the ticket, `/tf-subtasks` ends the analysis instead of 
 3. **Split and move.**
    - Split a step that does more than one sub-task can do, or that two people can build in parallel. The new part is a new step (rule 5.4). Add a plan update to the old step that names what moves to the new step.
    - When two steps cannot be built apart, move the work of one into the other with a plan update. The step that has no work left gets no sub-task text.
-4. **Sub-task text.** Each step that is a sub-task has a `.subtask-text` (rule 5, "Step"): the description of a ClickUp subtask, as raw Markdown (rule 5.16), without internal ticket flow IDs (rule 5.17). The `<h3>` of the step is the name of the subtask. The text tells the current state: the step with its active plan updates. Write it for a developer who does not know the ticket:
+4. **Sub-task text.** Each step that is a sub-task has a `.subtask-text` (rule 5, "Step"): the description of a sub-task in the ticketing system, as raw Markdown (rule 5.16), without internal ticket flow IDs (rule 5.17). The `<h3>` of the step is the name of the sub-task. The text tells the current state: the step with its active plan updates. Write it for a developer who does not know the ticket:
    - **Introduction**, with no heading: what the sub-task builds and why, and the ticket link (rule 1).
    - **Depends on**: the names of the sub-tasks that must be merged first, or "none". Its branch starts from the base branch after they are merged.
    - **Change**: numbered items. Each item is one wanted behavior, with the files and the existing code to use as pointers (`file:line`).

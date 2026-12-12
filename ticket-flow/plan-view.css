@@ -1,7 +1,7 @@
 /* The view of a ticket flow plan file (plan-template.html links it). Shared by all plan files:
    a change here changes how every plan file looks. */
 /* Layout: a sticky contents rail beside one reading column. The summary of what needs me comes first,
-   then the plan, then the record (MR description, ClickUp, dependencies, ticket).
+   then the plan, then the record (MR description, ticket comments, dependencies, ticket).
    State is a pill: warn = still to do, info = done locally, ok = done and shared, stop = blocked. */
 :root {
   --bg: #F3F5F8; --surface: #FFFFFF; --sunk: #EEF1F5; --fg: #172030; --muted: #5B6578; --line: #D7DCE4; --line-soft: #E6E9EF;

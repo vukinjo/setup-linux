@@ -138,7 +138,7 @@ export function check(html) {
     } else if (hasClass(el, "comment")) {
       const review = inside(el, "threads");
       if (review) { parentIs((p) => hasClass(p, "thread"), "a thread section"); idIs(/^GC\d+$/, "review comment"); }
-      else { parentIs((p) => p.attrs.id === "clickup-comments", "#clickup-comments"); idIs(/^CC\d+$/, "ClickUp comment"); }
+      else { parentIs((p) => p.attrs.id === "clickup-comments", "#clickup-comments"); idIs(/^CC\d+$/, "ticket comment"); }
       need(el, "data-kind", ...oneOf(["comment", "ticket edit", "dependency change"]));
       if (el.attrs["data-kind"] === "comment") {
         need(el, "data-id"); need(el, "data-url"); need(el, "data-author");
@@ -151,7 +151,7 @@ export function check(html) {
     } else if (hasClass(el, "reply")) {
       const review = inside(el, "threads");
       if (review) { parentIs((p) => hasClass(p, "thread") || p.attrs.id === "threads", "a thread section or #threads"); idIs(/^GR\d+$/, "thread reply block"); }
-      else { parentIs((p) => p.attrs.id === "clickup-replies", "#clickup-replies"); idIs(/^CR\d+$/, "ClickUp reply block"); }
+      else { parentIs((p) => p.attrs.id === "clickup-replies", "#clickup-replies"); idIs(/^CR\d+$/, "ticket reply block"); }
       // "combined": only in older plan files; /tf-ask no longer writes it.
       need(el, "data-kind", ...oneOf(review ? ["question", "confirmation"] : ["question", "combined"]));
       need(el, "data-for", (v) => v.trim() !== "", "name the person");

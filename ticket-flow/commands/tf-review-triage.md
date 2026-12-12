@@ -16,7 +16,7 @@ The first argument is the ticket number. It is optional: without it, find the ti
 4. If it is not an answer, give it one outcome (rules.md rule 7.2):
    - `change`: add a plan update with the step number, the comment and the thread ID. If it needs a new step, add a step section with the next free number and the status `open`.
    - `ask reviewer`: write down the open point. `/tf-review-questions` writes its question reply.
-   - `requirements`: quote the comment and the requirement, ticket text or ClickUp comment that it disagrees with. Write a question reply for the ticket creator in `#clickup-replies` (rules.md rule 6.4), in the question form of rules.md rule 10.11: the possible answers include the requirement as it is and the change that the review comment asks for. Set the requirement to `open`. Do not add a plan update yet: `/tf-read-answers` adds it when the answer comes.
+   - `requirements`: quote the comment and the requirement, ticket text or ticket comment that it disagrees with. Write a question reply for the ticket creator in `#clickup-replies` (rules.md rule 6.4), in the question form of rules.md rule 10.11: the possible answers include the requirement as it is and the change that the review comment asks for. Set the requirement to `open`. Do not add a plan update yet: `/tf-read-answers` adds it when the answer comes.
    - `follow-up`: the comment asks for an improvement that the ticket does not need (rules.md rule 7.2). Do not add a plan update. After I agree, a follow-up block records it (step 8). `/tf-follow-up` writes the follow-up ticket file, and `/tf-review-replies` writes the reply once the ticket exists.
    - `no change needed`: do not reply.
 5. Record the outcome on the comment itself. Do not record it on the thread.

@@ -41,7 +41,7 @@
   const updDate = u => u.dataset.date || "";
   const updShort = u => u.id;
   const stepsOf = u => (u.dataset.step || "").split(/[\s,]+/).filter(Boolean);
-  // Outcome meanings from rules.md rule 7: 7.1 for ClickUp comments (loop 1), 7.2 for review comments (loop 2).
+  // Outcome meanings from rules.md rule 7: 7.1 for ticket comments (loop 1), 7.2 for review comments (loop 2).
   const OUTCOME = {
     "answer": "The comment answers one of my question replies", "in plan": "The requirements and the plan cover the comment",
     "requirement": "The comment adds or changes a requirement", "question": "The comment caused a question reply",
@@ -65,7 +65,7 @@
   }
 
   // Done items: one closed fold at the end of their container, so the open items come first. Each group is the
-  // elements of one item (a ClickUp comment with its threaded replies is one group). A link to an item opens its fold (go()).
+  // elements of one item (a ticket comment with its threaded replies is one group). A link to an item opens its fold (go()).
   const foldDone = (container, groups, label) => {
     const done = groups.filter(g => g.done);
     if (!container || !done.length) return;
@@ -199,7 +199,7 @@
   const updates = $$("#plan-updates .update");
   const commentLink = id => {
     const c = id ? document.querySelector(`.comment[data-id="${CSS.escape(id)}"]`) : null;
-    const raw = `${c?.closest("#clickup-comments") ? "ClickUp comment" : "review comment"} ${id}`;
+    const raw = `${c?.closest("#clickup-comments") ? "ticket comment" : "review comment"} ${id}`;
     return c ? `<a href="#${esc(c.id)}" title="${esc(raw)}">${esc(refOf(c) || raw)}</a>` : id ? `<span>comment ${esc(id)}</span>` : "";
   };
   foldDone($("#plan-updates"), updates.map(u => ({ els: [u], done: !updOpen(u) })), "Implemented or dropped plan updates");
@@ -321,7 +321,7 @@
   // Loop 1 completed with the "My preference" answers of posted questions that have no answer yet (rules.md rule 12.8).
   const defaults = $$('#clickup-replies .reply[data-answered="default"]');
   const gateBanner = () => make("div", "gate-banner" + (gateDone && !pending ? " ok" : ""),
-    gateDone && pending ? `Requirements complete, but loop 2 is paused. <span>New ClickUp changes wait for <code>/tf-read-answers</code>.</span>`
+    gateDone && pending ? `Requirements complete, but loop 2 is paused. <span>New ticket changes wait for <code>/tf-read-answers</code>.</span>`
     : gateDone && defaults.length ? `Completed with default assumptions. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""} <span>${defaults.length} posted question${defaults.length === 1 ? " uses its" : "s use their"} default answer until answered: ${esc(defaults.map(r => r.id).join(", "))}.</span>`
     : gateDone ? `Requirements complete. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""}`
       : `Requirements gate open. Loop 2 waits.${lastReason ? ` <span>${esc(short(lastReason, 160))}</span>` : ""}${gate?.dataset.resume ? ` <span>Then: <code>${esc(gate.dataset.resume)}</code></span>` : ""}`);
@@ -359,7 +359,7 @@
   const whereOf = r => {
     const th = r.closest(".thread");
     if (th) return `${refOf(th) || "thread " + (th.dataset.thread || "")} · ${headingText(th)}`;
-    return r.closest("#clickup-replies") ? "ClickUp" : r.closest("#threads") ? "new thread on the MR" : "";
+    return r.closest("#clickup-replies") ? "the ticket" : r.closest("#threads") ? "new thread on the MR" : "";
   };
   const row = (r, extra = "") => {
     const li = make("li", "", `<a class="ref" href="#${esc(r.id)}" title="${esc(r.id)}">${esc(refLabel(r))}</a>${pill(`${r.dataset.kind} for ${r.dataset.for || "–"}`)}${extra}<span class="where">${esc(whereOf(r))}</span>`);
@@ -419,7 +419,7 @@
   // Header: the sync times at a glance.
   const txt = id => $("#" + id)?.textContent.trim() || "";
   $("main > header").append(make("div", "sync",
-    `<span>ClickUp read <b>${time(txt("clickup-read"))}</b></span><span>Source code read <b>${time(txt("source-read"))}</b></span>` +
+    `<span>Ticket read <b>${time(txt("clickup-read"))}</b></span><span>Source code read <b>${time(txt("source-read"))}</b></span>` +
     `<span>Description updated <b>${time(txt("desc-updated"))}</b>, read <b>${time(txt("desc-read"))}</b></span>`));
 
   // Page order: what needs me, the plan, the record, then the ticket.
@@ -448,7 +448,7 @@
   const files = $$("#attachments a").length;
   const attachBox = counted(named("attachments", "sec-attachments"), files ? `${files}` : null);
   if (attachBox) attachBox.hidden = !files;
-  // My ClickUp replies: one Copy button for the question replies to post, joined in their order as one ClickUp comment (/tf-ask).
+  // My ticket replies: one Copy button for the question replies to post, joined in their order as one ticket comment (/tf-ask).
   const repliesBox = counted(named("clickup-replies", "sec-replies"), `${$$("#clickup-replies .reply").length}`);
   const toPost = $$("#clickup-replies > .reply").filter(r => r.dataset.kind === "question" && needsMe(r));
   if (repliesBox && toPost.length) {
@@ -528,7 +528,7 @@
       const [tone, tip] = n ? ["warn", "Reply to post"] : unanswered ? ["info", "No reply yet"] : ["", ""];
       return `<a class="sub" href="#${esc(th.id)}"><i class="dot ${tone}" title="${tip}"></i><span class="t">${esc((refOf(th) ? refOf(th) + " · " : "") + headingText(th))}</span></a>`;
     }).join("") +
-    `<h4>Ticket</h4><a href="#sec-clickup"><span class="t">ClickUp comments</span></a><a href="#sec-replies"><span class="t">My ClickUp replies</span></a>` +
+    `<h4>Ticket</h4><a href="#sec-clickup"><span class="t">Ticket comments</span></a><a href="#sec-replies"><span class="t">My ticket replies</span></a>` +
     `<a href="#sec-deps"><span class="t">Dependencies</span></a>` +
     (followUps.length ? `<a href="#sec-follow-ups"><span class="t">Follow-ups</span><span class="n">${followUps.length}</span></a>` : "") +
     (files ? `<a href="#sec-attachments"><span class="t">Attachments</span><span class="n">${files}</span></a>` : "") +

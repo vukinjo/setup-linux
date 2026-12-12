@@ -12,7 +12,7 @@
 | Setting | Value |
 |---|---|
 | ClickUp workspace ID | `<the number in a task link: app.clickup.com/t/<workspace ID>/<task ID>>` |
-| My ClickUp username | `<as ClickUp shows it on your comments>` |
+| My ticketing system username | `<as the ticketing system shows it on your comments>` |
 | Source code system | `<github or gitlab>` |
 | Repository | `<owner/repo on GitHub, group/subgroup/project on GitLab, as in the URL of the repository>` |
 | My source code username | `<your GitHub or GitLab username, without @>` |
