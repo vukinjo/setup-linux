@@ -36,7 +36,7 @@ EOF
       [ "${I_GROUP[$id]}" = "$g" ] || continue
       needs="$(needs_of "$id")"
       printf '    %-15s %s%s%s%s\n' "$id" "${I_LABEL[$id]}" "$(has_flag "$id" sudo && echo ' [sudo]')" \
-        "$(has_flag "$id" always && echo ' [always]')$(has_flag "$id" off && echo ' [off by default]')" "${needs:+ [needs: ${needs% }]}"
+        "$(has_flag "$id" always && echo ' [always]')$(has_flag "$id" off && echo ' [off by default]')$(has_flag "$id" noupdate && echo ' [no update]')" "${needs:+ [needs: ${needs% }]}"
     done
   done
   cat <<EOF
@@ -45,6 +45,7 @@ EOF
 uv self update, uv python upgrade and the newest Python, rustup update, sdk selfupdate and update,
 claude update, the Claude plugin updates, the Starship installer, the VS Code extension updates, and
 the ClickUp and Ghostty downloads. It removes the Node versions other than the default.
+--update leaves out the items marked [no update]: they have nothing to update.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
 --install-missing does not change the saved choice. It selects the items of the saved choice (or of
 --all, --only) that --check shows as missing, and the missing items that they need. An item that they

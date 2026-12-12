@@ -98,17 +98,23 @@ select_missing() {
 
 # --update: updates only the items that are installed completely. They are READY: the items that need
 # them run without them. The other items are DISABLED (--install-missing installs them), except the
-# "always" items. $1: only (--only) or empty (all the installed items), $2: the items of --only.
+# "always" items. The "noupdate" items are left out. $1: only (--only) or empty (all the installed
+# items), $2: the items of --only.
 select_update() {
-  local id bad=()
+  local id bad=() keep=()
   for id in "${ITEMS[@]}"; do
     run_check "$id"
     if [ -z "${CHECK[$id]}" ]; then READY[$id]=1
     elif ! has_flag "$id" always; then DISABLED[$id]=1
     fi
+    has_flag "$id" noupdate || keep+=("$id")
   done
+  ITEMS=("${keep[@]}")                                   # the menu and the run do not show the "noupdate" items
   if [ "$1" != only ]; then select_all; return 0; fi
   select_only "$2" || return 1
+  for id in ${2//,/ }; do
+    if has_flag "$id" noupdate; then echo "$id has nothing to update: --update does not run it" >&2; return 1; fi
+  done
   for id in "${ITEMS[@]}"; do
     if [ "${SEL[$id]}" = 1 ] && [ "${DISABLED[$id]:-0}" = 1 ]; then bad+=("$id"); fi
   done

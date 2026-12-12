@@ -92,5 +92,9 @@ RUN bash setup.sh --update > /tmp/update.log 2>&1 || { cat /tmp/update.log; exit
  && ! dpkg -s jq >/dev/null 2>&1
 RUN ! bash setup.sh --update --only jq 2> /tmp/only.log && grep -q "not installed completely" /tmp/only.log
 
+# 4. --update leaves out the "noupdate" items (projects-dir): it does not select them, and --only stops
+RUN ! grep "^selected: " /tmp/update.log | grep -q " projects-dir "
+RUN ! bash setup.sh --update --only projects-dir 2> /tmp/noupdate.log && grep -q "nothing to update" /tmp/noupdate.log
+
 # ---------------------------------------------------------------- test: the default (last stage)
 FROM installed AS test

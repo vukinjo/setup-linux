@@ -10,6 +10,7 @@
 #        "always" for the items that you cannot unselect;
 #        "off" for the items that the menu does not select by default (--all selects them);
 #        "native" for the items that are left out on WSL (the items of the wsl group are left out elsewhere).
+#        "noupdate" for the items that have nothing to update: --update leaves them out.
 # needs: the items that it needs, separated by spaces. Selecting the item in the menu selects them, and
 #        locks them while it is selected. The item is skipped when one of them fails. An item can need only an item above it.
 # step_<id> runs the item (a "-" in the id becomes "_").
@@ -47,7 +48,7 @@ awscli         | terminal   |             | apt               | AWS CLI v2 (aws)
 jetbrains      | apps       | native      |                   | JetBrains Toolbox, only extracted: start it once for its menu entry
 ghostty        | apps       | native      |                   | Ghostty terminal, from a community AppImage; its menu entry
 vscode-plugins | apps       | native      | vscode-insiders   | VS Code Insiders extensions: VSCODE_EXTENSIONS in setup.sh
-projects-dir   | settings   |             |                   | ~/projects
+projects-dir   | settings   | noupdate    |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
 wsl-networking | wsl        |             |                   | prints how to turn on mirrored networking
 ssh-keys       | wsl        | off         |                   | copies the SSH keys of Windows (%USERPROFILE%\\.ssh) to ~/.ssh
