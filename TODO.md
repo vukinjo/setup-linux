@@ -6,8 +6,8 @@ Do the sections in this order. The scripts have no tests, so do not refactor the
 
 ### 1. Tests
 
-- [ ] Add `bun test` tests with a mocked `fetch` and saved API answers for `github-get.js`, `gitlab-get.js` and `clickup-get.js`.
-- [ ] Add snapshot tests of the output of `pr`, `issue` (GitHub), `mr`, `issue` (GitLab) and `ticket` (ClickUp).
+- [x] Add `bun test` tests with a mocked `fetch` and saved API answers for `github-get.js`, `gitlab-get.js` and `clickup-get.js`.
+- [x] Add snapshot tests of the output of `pr`, `issue` (GitHub), `mr`, `issue` (GitLab) and `ticket` (ClickUp).
 
 ### 2. Speed and robustness
 

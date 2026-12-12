@@ -366,6 +366,25 @@ To change the configuration:
 If a file in `~/.claude` is different from the file in `claude/`, the script saves the old file as
 `<file>.bak` before it copies the new file.
 
+### Test the API clients
+
+The tests in `tests/agent-api/` run the scripts in `claude/bin/` with saved API answers. They do
+not connect to GitHub, GitLab or ClickUp and do not need tokens.
+
+To run the tests, run this command in the root of the repository:
+
+```bash
+bun test tests/agent-api
+```
+
+If you change the output of a script on purpose, update the snapshots:
+
+```bash
+bun test tests/agent-api --update-snapshots
+```
+
+Before you commit, examine the changes in `tests/agent-api/__snapshots__/`.
+
 ## Ticket flow
 
 The `ticket-flow` item installs the ticket flow: slash commands that take a ClickUp ticket to the merged MR

@@ -1,0 +1,517 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`github-get.js pr prints the header and saves the full read 1`] = `
+"## PR #1347 in octocat/Hello-World
+- Title: Amazing new feature
+- URL: https://github.com/octocat/Hello-World/pull/1347
+- State: open (merged) (draft: no)
+- Branches: new-topic into master
+- Author: octocat
+- Assignees: octocat, hubot
+- Requested reviewers: other_user, team justice-league
+- Reviews (last state per reviewer): octocat approved
+- Labels: bug
+- Milestone: v1.0
+- Created: 2011-01-26T19:01:12Z
+- Last updated: 2011-01-26T19:01:12Z
+- Merged: 2011-01-26T19:01:12Z by octocat
+- Closed: 2011-01-26T19:01:12Z
+- Mergeable: true (clean)
+- Changes: 5 files, +100 -3, 3 commits
+- Head SHA: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+- Checks: 1 neutral
+- Failed checks: none
+- Commit statuses: success (2)
+- Referenced issues and PRs (in the description and comments): none
+- Referenced by (issues and PRs that mention this one): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Reviews: 1, review comments: 1, comments: 1
+- Review threads: 0, 0 resolved
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+- Full read (description, attachments, reviews, comments, checks, timeline): <tmp>/agent-output/github/pr-octocat_Hello-World-1347.md (2451 characters)
+"
+`;
+
+exports[`github-get.js pr prints the header and saves the full read 2`] = `
+"## PR #1347 in octocat/Hello-World
+- Title: Amazing new feature
+- URL: https://github.com/octocat/Hello-World/pull/1347
+- State: open (merged) (draft: no)
+- Branches: new-topic into master
+- Author: octocat
+- Assignees: octocat, hubot
+- Requested reviewers: other_user, team justice-league
+- Reviews (last state per reviewer): octocat approved
+- Labels: bug
+- Milestone: v1.0
+- Created: 2011-01-26T19:01:12Z
+- Last updated: 2011-01-26T19:01:12Z
+- Merged: 2011-01-26T19:01:12Z by octocat
+- Closed: 2011-01-26T19:01:12Z
+- Mergeable: true (clean)
+- Changes: 5 files, +100 -3, 3 commits
+- Head SHA: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+- Checks: 1 neutral
+- Failed checks: none
+- Commit statuses: success (2)
+- Referenced issues and PRs (in the description and comments): none
+- Referenced by (issues and PRs that mention this one): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Reviews: 1, review comments: 1, comments: 1
+- Review threads: 0, 0 resolved
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+
+### Description
+
+Please pull these awesome changes in!
+
+### Attachments (0; run \`attachments octocat/Hello-World 1347\` to download them)
+
+none
+
+## Reviews (1; 0 empty thread-reply reviews left out)
+
+### Review 80
+- Author: octocat
+- State: APPROVED
+- Submitted: 2019-11-17T17:43:43Z
+
+Here is the body for the review.
+
+## Review comments (1; a thread is the first comment and the comments that reply to it)
+
+### Review comment 10
+- Author: octocat
+- File: file1.txt:1-2 (new side)
+- In reply to: 8
+- Thread: 8, resolved: yes (by octocat)
+- Review: 42
+- Created: 2011-04-14T16:00:49Z
+- Last updated: 2011-04-14T16:00:49Z
+
+Great stuff!
+
+## Comments (1)
+
+### Comment 1
+- Author: octocat
+- Created: 2011-04-14T16:00:49Z
+- Last updated: 2011-04-14T16:00:49Z
+
+Me too
+
+## Check runs (1)
+
+- mighty_readme: completed / neutral (check run 4) https://github.com/github/hello-world/runs/4
+
+## Commit statuses (2)
+
+- continuous-integration/jenkins: success (https://ci.example.com/1000/output)
+- security/brakeman: success (https://ci.example.com/2000/output)
+
+## Timeline (3, oldest first; comments and reviews are above)
+
+- 2022-04-13T20:49:13Z: locked by github
+- 2022-04-13T20:49:34Z: labeled beta by github-product-roadmap
+- 2022-05-18T19:29:01Z: renamed from "Secret scanning: dry-runs for enterprise-level custom patterns (cloud)" to "Secret scanning: dry-runs for enterprise-level custom patterns" by github-product-roadmap
+"
+`;
+
+exports[`github-get.js pr prints the header and saves the full read 3`] = `
+[
+  "GET https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/check-runs?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/status?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347/comments?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347/timeline?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/pulls/1347",
+  "GET https://api.github.com/repos/octocat/Hello-World/pulls/1347/comments?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/pulls/1347/reviews?per_page=100",
+  "POST https://api.github.com/graphql",
+]
+`;
+
+exports[`github-get.js issue prints the header and saves the full read 1`] = `
+"## Issue #1347 in octocat/Hello-World
+- Title: Found a bug
+- URL: https://github.com/octocat/Hello-World/issues/1347
+- Type: none
+- State: open
+- Author: octocat
+- Assignees: octocat
+- Labels: bug
+- Milestone: v1.0
+- Created: 2011-04-22T13:33:48Z
+- Last updated: 2011-04-22T13:33:48Z
+- Sub-issues: none
+- Referenced issues and PRs (in the description and comments): none
+- Referenced by (issues and PRs that mention this one): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Comments: 1
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+- Full read (description, attachments, comments, timeline): <tmp>/agent-output/github/issue-octocat_Hello-World-1347.md (1187 characters)
+"
+`;
+
+exports[`github-get.js issue prints the header and saves the full read 2`] = `
+"## Issue #1347 in octocat/Hello-World
+- Title: Found a bug
+- URL: https://github.com/octocat/Hello-World/issues/1347
+- Type: none
+- State: open
+- Author: octocat
+- Assignees: octocat
+- Labels: bug
+- Milestone: v1.0
+- Created: 2011-04-22T13:33:48Z
+- Last updated: 2011-04-22T13:33:48Z
+- Sub-issues: none
+- Referenced issues and PRs (in the description and comments): none
+- Referenced by (issues and PRs that mention this one): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Comments: 1
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+
+### Description
+
+I'm having a problem with this.
+
+### Attachments (0; run \`attachments octocat/Hello-World 1347\` to download them)
+
+none
+
+## Comments (1)
+
+### Comment 1
+- Author: octocat
+- Created: 2011-04-14T16:00:49Z
+- Last updated: 2011-04-14T16:00:49Z
+
+Me too
+
+## Timeline (3, oldest first; comments are above)
+
+- 2022-04-13T20:49:13Z: locked by github
+- 2022-04-13T20:49:34Z: labeled beta by github-product-roadmap
+- 2022-05-18T19:29:01Z: renamed from "Secret scanning: dry-runs for enterprise-level custom patterns (cloud)" to "Secret scanning: dry-runs for enterprise-level custom patterns" by github-product-roadmap
+"
+`;
+
+exports[`github-get.js issue prints the header and saves the full read 3`] = `
+[
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347",
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347/comments?per_page=100",
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347/timeline?per_page=100",
+]
+`;
+
+exports[`gitlab-get.js mr prints the header and saves the full read 1`] = `
+"## MR !133 in marcel.amirault/test-project
+- Title: Manual job rules
+- URL: https://gitlab.com/marcel.amirault/test-project/-/merge_requests/133
+- State: opened (draft: no)
+- Branches: manual-job-rules into main
+- Author: marcel.amirault
+- Assignees: none
+- Reviewers: none
+- Labels: none
+- Milestone: none
+- Created: 2022-05-13T07:26:38.402Z
+- Last updated: 2022-05-14T03:38:31.354Z
+- Merged: no
+- Closed: no
+- Merge status: mergeable
+- Approvals: approved by root; 1 more required
+- Changed files: 1
+- Head SHA: e82eb4a098e32c796079ca3915e07487fc4db24c
+- Head pipeline: failed https://gitlab.com/marcel.amirault/test-project/-/pipelines/538317940
+- Closes issues: #6: Consequatur vero maxime deserunt laboriosam est voluptas dolorem. (opened)
+- Referenced issues and MRs (in the description and notes): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Discussions: 2
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+- Full read (description, attachments, discussions, system notes): <tmp>/agent-output/gitlab/mr-marcel.amirault_test-project-133.md (1761 characters)
+"
+`;
+
+exports[`gitlab-get.js mr prints the header and saves the full read 2`] = `
+"## MR !133 in marcel.amirault/test-project
+- Title: Manual job rules
+- URL: https://gitlab.com/marcel.amirault/test-project/-/merge_requests/133
+- State: opened (draft: no)
+- Branches: manual-job-rules into main
+- Author: marcel.amirault
+- Assignees: none
+- Reviewers: none
+- Labels: none
+- Milestone: none
+- Created: 2022-05-13T07:26:38.402Z
+- Last updated: 2022-05-14T03:38:31.354Z
+- Merged: no
+- Closed: no
+- Merge status: mergeable
+- Approvals: approved by root; 1 more required
+- Changed files: 1
+- Head SHA: e82eb4a098e32c796079ca3915e07487fc4db24c
+- Head pipeline: failed https://gitlab.com/marcel.amirault/test-project/-/pipelines/538317940
+- Closes issues: #6: Consequatur vero maxime deserunt laboriosam est voluptas dolorem. (opened)
+- Referenced issues and MRs (in the description and notes): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Discussions: 2
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+
+### Description
+
+none
+
+### Attachments (0; run \`attachments marcel.amirault/test-project 133\` to download them)
+
+none
+
+## Discussions (2, oldest first)
+
+### Discussion 6a9c1750b37d513a43987b574953fceb50b03ce7 (resolved: no)
+- File: general comment
+
+#### Note 1126
+- Author: root (root)
+- Created: 2018-03-03T21:54:39.668Z
+- Last updated: 2018-03-03T21:54:39.668Z
+- Resolved: no
+
+discussion text
+
+#### Note 1129
+- Author: root (root)
+- Created: 2018-03-04T13:38:02.127Z
+- Last updated: 2018-03-04T13:38:02.127Z
+- Resolved: no
+
+reply to the discussion
+
+### Discussion 87805b7c09016a7058e91bdbe7b29d1f284a39e6 (resolved: no)
+- File: general comment
+
+#### Note 1128
+- Author: root (root)
+- Created: 2018-03-04T09:17:22.520Z
+- Last updated: 2018-03-04T09:17:22.520Z
+- Resolved: no
+
+a single comment
+
+## System notes
+
+none
+"
+`;
+
+exports[`gitlab-get.js mr prints the header and saves the full read 3`] = `
+[
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133/approvals",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133/closes_issues",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133/discussions?per_page=100&page=1",
+]
+`;
+
+exports[`gitlab-get.js issue prints the header and saves the full read 1`] = `
+"## Issue #1 in my-group/my-project
+- Title: Ut commodi ullam eos dolores perferendis nihil sunt.
+- URL: http://gitlab.example.com/my-group/my-project/issues/1
+- Type: issue
+- State: closed
+- Confidential: no
+- Author: root
+- Assignees: lennie
+- Labels: none
+- Milestone: v3.0
+- Due date: none
+- Created: 2016-01-04T15:31:46.176Z
+- Last updated: 2016-01-04T15:31:46.176Z
+- Tasks: none
+- Linked issues: relates_to #14: Issues with auth (opened)
+- Related MRs: twitter/flight!4: Provident eius eos blanditiis consequatur neque odit. (opened)
+- Referenced issues and MRs (in the description and notes): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Discussions: 2
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+- Full read (description, attachments, discussions, system notes): <tmp>/agent-output/gitlab/issue-my-group_my-project-1.md (1654 characters)
+"
+`;
+
+exports[`gitlab-get.js issue prints the header and saves the full read 2`] = `
+"## Issue #1 in my-group/my-project
+- Title: Ut commodi ullam eos dolores perferendis nihil sunt.
+- URL: http://gitlab.example.com/my-group/my-project/issues/1
+- Type: issue
+- State: closed
+- Confidential: no
+- Author: root
+- Assignees: lennie
+- Labels: none
+- Milestone: v3.0
+- Due date: none
+- Created: 2016-01-04T15:31:46.176Z
+- Last updated: 2016-01-04T15:31:46.176Z
+- Tasks: none
+- Linked issues: relates_to #14: Issues with auth (opened)
+- Related MRs: twitter/flight!4: Provident eius eos blanditiis consequatur neque odit. (opened)
+- Referenced issues and MRs (in the description and notes): none
+- Referenced ClickUp tasks (read them with the clickup agent): none
+- Discussions: 2
+- Attachments: 0
+- Read at: 2026-01-01T00:00:00Z
+
+### Description
+
+Omnis vero earum sunt corporis dolor et placeat.
+
+### Attachments (0; run \`issue-attachments my-group/my-project 1\` to download them)
+
+none
+
+## Discussions (2, oldest first)
+
+### Discussion 6a9c1750b37d513a43987b574953fceb50b03ce7 (resolved: not resolvable)
+- File: general comment
+
+#### Note 1126
+- Author: root (root)
+- Created: 2018-03-03T21:54:39.668Z
+- Last updated: 2018-03-03T21:54:39.668Z
+- Resolved: not resolvable
+
+discussion text
+
+#### Note 1129
+- Author: root (root)
+- Created: 2018-03-04T13:38:02.127Z
+- Last updated: 2018-03-04T13:38:02.127Z
+- Resolved: not resolvable
+
+reply to the discussion
+
+### Discussion 87805b7c09016a7058e91bdbe7b29d1f284a39e6 (resolved: not resolvable)
+- File: general comment
+
+#### Note 1128
+- Author: root (root)
+- Created: 2018-03-04T09:17:22.520Z
+- Last updated: 2018-03-04T09:17:22.520Z
+- Resolved: not resolvable
+
+a single comment
+
+## System notes
+
+none
+"
+`;
+
+exports[`gitlab-get.js issue prints the header and saves the full read 3`] = `
+[
+  "GET https://gitlab.com/api/v4/projects/my-group%2Fmy-project/issues/1",
+  "GET https://gitlab.com/api/v4/projects/my-group%2Fmy-project/issues/1/discussions?per_page=100&page=1",
+  "GET https://gitlab.com/api/v4/projects/my-group%2Fmy-project/issues/1/links",
+  "GET https://gitlab.com/api/v4/projects/my-group%2Fmy-project/issues/1/related_merge_requests",
+]
+`;
+
+exports[`clickup-get.js ticket prints the header and saves the full read 1`] = `
+"## Ticket 9hx (none)
+- Name: Fix login bug
+- URL: https://app.clickup.com/t/9hx
+- Status: in progress
+- List: Sprint Backlog
+- Created: 2019-09-06T14:34:10Z by Alex Johnson
+- Last updated: 2019-09-06T14:34:10Z
+- Assignees: Alex Johnson
+- Tags: bug
+- Priority: normal
+- Start date: none
+- Due date: 2017-10-18T23:26:34Z
+- Parent: none
+- Dependencies: waits on 8gx: (could not be read; run \`task 8gx\` for the error)
+- Linked tasks: none
+- Subtasks: none
+- Checklists: none
+- Referenced tasks (in the description and comments): none
+- Mentioned people: none
+- Read at: 2026-01-01T00:00:00Z
+- Attachments: 1
+- Comments: 1
+- Full ticket (description, checklists, attachments, comments): <tmp>/agent-output/clickup/ticket-9hx.md (1242 characters)
+"
+`;
+
+exports[`clickup-get.js ticket prints the header and saves the full read 2`] = `
+"## Ticket 9hx (none)
+- Name: Fix login bug
+- URL: https://app.clickup.com/t/9hx
+- Status: in progress
+- List: Sprint Backlog
+- Created: 2019-09-06T14:34:10Z by Alex Johnson
+- Last updated: 2019-09-06T14:34:10Z
+- Assignees: Alex Johnson
+- Tags: bug
+- Priority: normal
+- Start date: none
+- Due date: 2017-10-18T23:26:34Z
+- Parent: none
+- Dependencies: waits on 8gx: (could not be read; run \`task 8gx\` for the error)
+- Linked tasks: none
+- Subtasks: none
+- Checklists: none
+- Referenced tasks (in the description and comments): none
+- Mentioned people: none
+- Read at: 2026-01-01T00:00:00Z
+
+### Description
+
+Users are unable to log in when SSO is enabled.
+
+(formatting not available)
+
+### Checklists
+
+none
+
+### Attachments (1; run \`attachments 9hx\` to download them)
+
+- error-logs.txt (task): https://t123456.p.clickup-attachments.com/t123456/62447c77-2086-4cda-b274-f53eccf0547b/error-logs.txt
+
+## Comments (1, oldest first)
+
+### Comment 458
+- Author: John Doe
+- Created: 2019-09-09T13:49:24Z
+- Last updated: not given
+- Replies: 1
+- Assigned to: John Doe by John Doe (not resolved)
+
+Task comment content
+
+#### Reply 458
+- Author: John Doe
+- Created: 2019-09-09T13:49:24Z
+- Assigned to: John Doe by John Doe (not resolved)
+
+Task comment content
+"
+`;
+
+exports[`clickup-get.js ticket prints the header and saves the full read 3`] = `
+[
+  "GET https://api.clickup.com/api/v2/comment/458/reply",
+  "GET https://api.clickup.com/api/v2/task/8gx",
+  "GET https://api.clickup.com/api/v2/task/9hx/comment",
+  "GET https://api.clickup.com/api/v2/task/9hx?include_markdown_description=true&include_subtasks=true",
+]
+`;
