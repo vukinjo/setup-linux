@@ -208,6 +208,36 @@ exports[`github-get.js issue prints the header and saves the full read 3`] = `
 ]
 `;
 
+exports[`github-get.js attachments downloads the linked files without the token 1`] = `
+"[
+  {
+    "name": "screenshot",
+    "path": "<tmp>/agent-attachments/github/4f047b9c-screenshot",
+    "bytes": 4,
+    "content_type": "image/png",
+    "source": "https://github.com/user-attachments/assets/abc-123"
+  },
+  {
+    "name": "shot.png",
+    "path": "<tmp>/agent-attachments/github/f28dd0ee-shot.png",
+    "bytes": 5,
+    "content_type": "image/png",
+    "source": "https://private-user-images.githubusercontent.com/1/shot.png"
+  }
+]
+"
+`;
+
+exports[`github-get.js attachments downloads the linked files without the token 2`] = `
+[
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347",
+  "GET https://api.github.com/repos/octocat/Hello-World/issues/1347/comments?per_page=100",
+  "GET https://github.com/user-attachments/assets/abc-123 (no token)",
+  "GET https://objects.githubusercontent.com/signed/abc-123?sig=x (no token)",
+  "GET https://private-user-images.githubusercontent.com/1/shot.png?jwt=a&b=1 (no token)",
+]
+`;
+
 exports[`gitlab-get.js mr prints the header and saves the full read 1`] = `
 "## MR !133 in marcel.amirault/test-project
 - Title: Manual job rules
@@ -424,6 +454,36 @@ exports[`gitlab-get.js issue prints the header and saves the full read 3`] = `
 ]
 `;
 
+exports[`gitlab-get.js attachments downloads the uploads with the token; the web route is the fallback 1`] = `
+"[
+  {
+    "name": "log",
+    "path": "<tmp>/agent-attachments/gitlab/d08c03c9-build_log.txt",
+    "bytes": 3,
+    "content_type": "text/plain",
+    "source": "marcel.amirault%2Ftest-project/0123456789abcdef0123456789abcdef/build%20log.txt"
+  },
+  {
+    "name": "shot",
+    "path": "<tmp>/agent-attachments/gitlab/a0342c00-shot.png",
+    "bytes": 3,
+    "content_type": "image/png",
+    "source": "marcel.amirault%2Ftest-project/fedcba9876543210fedcba9876543210/shot.png"
+  }
+]
+"
+`;
+
+exports[`gitlab-get.js attachments downloads the uploads with the token; the web route is the fallback 2`] = `
+[
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/merge_requests/133/discussions?per_page=100&page=1",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/uploads/0123456789abcdef0123456789abcdef/build%20log.txt",
+  "GET https://gitlab.com/api/v4/projects/marcel.amirault%2Ftest-project/uploads/fedcba9876543210fedcba9876543210/shot.png",
+  "GET https://gitlab.com/marcel.amirault/test-project/uploads/fedcba9876543210fedcba9876543210/shot.png",
+]
+`;
+
 exports[`clickup-get.js ticket prints the header and saves the full read 1`] = `
 "## Ticket 9hx (none)
 - Name: Fix login bug
@@ -447,7 +507,7 @@ exports[`clickup-get.js ticket prints the header and saves the full read 1`] = `
 - Read at: 2026-01-01T00:00:00Z
 - Attachments: 1
 - Comments: 1
-- Full ticket (description, checklists, attachments, comments): <tmp>/agent-output/clickup/ticket-9hx.md (1242 characters)
+- Full read (description, checklists, attachments, comments): <tmp>/agent-output/clickup/ticket-9hx.md (1273 characters)
 "
 `;
 
@@ -472,6 +532,8 @@ exports[`clickup-get.js ticket prints the header and saves the full read 2`] = `
 - Referenced tasks (in the description and comments): none
 - Mentioned people: none
 - Read at: 2026-01-01T00:00:00Z
+- Attachments: 1
+- Comments: 1
 
 ### Description
 
@@ -514,4 +576,65 @@ exports[`clickup-get.js ticket prints the header and saves the full read 3`] = `
   "GET https://api.clickup.com/api/v2/task/9hx/comment",
   "GET https://api.clickup.com/api/v2/task/9hx?include_markdown_description=true&include_subtasks=true",
 ]
+`;
+
+exports[`clickup-get.js attachments downloads the task files without the token 1`] = `
+"[
+  {
+    "title": "error-logs.txt",
+    "where": "task",
+    "path": "<tmp>/agent-attachments/clickup/b53b5465-error-logs.txt",
+    "bytes": 3,
+    "content_type": "text/plain",
+    "source": "https://t123456.p.clickup-attachments.com/t123456/62447c77-2086-4cda-b274-f53eccf0547b/error-logs.txt"
+  }
+]
+"
+`;
+
+exports[`clickup-get.js attachments downloads the task files without the token 2`] = `
+[
+  "GET https://api.clickup.com/api/v2/comment/458/reply",
+  "GET https://api.clickup.com/api/v2/task/9hx/comment",
+  "GET https://api.clickup.com/api/v2/task/9hx?include_markdown_description=true",
+  "GET https://t123456.p.clickup-attachments.com/t123456/62447c77-2086-4cda-b274-f53eccf0547b/error-logs.txt (no token)",
+]
+`;
+
+exports[`gitlab-get.js ticket-work lists the branches and MRs of each ticket; a search in all projects reads one page 1`] = `
+{
+  "branches": [
+    {
+      "merge_requests": [
+        {
+          "author": "marcel.amirault",
+          "draft": false,
+          "iid": 133,
+          "reference": "marcel.amirault/test-project!133",
+          "source_branch": "manual-job-rules",
+          "state": "opened",
+          "target_branch": "main",
+          "title": "Manual job rules",
+          "updated_at": "2022-05-14T03:38:31.354Z",
+          "web_url": "https://gitlab.com/marcel.amirault/test-project/-/merge_requests/133",
+        },
+      ],
+      "name": "feature/ABC-1-login",
+    },
+  ],
+  "other_merge_requests_mentioning_it": [
+    {
+      "author": "marcel.amirault",
+      "draft": false,
+      "iid": 7,
+      "reference": "group/proj!7",
+      "source_branch": "manual-job-rules",
+      "state": "opened",
+      "target_branch": "main",
+      "title": "Manual job rules",
+      "updated_at": "2022-05-14T03:38:31.354Z",
+      "web_url": "https://gitlab.com/marcel.amirault/test-project/-/merge_requests/133",
+    },
+  ],
+}
 `;

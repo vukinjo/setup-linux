@@ -13,7 +13,7 @@
 import { resolve } from 'node:path';
 // The only accepted bin folder is the one next to this hook's folder (<claude dir>/bin), so the
 // same hook works in ~/.claude and in a project's .claude.
-const BIN = [`${resolve(import.meta.dir, '..', 'bin')}/`];
+const BIN = `${resolve(import.meta.dir, '..', 'bin')}/`;
 const SCRIPTS = new Set(['clickup-get.js', 'gitlab-get.js', 'github-get.js']);
 // Outside quotes these start expansion, escaping, comments, grouping, redirection, background
 // jobs, history or globbing, any of which can make bash run something other than what is parsed.
@@ -80,7 +80,7 @@ function parse(command) {
 
 const script = process.argv[2];
 if (!SCRIPTS.has(script)) deny(`Hook misconfigured: unknown script ${script ?? '(none)'}.`);
-const shape = `bun --no-env-file --config=${BIN[0]}bunfig.toml ${BIN[0]}${script} <args>`;
+const shape = `bun --no-env-file --config=${BIN}bunfig.toml ${BIN}${script} <args>`;
 
 let raw = '';
 process.stdin.setEncoding('utf8');
@@ -101,8 +101,8 @@ process.stdin.on('end', () => {
   const ok =
     bun === 'bun' &&
     envFlag === '--no-env-file' &&
-    BIN.some((b) => config === `--config=${b}bunfig.toml`) &&
-    BIN.some((b) => path === `${b}${script}`);
+    config === `--config=${BIN}bunfig.toml` &&
+    path === `${BIN}${script}`;
   if (!ok) deny(`Only this command is allowed: ${shape}`);
   process.exit(0);
 });

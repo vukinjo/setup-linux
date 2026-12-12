@@ -19,13 +19,9 @@
 // REST with GET only, plus one fixed GraphQL query (a POST) that `pr` sends to read the resolved state
 // of the review threads; no other GraphQL is sent. Exit 110: bad arguments, 111: GITHUB_TOKEN not set,
 // 112: GitHub answered with an error.
-import { apiUrl, body, check, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, nameFromUrl, now, parseArgs, print, run, saveDownload, saveText, token, usage } from './agent-http.js';
+import { addRef, apiUrl, body, check, CLICKUP_LINK, CODE, downloadAll, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, MAX_PAGES, nameFromUrl, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, request, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 const BASE = 'https://api.github.com/';
-const PER_PAGE = 100;
-const MAX_PAGES = 20;
-const MAX_REFS = 30;
-const MAX_FILES = 50;
 const USAGE = 'github-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] [--accept diff|patch|raw] | pr <owner/repo> <number> | issue <owner/repo> <number> | attachments <owner/repo> <number> | release-asset <owner/repo> <asset id>';
 const ACCEPT = {
   json: 'application/vnd.github+json',
@@ -73,13 +69,6 @@ const numberOf = (n) => check(n, /^[0-9]{1,10}$/, 'number');
 const isJobLog = (url) => /^\/repos\/[^/]+\/[^/]+\/actions\/jobs\/[0-9]+\/logs$/.test(url.pathname);
 
 /**
- * Writes a note for the agent to stderr.
- * @param {string} text
- * @returns {void}
- */
-const note = (text) => process.stderr.write(`Note: ${text}\n`);
-
-/**
  * Actions variables (repository, organization and environment) hold their values in clear text:
  * `.../actions/variables` and `.../environments/<name>/variables` are refused. Each segment is
  * decoded first, as GitHub decodes it; the owner and repo names after `repos/` are not checked.
@@ -88,16 +77,8 @@ const note = (text) => process.stderr.write(`Note: ${text}\n`);
  * @returns {string} The path.
  */
 function allowedPath(path) {
-  const segments = apiUrl(BASE, path)
-    .pathname.split('/')
-    .map((s) => {
-      try {
-        return decodeURIComponent(s).toLowerCase();
-      } catch {
-        return fail(EXIT.USAGE, `Path ${path} has an invalid %-escape.`);
-      }
-    });
-  const from = segments[1] === 'repos' ? 4 : 2;
+  const segments = pathSegments(BASE, path);
+  const from = segments[0] === 'repos' ? 3 : 1;
   const secret = segments.some((s, i) => i >= from && s === 'variables' && (segments[i - 1] === 'actions' || segments[i - 2] === 'environments'));
   if (secret) fail(EXIT.USAGE, `Path ${path} can answer with Actions variables; it is refused.`);
   return path;
@@ -190,12 +171,19 @@ async function threadStates(r, number) {
   const states = new Map();
   let after = null;
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const response = await fetch(new URL('graphql', BASE), {
-      method: 'POST',
-      headers: { ...headers(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: THREADS_QUERY, variables: { owner, name, number: Number(number), after } }),
-      redirect: 'manual',
-    });
+    let response;
+    try {
+      response = await request(new URL('graphql', BASE), {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: THREADS_QUERY, variables: { owner, name, number: Number(number), after } }),
+        redirect: 'manual',
+      });
+    } catch (error) {
+      // A timeout or network error does not stop the read either.
+      note(`POST /graphql (review thread states): ${error?.message ?? error}; the resolved state of the review threads is not known.`);
+      return null;
+    }
     const data = response.ok ? await response.json().catch(() => null) : null;
     const threads = data?.data?.repository?.pullRequest?.reviewThreads;
     if (!threads) {
@@ -212,16 +200,6 @@ async function threadStates(r, number) {
   }
   note(`stopped after ${MAX_PAGES} pages of review threads; the threads after them show "not known".`);
   return states;
-}
-
-/**
- * A GET whose failure does not stop the read: null instead of the exit.
- * @param {string} path The REST path.
- * @returns {Promise<any | null>}
- */
-async function softJson(path) {
-  const response = await get(apiUrl(BASE, path), headers(), { soft: true });
-  return response ? json(response) : null;
 }
 
 /**
@@ -283,7 +261,7 @@ async function itemTexts(r, number) {
 /**
  * The `attachments` command. Downloads from body_html: there, images have short-lived signed URLs
  * that need no token, also in a private repo. A text without body_html falls back to its Markdown.
- * Stops the script with {@link EXIT.USAGE} when there are more than {@link MAX_FILES} attachments.
+ * Stops the script with {@link EXIT.USAGE} when there are more than 50 attachments.
  * @param {string} repoName The `owner/repo` argument.
  * @param {string} number The PR or issue number argument.
  * @returns {Promise<({ name: string } & import('./agent-http.js').Download)[]>}
@@ -292,14 +270,11 @@ async function attachments(repoName, number) {
   const r = repo(repoName);
   numberOf(number);
   const list = attachmentsIn((await itemTexts(r, number)).map((x) => x.body_html ?? x.body));
-  if (list.length > MAX_FILES) fail(EXIT.USAGE, `${list.length} attachments; the limit is ${MAX_FILES}.`);
-  const out = [];
-  for (const a of list) {
+  return downloadAll(list, async (a) => {
     const u = httpsUrl(a.url, attachmentHost, 'attachment URL');
     // No token goes to github.com or githubusercontent.com; a redirect to a signed URL is followed.
-    out.push({ name: a.name, ...(await saveDownload('github', await get(u, { 'User-Agent': 'github-get.js' }, { bareRedirect: true }), a.name, `${u.origin}${u.pathname}`)) });
-  }
-  return out;
+    return { name: a.name, ...(await saveDownload('github', await get(u, { 'User-Agent': 'github-get.js' }, { bareRedirect: true }), a.name, `${u.origin}${u.pathname}`)) };
+  });
 }
 
 /**
@@ -318,10 +293,8 @@ async function releaseAsset(repoName, id) {
 
 // References in a text, outside code: issue and PR links on github.com, `#12` and `owner/repo#12`;
 // and ClickUp task links. In the description, a reference after closes/fixes/resolves is marked.
-const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
 const REF_URL = /https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/(?:issues|pull)\/([0-9]{1,10})/g;
 const REF_SHORT = /(?<![A-Za-z0-9_&/#.-])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#([0-9]{1,10})(?![A-Za-z0-9_])/g;
-const CLICKUP_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+)(?![\w-]|\/\w)/g;   // not custom ids (ABC-123)
 const CLOSING = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+$/i;
 
 /**
@@ -341,29 +314,18 @@ const CLOSING = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+$/i;
 function references(sources, current, self) {
   const refs = new Map();
   const clickup = new Map();
-  const add = (map, key, value, where) => {
-    if (!map.has(key)) map.set(key, { ...value, where: new Set() });
-    map.get(key).where.add(where);
-  };
   for (const { text, where } of sources) {
     const plain = String(text ?? '').replace(CODE, ' ');
     for (const m of [...plain.matchAll(REF_URL), ...plain.matchAll(REF_SHORT)]) {
       const r = (m[1] ?? current).toLowerCase();
       const closes = where === 'description' && CLOSING.test(plain.slice(Math.max(0, m.index - 20), m.index));
-      add(refs, `${r}#${m[2]}`, { repo: r, num: m[2] }, closes ? `${where} (closes)` : where);
+      addRef(refs, `${r}#${m[2]}`, { repo: r, num: m[2] }, closes ? `${where} (closes)` : where);
     }
-    for (const m of plain.matchAll(CLICKUP_LINK)) add(clickup, m[1], { id: m[1] }, where);
+    for (const m of plain.matchAll(CLICKUP_LINK)) addRef(clickup, m[1], { id: m[1] }, where);
   }
   refs.delete(self.toLowerCase());
   return { refs: [...refs.values()], clickup: [...clickup.values()] };
 }
-
-/**
- * The places of a reference as text.
- * @param {Set<string>} where
- * @returns {string} For example `in description, comment 123`.
- */
-const places = (where) => `in ${[...where].join(', ')}`;
 
 /**
  * The state of an issue or PR (GitHub's issues endpoint answers for both), for "title (state)".
@@ -374,24 +336,16 @@ const issueState = (x) =>
   `${x.state}${x.state_reason && x.state_reason !== 'completed' ? ` as ${x.state_reason}` : ''}${x.pull_request ? `, PR${x.pull_request.merged_at ? ', merged' : ''}${x.draft ? ', draft' : ''}` : ''}`;
 
 /**
- * One line per reference with the title and state, at most {@link MAX_REFS} read. A reference this
- * token cannot read does not stop the read; the line says so.
- * @param {{ repo: string, num: string, where: Set<string> }[]} refs
- * @returns {Promise<string[]>}
+ * Reads a reference for {@link refLines}: its title and state. A reference this token cannot read
+ * does not stop the read; the line says so.
+ * @param {{ repo: string, num: string }} r
+ * @param {string} label
+ * @returns {Promise<string>}
  */
-async function refLines(refs) {
-  const lines = [];
-  for (const [i, r] of refs.entries()) {
-    const label = `${r.repo}#${r.num}`;
-    if (i >= MAX_REFS) {
-      lines.push(`  - ${label}: (not read; only the first ${MAX_REFS} references are read), ${places(r.where)}`);
-      continue;
-    }
-    const path = `repos/${r.repo}/issues/${r.num}`;
-    const x = await softJson(path);
-    lines.push(`  - ${label}: ${x ? `${x.title} (${issueState(x)})` : `(could not be read; run \`get ${path}\` for the error)`}, ${places(r.where)}`);
-  }
-  return lines;
+async function readRef(r, label) {
+  const path = `repos/${r.repo}/issues/${r.num}`;
+  const x = await softJson(apiUrl(BASE, path), headers());
+  return x ? `${label}: ${x.title} (${issueState(x)})` : unreadable(label, `get ${path}`);
 }
 
 /**
@@ -465,26 +419,11 @@ async function referenceHeader(sources, current, self, referencedBy) {
   const { refs, clickup } = references(sources, current, self);
   return [
     `- Referenced issues and PRs (in the description and comments): ${refs.length || 'none'}`,
-    ...(await refLines(refs)),
+    ...(await refLines(refs, (r) => `${r.repo}#${r.num}`, readRef)),
     `- Referenced by (issues and PRs that mention this one): ${referencedBy.length || 'none'}`,
     ...referencedBy,
     `- Referenced ClickUp tasks (read them with the clickup agent): ${clickup.map((c) => `${c.id} ${places(c.where)}`).join('; ') || 'none'}`,
   ];
-}
-
-/**
- * Saves the full read to <tmp>/agent-output/github/<name> and returns the header with the path. The
- * agent gives the header and the path; the caller reads the file, so a long read is not retyped.
- * @param {string} name The file name, from {@link fileName}.
- * @param {string[]} header The header lines.
- * @param {string[]} sections The lines after the header.
- * @param {string} contents What the full read holds, for the path line.
- * @returns {string} The header and the path line.
- */
-function saveRead(name, header, sections, contents) {
-  const full = [...header, ...sections].join('\n');
-  const path = saveText('github', name, `${full}\n`);
-  return [...header, `- Full read (${contents}): ${path} (${full.length} characters)`].join('\n');
 }
 
 /**
@@ -494,7 +433,7 @@ function saveRead(name, header, sections, contents) {
  * @param {number | string} n The number.
  * @returns {string} For example `pr-owner_repo-12.md`.
  */
-const fileName = (kind, r, n) => `${kind}-${r.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '')}-${n}.md`;
+const fileName = (kind, r, n) => `${kind}-${safeName(r)}-${n}.md`;
 
 /**
  * The logins of users, comma-separated.
@@ -512,6 +451,13 @@ const logins = (users) => (users ?? []).map((u) => u.login).join(', ') || 'none'
  * @returns {string}
  */
 const section = (title, items, render) => [`## ${title}`, '', items.map(render).join('\n\n') || 'none'].join('\n');
+
+/**
+ * The Markdown block of a PR or issue comment.
+ * @param {object} c A comment from the issue comments endpoint.
+ * @returns {string}
+ */
+const commentBlock = (c) => [`### Comment ${c.id}`, `- Author: ${c.user?.login}`, `- Created: ${c.created_at}`, `- Last updated: ${c.updated_at}`, '', c.body].join('\n');
 
 /**
  * A note for a list that the page cap stopped.
@@ -545,12 +491,15 @@ async function pr(repoName, number) {
   const r = repo(repoName);
   numberOf(number);
   const p = await one(`repos/${r}/pulls/${number}`, 'full');
-  const reviews = await all(`repos/${r}/pulls/${number}/reviews`, 'full');
-  const reviewComments = await all(`repos/${r}/pulls/${number}/comments`, 'full');
-  const comments = await all(`repos/${r}/issues/${number}/comments`, 'full');
-  const events = await all(`repos/${r}/issues/${number}/timeline`);
-  const checks = listOf(await all(`repos/${r}/commits/${p.head.sha}/check-runs`)) ?? [];
-  const status = await all(`repos/${r}/commits/${p.head.sha}/status`);
+  const [reviews, reviewComments, comments, events, checkRuns, status] = await Promise.all([
+    all(`repos/${r}/pulls/${number}/reviews`, 'full'),
+    all(`repos/${r}/pulls/${number}/comments`, 'full'),
+    all(`repos/${r}/issues/${number}/comments`, 'full'),
+    all(`repos/${r}/issues/${number}/timeline`),
+    all(`repos/${r}/commits/${p.head.sha}/check-runs`),
+    all(`repos/${r}/commits/${p.head.sha}/status`),
+  ]);
+  const checks = listOf(checkRuns) ?? [];
   const states = reviewComments.length ? await threadStates(r, number) : new Map();
   // A reply names the first comment of its thread in in_reply_to_id; that comment's ID is the thread ID.
   const threadOf = (c) => c.in_reply_to_id ?? c.id;
@@ -572,8 +521,7 @@ async function pr(repoName, number) {
   }
   // Each reply in a review thread also makes an empty COMMENTED review; those are left out.
   const shown = reviews.filter((v) => v.body || v.state !== 'COMMENTED');
-  const counts = {};
-  for (const c of checks) counts[c.conclusion ?? c.status] = (counts[c.conclusion ?? c.status] ?? 0) + 1;
+  const counts = Object.groupBy(checks, (c) => c.conclusion ?? c.status);
   const failed = checks.filter((c) => FAILED.has(c.conclusion));
   const actionsJob = (c) => (c.app?.slug === 'github-actions' ? `, Actions job ${c.id}` : '');
   const sources = [
@@ -602,7 +550,7 @@ async function pr(repoName, number) {
     `- Mergeable: ${p.mergeable ?? 'not computed yet'} (${p.mergeable_state ?? 'unknown'})`,
     `- Changes: ${p.changed_files} files, +${p.additions} -${p.deletions}, ${p.commits} commits`,
     `- Head SHA: ${p.head.sha}`,
-    `- Checks: ${checks.length ? Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ') : 'none'}`,
+    `- Checks: ${checks.length ? Object.entries(counts).map(([k, v]) => `${v.length} ${k}`).join(', ') : 'none'}`,
     `- Failed checks: ${failed.map((c) => `${c.name} (check run ${c.id}${actionsJob(c)})`).join('; ') || 'none'}`,
     `- Commit statuses: ${status.total_count ? `${status.state} (${status.total_count})` : 'none'}`,
     ...(await referenceHeader(sources, r, `${r}#${p.number}`, referencedBy)),
@@ -640,7 +588,7 @@ async function pr(repoName, number) {
       ].join('\n'),
     ),
     '',
-    section(`Comments (${comments.length})`, comments, (c) => [`### Comment ${c.id}`, `- Author: ${c.user?.login}`, `- Created: ${c.created_at}`, `- Last updated: ${c.updated_at}`, '', c.body].join('\n')),
+    section(`Comments (${comments.length})`, comments, commentBlock),
     '',
     `## Check runs (${checks.length})`,
     '',
@@ -654,7 +602,7 @@ async function pr(repoName, number) {
     '',
     history.join('\n') || 'none',
   ];
-  return saveRead(fileName('pr', r, p.number), header, sections, 'description, attachments, reviews, comments, checks, timeline');
+  return saveRead('github', fileName('pr', r, p.number), header, sections, 'description, attachments, reviews, comments, checks, timeline');
 }
 
 /**
@@ -703,52 +651,41 @@ async function issue(repoName, number) {
     '',
     files.map((f) => `- ${f.name}: ${f.url}`).join('\n') || 'none',
     '',
-    section(`Comments (${comments.length})`, comments, (c) => [`### Comment ${c.id}`, `- Author: ${c.user?.login}`, `- Created: ${c.created_at}`, `- Last updated: ${c.updated_at}`, '', c.body].join('\n')),
+    section(`Comments (${comments.length})`, comments, commentBlock),
     '',
     `## Timeline (${history.length}, oldest first; comments are above)`,
     '',
     history.join('\n') || 'none',
   ];
-  return saveRead(fileName('issue', r, i.number), header, sections, 'description, attachments, comments, timeline');
+  return saveRead('github', fileName('issue', r, i.number), header, sections, 'description, attachments, comments, timeline');
 }
 
 const { positional, options } = parseArgs(process.argv.slice(2), ['all', 'fields', 'limit', 'tail', 'accept', 'part']);
+
+/**
+ * The `get` command: one page, or every page with --all. One page is printed here, because the note
+ * about more pages comes after it.
+ * @param {string} path The REST path argument.
+ * @returns {Promise<any>} With --all, the joined pages to print; else nothing (already printed).
+ */
+async function getCommand(path) {
+  if (options.all && options.accept) usage('--all and --accept do not go together.');
+  allowedPath(path);
+  if (options.all) return all(path);
+  const url = apiUrl(BASE, path);
+  const response = await get(url, headers(options.accept ?? 'json'), { bareRedirect: isJobLog(url) });
+  const next = link(response, 'next');
+  const last = link(response, 'last')?.searchParams.get('page');
+  print(await body(response), options);
+  if (next) note(`this is one page; more exist${last ? ` (${last} pages)` : ''}. Run with --all for every page, or add page=${next.searchParams.get('page')} to the path.`);
+}
+
+// Each command: the number of its arguments and its function, which returns what to print.
+const COMMANDS = { get: [1, getCommand], pr: [2, pr], issue: [2, issue], attachments: [2, attachments], 'release-asset': [2, releaseAsset] };
 const [command, ...rest] = positional;
 await run(async () => {
-  switch (command) {
-    case 'get': {
-      if (rest.length !== 1) usage(USAGE);
-      if (options.all && options.accept) usage('--all and --accept do not go together.');
-      const path = allowedPath(rest[0]);
-      if (options.all) {
-        print(await all(path), options);
-        break;
-      }
-      const url = apiUrl(BASE, path);
-      const response = await get(url, headers(options.accept ?? 'json'), { bareRedirect: isJobLog(url) });
-      const next = link(response, 'next');
-      const last = link(response, 'last')?.searchParams.get('page');
-      print(await body(response), options);
-      if (next) note(`this is one page; more exist${last ? ` (${last} pages)` : ''}. Run with --all for every page, or add page=${next.searchParams.get('page')} to the path.`);
-      break;
-    }
-    case 'pr':
-      if (rest.length !== 2) usage(USAGE);
-      print(await pr(rest[0], rest[1]), options);
-      break;
-    case 'issue':
-      if (rest.length !== 2) usage(USAGE);
-      print(await issue(rest[0], rest[1]), options);
-      break;
-    case 'attachments':
-      if (rest.length !== 2) usage(USAGE);
-      print(await attachments(rest[0], rest[1]), options);
-      break;
-    case 'release-asset':
-      if (rest.length !== 2) usage(USAGE);
-      print(await releaseAsset(rest[0], rest[1]), options);
-      break;
-    default:
-      usage(USAGE);
-  }
+  const [count, fn] = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
+  if (rest.length !== count) usage(USAGE);
+  const out = await fn(...rest);
+  if (out !== undefined) print(out, options);
 });

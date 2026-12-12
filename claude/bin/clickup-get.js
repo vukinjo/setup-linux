@@ -11,12 +11,11 @@
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
 // <id> is a ClickUp id (86c1abcd). Custom ids (ABC-123) are not supported.
 // Exit 110: bad arguments, 111: CLICKUP_TOKEN not set, 112: ClickUp answered with an error.
-import { check, fail, EXIT, get, getJson, httpsUrl, isoSeconds, json, nameFromUrl, now, parseArgs, print, run, saveDownload, saveText, token, usage } from './agent-http.js';
+import { addRef, apiUrl, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 const BASE = 'https://api.clickup.com/api/v2/';
 const PAGE = 25;
 const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> | download <url>';
-const MAX_FILES = 50;
 
 /**
  * The request headers with the token.
@@ -28,37 +27,21 @@ const headers = () => ({ Authorization: token('CLICKUP_TOKEN') });
  * Checks a task id argument. Stops the script with {@link EXIT.USAGE} for a custom id (ABC-123) or
  * any other value that is not a ClickUp id.
  * @param {string | undefined} id
- * @returns {{ id: string, query: string[] }} The id, and the query parameters it needs (none).
+ * @returns {string} The id.
  */
 function taskId(id) {
-  if (/^[A-Za-z0-9]{1,32}$/.test(id ?? '')) return { id, query: [] };
+  if (/^[A-Za-z0-9]{1,32}$/.test(id ?? '')) return id;
   return fail(EXIT.USAGE, `Invalid task id: ${id ?? '(missing)'}. Use a ClickUp id such as 86c1abcd. Custom ids such as ABC-123 are not supported.`);
-}
-
-/**
- * The URL of an API path below /api/v2, with query parameters.
- * @param {string} path For example `task/86c1abcd`.
- * @param {string[]} [query] Parameters as `key=value` texts.
- * @returns {URL}
- */
-function url(path, query = []) {
-  const u = new URL(path, BASE);
-  for (const q of query) {
-    const [k, v = ''] = q.split(/=(.*)/s);
-    u.searchParams.set(k, v);
-  }
-  return u;
 }
 
 /**
  * One task, with the description as Markdown (the `task` command).
  * @param {string | undefined} id The task id argument.
- * @param {string[]} [query] More query parameters as `key=value` texts.
+ * @param {Record<string, string>} [query] More query parameters.
  * @returns {Promise<object>}
  */
-async function task(id, query = []) {
-  const t = taskId(id);
-  return getJson(url(`task/${t.id}`, [...t.query, 'include_markdown_description=true', ...query]), headers());
+async function task(id, query = {}) {
+  return getJson(apiUrl(BASE, `task/${taskId(id)}`, { include_markdown_description: 'true', ...query }), headers());
 }
 
 /**
@@ -68,18 +51,18 @@ async function task(id, query = []) {
  * @returns {Promise<object[]>}
  */
 async function topComments(id) {
-  const t = taskId(id);
+  const tid = taskId(id);
   const all = [];
   const seen = new Set();
-  let start = [];
+  let start = {};
   for (;;) {
-    const page = (await getJson(url(`task/${t.id}/comment`, [...t.query, ...start]), headers())).comments ?? [];
+    const page = (await getJson(apiUrl(BASE, `task/${tid}/comment`, start), headers())).comments ?? [];
     const fresh = page.filter((c) => !seen.has(c.id));
     for (const c of fresh) seen.add(c.id);
     all.push(...fresh);
     if (page.length < PAGE || fresh.length === 0) return all;
     const last = page[page.length - 1];
-    start = [`start=${last.date}`, `start_id=${last.id}`];
+    start = { start: last.date, start_id: last.id };
   }
 }
 
@@ -90,7 +73,7 @@ async function topComments(id) {
  */
 async function replies(commentId) {
   check(String(commentId), /^[0-9]{1,32}$/, 'comment id');
-  return (await getJson(url(`comment/${commentId}/reply`), headers())).comments ?? [];
+  return (await getJson(apiUrl(BASE, `comment/${commentId}/reply`), headers())).comments ?? [];
 }
 
 /**
@@ -291,19 +274,16 @@ async function downloadOne(url, title) {
 
 /**
  * The `attachments` command: downloads the task's attachments and those in its comments. Stops the
- * script with {@link EXIT.USAGE} when there are more than {@link MAX_FILES}.
+ * script with {@link EXIT.USAGE} when there are more than 50.
  * @param {string | undefined} id The task id argument.
  * @returns {Promise<({ title: string, where: string } & import('./agent-http.js').Download)[]>}
  */
 async function attachments(id) {
   const list = attachmentList(await task(id), await thread(id));
-  if (list.length > MAX_FILES) fail(EXIT.USAGE, `${list.length} attachments; the limit is ${MAX_FILES}. Use download <url> for the ones you need.`);
-  const out = [];
-  for (const a of list) out.push({ title: a.title, where: a.where, ...(await downloadOne(a.url, a.title)) });
-  return out;
+  return downloadAll(list, async (a) => ({ title: a.title, where: a.where, ...(await downloadOne(a.url, a.title)) }), ' Use download <url> for the ones you need.');
 }
 
-/** The lines of {@link brief}, by task id, so that each task is read once. */
+/** The reads of {@link brief}, by task id, so that each task is read once, also by parallel calls. */
 const briefs = new Map();
 
 /**
@@ -312,8 +292,8 @@ const briefs = new Map();
  * @param {string} id
  * @returns {Promise<string>}
  */
-async function brief(id) {
-  if (!briefs.has(id)) briefs.set(id, await readBrief(id));
+function brief(id) {
+  if (!briefs.has(id)) briefs.set(id, readBrief(id));
   return briefs.get(id);
 }
 
@@ -324,15 +304,10 @@ async function brief(id) {
  */
 async function readBrief(id) {
   if (!/^[A-Za-z0-9]{1,32}$/.test(id)) return `${id}: (not a task id)`;
-  const response = await get(url(`task/${id}`), headers(), { soft: true });
-  if (!response) return `${id}: (could not be read; run \`task ${id}\` for the error)`;
-  const r = await json(response);
+  const r = await softJson(apiUrl(BASE, `task/${id}`), headers());
+  if (!r) return unreadable(id, `task ${id}`);
   return `${r.id}${r.custom_id ? ` (${r.custom_id})` : ''}: ${r.name} (${r.status?.status ?? 'unknown'}, list ${r.list?.name ?? 'unknown'})`;
 }
-
-// A ClickUp task link: /t/<id> or /t/<workspace id>/<id>. A link to a custom id (ABC-123) is not matched.
-const TASK_LINK = /https?:\/\/app\.clickup\.com\/t\/(?:[0-9]+\/)?([A-Za-z0-9]+)(?![\w-]|\/\w)/g;
-const MAX_REFS = 30;
 
 /**
  * The tasks (task mentions and task links) and the people (@mentions) that the description and the
@@ -344,19 +319,16 @@ const MAX_REFS = 30;
 function references(t, comments) {
   const tasks = new Map();
   const people = new Map();
-  const add = (map, key, value, where) => {
-    if (!map.has(key)) map.set(key, { ...value, where: new Set() });
-    map.get(key).where.add(where);
-  };
   const links = (text, where) => {
-    for (const m of String(text ?? '').matchAll(TASK_LINK)) add(tasks, m[1], { id: m[1] }, where);  };
+    for (const m of String(text ?? '').matchAll(CLICKUP_LINK)) addRef(tasks, m[1], { id: m[1] }, where);
+  };
   links(t.markdown_description || t.description, 'description');
   for (const c of comments) {
     for (const x of [c, ...c.replies]) {
       const where = x === c ? `comment ${x.id}` : `reply ${x.id}`;
       for (const p of x.comment ?? []) {
-        if (p.type === 'task_mention' && p.task_mention?.task_id) add(tasks, String(p.task_mention.task_id), { id: String(p.task_mention.task_id) }, where);
-        if (p.type === 'tag') add(people, p.user?.id ?? p.text, { name: p.user?.username ?? p.text ?? 'unknown' }, where);
+        if (p.type === 'task_mention' && p.task_mention?.task_id) addRef(tasks, String(p.task_mention.task_id), { id: String(p.task_mention.task_id) }, where);
+        if (p.type === 'tag') addRef(people, p.user?.id ?? p.text, { name: p.user?.username ?? p.text ?? 'unknown' }, where);
       }
       links(toMarkdown(x.comment), where);
     }
@@ -364,13 +336,6 @@ function references(t, comments) {
   for (const self of [t.id, t.custom_id]) tasks.delete(self);
   return { tasks: [...tasks.values()], people: [...people.values()] };
 }
-
-/**
- * The places of a reference as text.
- * @param {Set<string>} where
- * @returns {string} For example `in description, comment 123`.
- */
-const places = (where) => `in ${[...where].join(', ')}`;
 
 /**
  * Checklists as Markdown task lists; an item's children are indented under it.
@@ -393,26 +358,24 @@ function checklistMarkdown(lists = []) {
  * @returns {Promise<string>} The header with the path of the full read.
  */
 async function ticket(id) {
-  const t = await task(id, ['include_subtasks=true']);
+  const t = await task(id, { include_subtasks: 'true' });
   const comments = await thread(id);
-  const parent = t.parent ? await brief(t.parent) : 'none';
-  const deps = [];
-  for (const d of t.dependencies ?? []) {
-    // A dependency says `task_id` depends on (waits on) `depends_on`; this task is on either side.
-    const waits = d.task_id === t.id;
-    deps.push(`${waits ? 'waits on' : 'blocks'} ${await brief(waits ? d.depends_on : d.task_id)}`);
-  }
-  const links = [];
-  for (const l of t.linked_tasks ?? []) links.push(await brief(l.task_id === t.id ? l.link_id : l.task_id));
+  const refs = references(t, comments);
+  const [parent, deps, links, refList] = await Promise.all([
+    t.parent ? brief(t.parent) : 'none',
+    Promise.all(
+      (t.dependencies ?? []).map(async (d) => {
+        // A dependency says `task_id` depends on (waits on) `depends_on`; this task is on either side.
+        const waits = d.task_id === t.id;
+        return `${waits ? 'waits on' : 'blocks'} ${await brief(waits ? d.depends_on : d.task_id)}`;
+      }),
+    ),
+    Promise.all((t.linked_tasks ?? []).map((l) => brief(l.task_id === t.id ? l.link_id : l.task_id))),
+    refLines(refs.tasks, (r) => r.id, (r) => brief(r.id)),
+  ]);
   const files = attachmentList(t, comments);
   const description = t.markdown_description || (t.description ? `${t.description}\n\n(formatting not available)` : 'none');
   const subtasks = (t.subtasks ?? []).map((s) => `  - ${s.id}: ${s.name} (${s.status?.status ?? 'unknown'})`);
-  const refs = references(t, comments);
-  const refLines = [];
-  for (const [i, r] of refs.tasks.entries()) {
-    const line = i < MAX_REFS ? await brief(r.id) :`${r.id}: (not read; only the first ${MAX_REFS} references are read)`;
-    refLines.push(`  - ${line}, ${places(r.where)}`);
-  }
   const items = (t.checklists ?? []).flatMap((l) => l.items ?? []);
   const header = [
     `## Ticket ${t.id} (${t.custom_id ?? 'none'})`,
@@ -433,13 +396,12 @@ async function ticket(id) {
     `- Subtasks: ${subtasks.length || 'none'}`,
     ...subtasks,
     `- Checklists: ${t.checklists?.length ? `${t.checklists.length} (${items.filter((i) => i.resolved).length} of ${items.length} items done)` : 'none'}`,
-    `- Referenced tasks (in the description and comments): ${refLines.length || 'none'}`,
-    ...refLines,
+    `- Referenced tasks (in the description and comments): ${refList.length || 'none'}`,
+    ...refList,
     `- Mentioned people: ${refs.people.map((p) => `@${p.name} ${places(p.where)}`).join('; ') || 'none'}`,
     `- Read at: ${now()}`,
   ];
-  const full = [
-    ...header,
+  const sections = [
     '',
     '### Description',
     '',
@@ -456,37 +418,23 @@ async function ticket(id) {
     `## Comments (${comments.length}, oldest first)`,
     '',
     threadMarkdown(comments),
-  ].join('\n');
-  const path = saveText('clickup', `ticket-${String(t.id).replace(/[^A-Za-z0-9-]/g, '_')}.md`, `${full}\n`);
-  return [
-    ...header,
-    `- Attachments: ${files.length}`,
-    `- Comments: ${comments.length}`,
-    `- Full ticket (description, checklists, attachments, comments): ${path} (${full.length} characters)`,
-  ].join('\n');
+  ];
+  const counts = [`- Attachments: ${files.length}`, `- Comments: ${comments.length}`];
+  return saveRead('clickup', `ticket-${safeName(t.id)}.md`, [...header, ...counts], sections, 'description, checklists, attachments, comments');
 }
 
 const { positional, options } = parseArgs(process.argv.slice(2), ['fields', 'part']);
-const [command, id, ...extra] = positional;
-if (extra.length) usage(USAGE);
+// Each command: the number of its arguments and its function, which returns what to print.
+const COMMANDS = {
+  task: [1, task],
+  comments: [1, async (id) => threadMarkdown(await thread(id))],
+  ticket: [1, ticket],
+  attachments: [1, attachments],
+  download: [1, downloadOne],
+};
+const [command, ...rest] = positional;
 await run(async () => {
-  switch (command) {
-    case 'task':
-      print(await task(id), options);
-      break;
-    case 'comments':
-      print(threadMarkdown(await thread(id)), options);
-      break;
-    case 'ticket':
-      print(await ticket(id), options);
-      break;
-    case 'attachments':
-      print(await attachments(id), options);
-      break;
-    case 'download':
-      print(await downloadOne(id), options);
-      break;
-    default:
-      usage(USAGE);
-  }
+  const [count, fn] = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
+  if (rest.length !== count) usage(USAGE);
+  print(await fn(...rest), options);
 });
