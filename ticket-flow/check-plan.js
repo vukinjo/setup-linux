@@ -162,6 +162,13 @@ export function check(html) {
       const text = kids(el, (c) => hasClass(c, "reply-text"))[0];
       if (!text) say(el, "a reply block needs its <script type=\"text/markdown\" class=\"reply-text\">");
       else if (text.tag !== "script" || text.attrs.type !== "text/markdown") say(el, "the reply text must be in <script type=\"text/markdown\" class=\"reply-text\"> (rule 5.16), not in <" + text.tag + ">");
+    } else if (hasClass(el, "follow-up")) {
+      parentIs((p) => p.attrs.id === "follow-ups", "#follow-ups"); idIs(/^F\d+$/, "follow-up");
+      need(el, "data-source", (v) => v.trim() !== "", "name the requirement or comment that it comes from");
+      if (!kids(el, (c) => c.tag === "h3").length) say(el, "a follow-up needs an <h3> with its title");
+      const file = el.attrs["data-file"] ?? "", ticket = el.attrs["data-ticket"] ?? "";
+      if (file && !/^follow-ups\/[^/]+\.html$/.test(file)) say(el, `data-file="${file}" is not a file of the follow-ups folder: write follow-ups/<file name> (rule 13.7)`);
+      if (ticket && !file.startsWith(`follow-ups/${ticket}-`)) say(el, `data-ticket="${ticket}" needs data-file="follow-ups/${ticket}-<short-name>.html" (rule 13.2)`);
     } else if (hasClass(el, "impl-entry")) {
       if (!hasClass(el.parent, "impl")) say(el, "an implementation details entry must be directly in a <div class=\"impl\">");
       need(el, "data-date", (v) => DATE.test(v), "write YYYY-MM-DD");

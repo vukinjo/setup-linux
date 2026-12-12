@@ -151,6 +151,7 @@ Use these words with these meanings only.
 | `T<n>` | Thread section | The next free number |
 | `GC<n>` | Review comment | The next free number |
 | `GR<n>` | Reply block for a thread | The next free number |
+| `F<n>` | Follow-up | The next free number |
 
 1. A new item gets the next free number of its prefix: the highest number of that prefix in the file, plus 1.
 2. A ref never changes and is never used again, also when its item is dropped or not needed.
@@ -172,6 +173,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Decision (optional) | `#decisions` |
 | Plan question (optional) | `#plan-questions` |
 | Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7) |
+| Follow-up | `#follow-ups`, in the order they were agreed (rule 13) |
 | ClickUp comment, change entry | `#clickup-comments`, in date order |
 | ClickUp reply block | `#clickup-replies` |
 | MR description | `#mr`: the MR in `#mr-id` and the text to paste in `.mr-text` |
@@ -248,6 +250,21 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `.mr-text`: only the text to paste, as raw Markdown (rule 5.16). Keep the order of the skeleton, delete each section that has nothing to say, and follow "How to fill it in" and the MR rules of the project file.
 - `.mr-release` with its `.mr-release-meta` line: the release steps that I paste into the ClickUp ticket, as raw Markdown. Only when the changes need steps by hand before or after the deploy ("How to fill it in", "Pre-release steps, Post-release steps"). Start with the line `PRE RELEASE STEPS`, then the numbered steps; then the line `POST RELEASE STEPS`, then its numbered steps. Leave out a part that has no step. The steps are the same as the release step sections of `.mr-text`. The plan template does not hold this block: `/tf-mr-description` adds it after `.mr-text` when there are steps and removes it when there are none.
 - `.mr-note`: the ClickUp comment I post after the first push, as raw Markdown. Three lines: `BRANCH PUSHED (Ready for Code Review)`, `MR: <link to the MR>` and `Reviewer Assigned: <person>`. It is never for a push after review comments. Keep the placeholder until the MR or the reviewer is known.
+
+**Follow-up**
+
+```html
+<article class="follow-up" id="F2" data-source="GC5" data-file="follow-ups/xxxxx-state-checks-one-method.html" data-ticket="">
+  <h3>One method for the order state checks</h3>
+  <p>What the follow-up asks for and why it moves out of this ticket, in one to three sentences.</p>
+</article>
+```
+
+- `id`: `F` and the next free number. `data-source`: the ref of the requirement or comment that it comes from.
+- `<h3>`: a short title. `<p>`: the short description. The details go in the follow-up file, not here.
+- `data-file`: empty until `/tf-follow-up` writes the follow-up file. Then the path of the file relative to the plan file: `follow-ups/<file name>`.
+- `data-ticket`: empty until I tell you the number of the follow-up ticket in ClickUp. Then the number.
+- An older plan file has no `#follow-ups`: add the Follow-ups box of the plan template after the Dependencies box, and move the follow-up rows of `#dependencies` into follow-up blocks.
 
 **Step**
 
@@ -544,7 +561,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Give them t
 
 A follow-up ticket is work that came out of this ticket and is not done in it. It is done later, in its own ticket. Examples: a part of the ticket that the ticket owner moves to the backlog, or an improvement that a reviewer asks for after the MR.
 
-`/tf-follow-up` writes it. Two steps offer it: `/tf-read-answers` when an answer or a comment moves part of the ticket to later work, and `/tf-review-triage` for a review comment with the outcome `follow-up` (rule 7.2). Make a follow-up ticket only after I agree.
+Two steps find follow-ups: `/tf-read-answers` when an answer or a comment moves part of the ticket to later work, and `/tf-review-triage` for a review comment with the outcome `follow-up` (rule 7.2). When I agree, they add a follow-up block to `#follow-ups` (rule 5, "Follow-up"): a title, a short description and the source. They do not write the follow-up file. I run `/tf-follow-up` when I want the follow-up files: it writes the file of each follow-up block that has none (items 1 to 6), and links the block to it (item 7).
 
 1. Write one HTML file for each follow-up ticket in the follow-ups folder (rule 1). Copy the follow-up template (rule 1) and fill it in. Do not write the page structure yourself. Replace `{{TICKET}}` with this ticket's number and `{{FOLLOW_UP}}` with the follow-up ticket's number, or with `xxxxx` while the follow-up ticket does not exist yet.
 2. Name the file `<follow-up ticket number>-<short-name>.html`, for example `869fjnw8d-remove-transactions.html`. If the follow-up ticket does not exist yet, use `xxxxx-<short-name>.html`, for example `xxxxx-remove-transactions.html`. When I tell you its number, rename the file.
@@ -559,7 +576,7 @@ A follow-up ticket is work that came out of this ticket and is not done in it. I
    - **Text to paste**: the ticket box as Markdown (`## Why`, `## Change`, `## Acceptance criteria`), in one block with a Copy button. If the follow-up ticket exists already, show its current description verbatim, and give only the addition to paste below it.
 5. Base each claim on the code, the ticket or the comments, not on memory. Give the line numbers with the branch or the commit that they are from.
 6. Do not create or change the ticket in ClickUp. I create it and I paste the text (rule 2).
-7. Record the follow-up ticket in `#dependencies`: the file name, the relation `follow-up`, the source (the requirement or comment ref) and the status `not created yet`. When I tell you its number, rename the file (item 2), write the number and the link in `#dependencies`, and replace `xxxxx` in the file with the number.
+7. Link the follow-up block to its file: write the path in `data-file`. When I tell you the number of the follow-up ticket, rename the file (item 2), write the number in `data-ticket` and the new path in `data-file`, and replace `xxxxx` in the file with the number.
 8. A follow-up from a review comment gets a reply on its thread (`/tf-review-replies`), only after the follow-up ticket exists: one or two sentences that the point moves to a separate ticket, with its link (rule 10). A follow-up from the ticket owner gets no reply: the owner decided it.
 
 ## 14. Test value

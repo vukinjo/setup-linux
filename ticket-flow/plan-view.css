@@ -89,7 +89,7 @@ details[open] > .card-sum::before, .fold[open] > summary::before { transform: ro
 /* A ref is the short ID used in chat (rules.md rule 5, "Refs"). */
 .ref { font: 650 0.8rem var(--mono); color: var(--accent); white-space: nowrap; }
 
-#plan, #plan-updates, #requirements, #decisions, #plan-questions, #mr, #threads, #gate, #clickup-comments, #clickup-replies, .cu-replies { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+#plan, #plan-updates, #requirements, #decisions, #plan-questions, #follow-ups, #mr, #threads, #gate, #clickup-comments, #clickup-replies, .cu-replies { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .gate-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; border-radius: 8px; padding: 10px 14px; font-weight: 600; border: 1px solid var(--warn); background: var(--warn-bg); color: var(--warn); }
 .gate-banner.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
 .gate-banner span { font-weight: 400; color: var(--fg); }
@@ -98,9 +98,9 @@ details[open] > .card-sum::before, .fold[open] > summary::before { transform: ro
 #explain { max-width: 76ch; display: grid; gap: 8px; }
 #explain > * { margin: 0; }
 #explain ul { padding-left: 20px; }
-.step, .thread, .update, .reply, .req, .decision, .pq { scroll-margin-top: 12px; }
-.req, .decision, .pq { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
-.req > *, .decision > *, .pq > * { margin: 0; }
+.step, .thread, .update, .reply, .req, .decision, .pq, .follow-up { scroll-margin-top: 12px; }
+.req, .decision, .pq, .follow-up { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
+.req > *, .decision > *, .pq > *, .follow-up > * { margin: 0; }
 .decision ul, .pq ul { padding-left: 20px; }
 .picked { font-weight: 600; }
 ul.tests { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.92rem; }

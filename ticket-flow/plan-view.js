@@ -6,14 +6,14 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const ITEMS = ".step, .update, .impl-entry, .comment, .reply, .thread, .req, .decision, .pq, .gate-event";
+  const ITEMS = ".step, .update, .impl-entry, .comment, .reply, .thread, .req, .decision, .pq, .gate-event, .follow-up";
   const itemCount = $$(ITEMS).length;
   const main = $("main");
   $("#view-missing")?.remove();
 
   // Refs (rules.md rule 5, "Refs"): the short IDs used in chat. The ref of a block is its element id (S4, U24, CR3);
   // the script gives the items of the ticket description theirs (CH1, AC1). data-hold and data-contains name refs.
-  const REF = /^(?:CH|AC|CC|CR|GC|GR|S|U|R|D|Q|T|G)\d+$/;
+  const REF = /^(?:CH|AC|CC|CR|GC|GR|S|U|R|D|Q|T|G|F)\d+$/;
   const refOf = el => (el && REF.test(el.id || "") ? el.id : "");
   const byRef = ref => (ref && REF.test(ref) ? document.getElementById(ref) : null);
   const refLabel = el => refOf(el) || el?.id || "";
@@ -383,6 +383,16 @@
     `<div><span class="label">Plan updates</span><span>${counts(tally(updates, u => updState(u).startsWith("on hold") ? "on hold" : updState(u)))}</span></div>` +
     `<div><span class="label">Review</span><span>${threads.length} threads, ${pushes.length} round${pushes.length === 1 ? "" : "s"}</span></div>` +
     `<div><span class="label">Replies</span><span>${posted} of ${replies.length} posted</span></div>`));
+  // Follow-ups (rules.md rule 13): file not written -> ticket not created -> created.
+  const followUps = $$("#follow-ups > .follow-up");
+  const fuState = f => f.dataset.ticket ? "created" : f.dataset.file ? "ticket not created" : "file not written";
+  const fuTone = s => s === "created" ? "ok" : s === "ticket not created" ? "info" : "warn";
+  followUps.forEach(f => {
+    const d = f.dataset, st = fuState(f);
+    const src = byRef(d.source) ? `<a href="#${esc(d.source)}">${esc(d.source)}</a>` : esc(d.source || "–");
+    f.prepend(make("div", "meta", `${refTag(f)}${pill(st, fuTone(st))}${d.ticket ? `<span class="who">${esc(d.ticket)}</span>` : ""}<span>from ${src}</span>` +
+      `<span class="aside">${d.file ? `<a href="${esc(d.file)}" target="_blank" rel="noopener">open file</a>` : "<span>run <code>/tf-follow-up</code></span>"}</span>`));
+  });
   const needs = make("div", "needs");
   needs.append(block("Replies to post", listOf(replies.filter(r => r.dataset.kind !== "question" && needsMe(r)).map(r => row(r)), "Nothing to post.")));
   // Open questions: every question reply without an answer. Combined replies are not listed.
@@ -398,6 +408,8 @@
   const updRows = updates.filter(updOpen)
     .map(u => make("li", "", `<a class="ref" href="#${esc(u.id)}" title="${esc(u.id)}">${esc(updShort(u))}</a>${pill(updState(u), updTone(updState(u)))}<span class="where">${esc(stepsOf(u).map(n => "S" + n).join(", ") || "step –")}</span><span class="preview">${esc(short($(":scope > p", u)?.textContent, 130))}</span>`));
   needs.append(block("Plan updates not implemented", listOf(updRows, "Every plan update is implemented or dropped.")));
+  if (followUps.length) needs.append(block("Follow-ups to write or create", listOf(followUps.filter(f => fuState(f) !== "created")
+    .map(f => make("li", "", `${refTag(f)}<a href="#${esc(f.id)}">${esc(headingText(f))}</a>${pill(fuState(f), fuTone(fuState(f)))}`)), "Every follow-up ticket is created.")));
   overview.append(needs);
 
   // Header: the sync times at a glance.
@@ -447,6 +459,9 @@
   foldDone($("#clickup-replies"), $$("#clickup-replies > .reply").map(r => ({ els: [r],
     done: r.dataset.answered === "yes" || notNeeded(r) || (r.dataset.kind === "combined" && r.dataset.posted === "yes") })), "Answered or not needed");
   shortText($("#mr .mr-text"));
+  foldDone($("#follow-ups"), followUps.map(f => ({ els: [f], done: fuState(f) === "created" })), "Created follow-ups");
+  const fuBox = counted(named("follow-ups", "sec-follow-ups"), followUps.length ? `${followUps.length}` : null);
+  if (fuBox) fuBox.hidden = !followUps.length;
   const view = [
     overview,
     named("gate", "sec-gate"),
@@ -460,6 +475,7 @@
     counted(named("clickup-comments", "sec-clickup"), `${$$("#clickup-comments .comment").length}`),
     repliesBox,
     named("dependencies", "sec-deps"),
+    fuBox,
     attachBox,
     $("#last-sync")
   ].filter(Boolean);
@@ -468,7 +484,7 @@
   // Links to the refs, plan updates and reply blocks named in running text. Only a token that names an item in this file
   // becomes a link, and refs match case-sensitively, so a word like "Release R4" with no R4 block stays text.
   function linkify(root) {
-    const re = /\b(?:CH|AC|CC|CR|GC|GR|S|U|R|D|Q|T|G)\d+\b/g;
+    const re = /\b(?:CH|AC|CC|CR|GC|GR|S|U|R|D|Q|T|G|F)\d+\b/g;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, code, pre, script, summary, .meta")) nodes.push(walker.currentNode);
@@ -477,7 +493,7 @@
       let i = 0, hit = false;
       t.replace(re, (m, off) => {
         // A one-letter ref after an uppercase word is part of a name, like "AWS S3".
-        if (/^[SURDQTG]\d/.test(m) && /\b[A-Z]{2,}\s$/.test(t.slice(0, off))) return m;
+        if (/^[SURDQTGF]\d/.test(m) && /\b[A-Z]{2,}\s$/.test(t.slice(0, off))) return m;
         const target = byRef(m);
         if (!target) return m;
         const a = make("a"); a.href = "#" + target.id; a.textContent = m;
@@ -486,7 +502,7 @@
       if (hit) { frag.append(t.slice(i)); n.replaceWith(frag); }
     });
   }
-  [$("#gate"), $("#explain"), $("#plan"), $("#plan-updates"), $("#requirements"), $("#decisions"), $("#plan-questions"), ...$$(".answer")].filter(Boolean).forEach(linkify);
+  [$("#gate"), $("#explain"), $("#plan"), $("#plan-updates"), $("#requirements"), $("#decisions"), $("#plan-questions"), $("#follow-ups"), ...$$(".answer")].filter(Boolean).forEach(linkify);
 
   // Side navigation.
   const nav = $("#side");
@@ -510,6 +526,7 @@
     }).join("") +
     `<h4>Ticket</h4><a href="#sec-clickup"><span class="t">ClickUp comments</span></a><a href="#sec-replies"><span class="t">My ClickUp replies</span></a>` +
     `<a href="#sec-deps"><span class="t">Dependencies</span></a>` +
+    (followUps.length ? `<a href="#sec-follow-ups"><span class="t">Follow-ups</span><span class="n">${followUps.length}</span></a>` : "") +
     (files ? `<a href="#sec-attachments"><span class="t">Attachments</span><span class="n">${files}</span></a>` : "") +
     `<a href="#last-sync"><span class="t">Description and last sync</span></a>`;
 

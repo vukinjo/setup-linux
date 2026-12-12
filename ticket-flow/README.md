@@ -110,7 +110,7 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 
 | Command | What happens |
 |---|---|
-| `/tf-follow-up <ticket> [<ref>]` | Writes a follow-up ticket for work that moves out of this ticket: a requirement that the ticket owner moved to later work, or a review comment with the outcome `follow-up`. You create the ticket in ClickUp and paste the text; when you give its number, `/tf-review-replies` answers the review thread with its link. |
+| `/tf-follow-up <ticket> [<ref>]` | Run it when you want the follow-up tickets in detail. `/tf-read-answers` and `/tf-review-triage` list each agreed follow-up in the Follow-ups box with a short description: a requirement that the ticket owner moved to later work, or a review comment with the outcome `follow-up`. This command writes the file of each listed follow-up and links the follow-up to it. You create the ticket in ClickUp and paste the text; when you give its number, `/tf-review-replies` answers the review thread with its link. |
 | `/tf-set-status <ticket> <step> <status>` | Sets the status of one step. |
 
 ## Files
