@@ -234,6 +234,8 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 <div id="mr" data-written="yes">
   <p class="mr-meta">For MR <span id="mr-id">!2868</span>. ...</p>
   <script type="text/markdown" class="mr-text">Only the text to paste.</script>
+  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ClickUp ticket.</p>
+  <script type="text/markdown" class="mr-release">PRE RELEASE STEPS ...</script>
   <p class="mr-meta mr-note-meta">...</p>
   <script type="text/markdown" class="mr-note">The ClickUp comment for the first push.</script>
   <details class="fold">How to fill it in</details>
@@ -244,6 +246,7 @@ Times: write `YYYY-MM-DDTHH:MM`, with seconds and `Z` when the source gives them
 - `/tf-mr-description` replaces the skeleton with the text to paste and sets `data-written="yes"`. When it runs again, it changes the text in place. It has no ref and no history.
 - `#mr-id`: the MR as the source code system names it (`!2868` on GitLab, `#412` on GitHub).
 - `.mr-text`: only the text to paste, as raw Markdown (rule 5.16). Keep the order of the skeleton, delete each section that has nothing to say, and follow "How to fill it in" and the MR rules of the project file.
+- `.mr-release` with its `.mr-release-meta` line: the release steps that I paste into the ClickUp ticket, as raw Markdown. Only when the changes need steps by hand before or after the deploy ("How to fill it in", "Pre-release steps, Post-release steps"). Start with the line `PRE RELEASE STEPS`, then the numbered steps; then the line `POST RELEASE STEPS`, then its numbered steps. Leave out a part that has no step. The steps are the same as the release step sections of `.mr-text`. The plan template does not hold this block: `/tf-mr-description` adds it after `.mr-text` when there are steps and removes it when there are none.
 - `.mr-note`: the ClickUp comment I post after the first push, as raw Markdown. Three lines: `BRANCH PUSHED (Ready for Code Review)`, `MR: <link to the MR>` and `Reviewer Assigned: <person>`. It is never for a push after review comments. Keep the placeholder until the MR or the reviewer is known.
 
 **Step**

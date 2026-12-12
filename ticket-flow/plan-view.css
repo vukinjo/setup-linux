@@ -77,6 +77,14 @@ details[open] > .card-sum::before, .fold[open] > summary::before { transform: ro
 .card-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 14px 14px 32px; min-width: 0; }
 .card-body > p { margin: 0; }
 .fold > summary { display: flex; align-items: center; gap: 6px; }
+/* Done items of a box, folded at its end; a long Markdown text, folded to its start. */
+.fold.done { border-top: 1px dashed var(--line); padding-top: 8px; }
+.done-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; min-width: 0; }
+.fold.text > summary { margin-top: 6px; color: var(--muted); font: 0.88rem/1.5 var(--mono); white-space: normal; overflow-wrap: anywhere; }
+/* Open: the start of the text gives way to "Show less", which folds the text again. */
+.fold.text:not([open]) .less, .fold.text[open] .start { display: none; }
+.fold.text .less { font: 600 0.76rem var(--sans); }
+.fold.text > summary::before { margin-top: 0.45em; align-self: flex-start; }
 .tnum { font: 650 0.86rem var(--mono); color: var(--muted); margin-right: 4px; }
 /* A ref is the short ID used in chat (rules.md rule 5, "Refs"). */
 .ref { font: 650 0.8rem var(--mono); color: var(--accent); white-space: nowrap; }
@@ -108,8 +116,8 @@ ul.tests { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.
 .update { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
 .update > p { margin: 0; }
 .update[data-implemented="dropped"] > p { color: var(--muted); }
-#plan-updates > .divider { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 10px; }
-#plan-updates > .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
+#plan-updates .divider { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+#plan-updates .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
 
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: 0.8rem; white-space: normal; }
 .meta .who { color: var(--fg); font-weight: 650; }
@@ -118,8 +126,8 @@ ul.tests { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.
 .comment > .meta { margin-bottom: 6px; }
 .comment > details > summary { color: var(--muted); font-size: 0.86rem; white-space: normal; }
 .reply { border: 1px solid transparent; background: var(--accent-bg); border-radius: 8px; padding: 10px 12px; min-width: 0; }
-.reply .reply-text, .mr-text, .mr-note { white-space: pre-wrap; margin: 6px 0 0; font: 0.88rem/1.5 var(--mono); }
-.mr-text, .mr-note { padding: 10px 12px; background: var(--sunk); border-radius: 8px; }
+.reply .reply-text, .mr-text, .mr-release, .mr-note { white-space: pre-wrap; margin: 6px 0 0; font: 0.88rem/1.5 var(--mono); }
+.mr-text, .mr-release, .mr-note { padding: 10px 12px; background: var(--sunk); border-radius: 8px; }
 #mr > p { margin: 0; color: var(--muted); font-size: 0.86rem; }
 #mr dl { margin: 8px 0 0; font-size: 0.9rem; }
 #mr dt { font-weight: 650; margin-top: 8px; }

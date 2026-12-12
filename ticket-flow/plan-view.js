@@ -64,6 +64,26 @@
     return btn;
   }
 
+  // Done items: one closed fold at the end of their container, so the open items come first. Each group is the
+  // elements of one item (a ClickUp comment with its threaded replies is one group). A link to an item opens its fold (go()).
+  const foldDone = (container, groups, label) => {
+    const done = groups.filter(g => g.done);
+    if (!container || !done.length) return;
+    const fold = make("details", "fold done", `<summary class="label">${esc(label)} (${done.length})</summary>`);
+    const body = make("div", "done-body");
+    done.forEach(g => body.append(...g.els));
+    fold.append(body);
+    container.append(fold);
+  };
+  // A long Markdown text (a reply, the MR text) shows its start; a click shows all of it. The Copy button still copies all.
+  const SHORT_TEXT = 140;
+  const shortText = el => {
+    const text = el?.textContent.trim() || "";
+    if (text.length <= SHORT_TEXT) return;
+    const fold = make("details", "fold text", `<summary><span class="start">${esc(short(text, SHORT_TEXT))}</span><span class="less">Show less</span></summary>`);
+    el.before(fold); fold.append(el);
+  };
+
   // Ticket description: rendered from Markdown when it is stored as plain text or a single <pre>.
   // Change numbers come from the source; criteria are numbered by position in the list, struck ones included.
   const changes = {}, criteria = {};
@@ -172,6 +192,7 @@
       `${d.contains ? `<span>contains ${esc(d.contains.split(/[\s,]+/).filter(Boolean).map(refById).join(", "))}</span>` : ""}<span class="aside">${openLink(d.url)}</span>`);
     $(".aside", bar).append(copyButton($(".reply-text", r)));
     r.prepend(bar);
+    shortText($(".reply-text", r));
   });
 
   // Plan updates: a meta line with links to the step, the thread and the comment, grouped by date.
@@ -181,10 +202,13 @@
     const raw = `${c?.closest("#clickup-comments") ? "ClickUp comment" : "review comment"} ${id}`;
     return c ? `<a href="#${esc(c.id)}" title="${esc(raw)}">${esc(refOf(c) || raw)}</a>` : id ? `<span>comment ${esc(id)}</span>` : "";
   };
-  let lastDate = "";
+  foldDone($("#plan-updates"), updates.map(u => ({ els: [u], done: !updOpen(u) })), "Implemented or dropped plan updates");
+  let lastDate = "", lastParent = null;
   updates.forEach(u => {
     const d = u.dataset, st = updState(u);
     const date = updDate(u);
+    // The dividers start again in the fold of done updates.
+    if (u.parentElement !== lastParent) { lastParent = u.parentElement; lastDate = ""; }
     if (date !== lastDate) { u.before(make("h3", "divider", esc(fmt(date)))); lastDate = date; }
     const steps = stepsOf(u).map(n => byRef("S" + n) ? `<a href="#S${esc(n)}">S${esc(n)}</a>` : `S${esc(n)}`).join(", ");
     const th = d.thread && threadById.get(d.thread);
@@ -291,13 +315,14 @@
   gateEvents.forEach(e => e.prepend(make("div", "meta", `${refTag(e)}${pill(e.dataset.state || "–", e.dataset.state === "complete" ? "ok" : "warn")}${time(e.dataset.date)}`)));
   const pending = gate?.dataset.pending === "clickup";
   // Loop 1 completed with the "My preference" answers of posted questions that have no answer yet (rules.md rule 12.8).
-  const defaults = $$('#clickup-replies > .reply[data-answered="default"]');
+  const defaults = $$('#clickup-replies .reply[data-answered="default"]');
   const gateBanner = () => make("div", "gate-banner" + (gateDone && !pending ? " ok" : ""),
     gateDone && pending ? `Requirements complete, but loop 2 is paused. <span>New ClickUp changes wait for <code>/tf-read-answers</code>.</span>`
     : gateDone && defaults.length ? `Completed with default assumptions. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""} <span>${defaults.length} posted question${defaults.length === 1 ? " uses its" : "s use their"} default answer until answered: ${esc(defaults.map(r => r.id).join(", "))}.</span>`
     : gateDone ? `Requirements complete. Loop 2 may run.${lastEvent ? ` <span>Confirmed ${esc(fmt(lastEvent.dataset.date))}.</span>` : ""}`
       : `Requirements gate open. Loop 2 waits.${lastReason ? ` <span>${esc(short(lastReason, 160))}</span>` : ""}${gate?.dataset.resume ? ` <span>Then: <code>${esc(gate.dataset.resume)}</code></span>` : ""}`);
   if (gate) gate.prepend(gateBanner());
+  foldDone(gate, gateEvents.map((e, i) => ({ els: [e], done: i < gateEvents.length - 1 })), "Earlier gate events");
   const reqs = $$("#requirements > .req");
   const openReqs = reqs.filter(r => r.dataset.state === "open");
 
@@ -315,6 +340,11 @@
       if (!kids.has(parent)) { const box = make("div", "cu-replies"); parent.after(box); kids.set(parent, box); }
       kids.get(parent).append(c);
     });
+    const groups = $$(":scope > .comment", cu).map(c => {
+      const box = c.nextElementSibling?.classList.contains("cu-replies") ? c.nextElementSibling : null;
+      return { els: box ? [c, box] : [c], done: [c, ...(box ? $$(".comment", box) : [])].every(x => x.dataset.outcome) };
+    });
+    foldDone(cu, groups, "Comments with an outcome");
   }
 
   // Dependencies: tables scroll on their own; unknown values are muted.
@@ -390,11 +420,12 @@
     if (box) { box.hidden = !items.length; counted(box, items.length ? `${items.length}` : null); }
     return { title, items, box };
   });
-  // MR description: hidden until /tf-mr-description writes it; each Copy button copies only its own text (.mr-text, .mr-note).
+  // MR description: hidden until /tf-mr-description writes it; each Copy button copies only its own text (.mr-text, .mr-release, .mr-note).
   const mrBox = named("mr", "sec-mr");
   if (mrBox) {
     mrBox.hidden = $("#mr").dataset.written !== "yes";
     $("#mr .mr-meta")?.append(" ", copyButton($("#mr .mr-text")));
+    $("#mr .mr-release-meta")?.append(" ", copyButton($("#mr .mr-release")));
     $("#mr .mr-note-meta")?.append(" ", copyButton($("#mr .mr-note")));
   }
   // Attachments: only in plan files made after the template got the box; hidden when there are no files.
@@ -411,6 +442,11 @@
     repliesBox.append(all);
     $("h2", repliesBox)?.append(" ", copyButton(all));
   }
+  foldDone($("#requirements"), extras[0].items.map(r => ({ els: [r], done: r.dataset.state !== "open" })), "Clear requirements");
+  foldDone($("#plan-questions"), extras[2].items.map(q => ({ els: [q], done: !!$(".answer", q)?.textContent.trim() })), "Answered plan questions");
+  foldDone($("#clickup-replies"), $$("#clickup-replies > .reply").map(r => ({ els: [r],
+    done: r.dataset.answered === "yes" || notNeeded(r) || (r.dataset.kind === "combined" && r.dataset.posted === "yes") })), "Answered or not needed");
+  shortText($("#mr .mr-text"));
   const view = [
     overview,
     named("gate", "sec-gate"),

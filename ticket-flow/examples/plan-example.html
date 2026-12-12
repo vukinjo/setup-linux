@@ -208,6 +208,10 @@ Also: `test_address_without_postcode_counts_as_missing`. The import and webhook 
 
 The deploy adds the status `address_missing` to the state config; no migration. Recovery is a revert of this MR; orders already stored as `address_missing` stay and can be completed by the webhook or by hand.
 
+## Post-release steps
+
+1. In the marketplace dashboard, re-send the orders that the import rejected for a missing address since 2026-11-18. They are now imported as `address_missing`.
+
 ## Review focus
 
 - **Webhook twice:** `OrderStateService::completeAddress()` returns early when the address is already stored.
@@ -219,6 +223,10 @@ The deploy adds the status `address_missing` to the state config; no migration. 
 - [x] Relevant checks pass
 - [x] The validation evidence is included
 - [x] Rollout and recovery are clear</script>
+  <p class="mr-meta mr-release-meta">Release steps for the ticket: paste them into the ClickUp ticket.</p>
+  <script type="text/markdown" class="mr-release">POST RELEASE STEPS
+
+1. In the marketplace dashboard, re-send the orders that the import rejected for a missing address since 2026-11-18. They are now imported as `address_missing`.</script>
   <p class="mr-meta mr-note-meta">ClickUp comment for the first push, to post after the push (I7). Not for pushes after review comments.</p>
   <script type="text/markdown" class="mr-note">BRANCH PUSHED (Ready for Code Review)
 

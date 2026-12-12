@@ -90,6 +90,14 @@ Also:
 
 No migration and no config. Recovery is a revert of this MR.
 
+## Pre-release steps
+
+1. <What someone does by hand before the deploy>
+
+## Post-release steps
+
+1. <What someone does by hand after the deploy>
+
 ## Review focus
 
 - **<Point>:** <detail>
@@ -123,7 +131,9 @@ Reviewer Assigned: <person set as reviewer></script>
       <dt>Still open</dt>
       <dd>Delete this section if there is nothing. Decisions needed, staging checks, dependencies on other tickets.</dd>
       <dt>Rollout and recovery</dt>
-      <dd>What the deploy does by itself: migrations, config, cache rebuilds, backfills. How to recover, and what stays behind after a revert. Manual steps after the deploy: follow the MR rules of the project file.</dd>
+      <dd>What the deploy does by itself: migrations, config, cache rebuilds, backfills. How to recover, and what stays behind after a revert. Steps that someone does by hand go in the release steps.</dd>
+      <dt>Pre-release steps, Post-release steps</dt>
+      <dd>Only when the changes need them: each step that someone must do by hand before or after the deploy, because the deploy does not do it. For example: set an environment variable or a config value, create a queue or a bucket, change a setting in another system, run a command or a script, backfill data, turn on a feature flag. Numbered, in the order to do them, each with the exact command or setting. The same steps go in the release steps block for the ticket (.mr-release). Delete a section that has no step; with no steps at all, there is no release steps block.</dd>
       <dt>Review focus</dt>
       <dd>Behavior changes a reviewer could miss, risky trade-offs, known limitations left in place.</dd>
     </dl>

@@ -182,6 +182,10 @@ export function check(html) {
       const t = elements(mr).find((e) => hasClass(e, c));
       if (!t || t.tag !== "script" || t.attrs.type !== "text/markdown") say(mr, `#mr needs its <script type="text/markdown" class="${c}">`);
     }
+    // Release steps: optional, only when the changes need steps by hand around the deploy.
+    const release = elements(mr).find((e) => hasClass(e, "mr-release"));
+    if (release && (release.tag !== "script" || release.attrs.type !== "text/markdown")) say(release, "the release steps must be in <script type=\"text/markdown\" class=\"mr-release\">");
+    else if (release && !/^\s*(PRE|POST) RELEASE STEPS\s*$/m.test(release.text ?? "")) say(release, "the release steps start with the line PRE RELEASE STEPS or POST RELEASE STEPS (rule 5, \"MR description\")");
   }
   const desc = container("description");
   if (desc && desc.children.some((c) => c.tag !== "#text" || c.text.trim())) {
