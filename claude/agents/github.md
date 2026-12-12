@@ -45,7 +45,7 @@ command, not that you should find another route.
 
 ## Commands
 
-The script sends only `GET` requests to `https://api.github.com` (REST) and does the parsing. The one
+The script sends only `GET` requests to `$GITHUB_API_URL` (REST, default `https://api.github.com`) and does the parsing. The one
 exception is a fixed, read-only GraphQL query that `pr` sends to read the resolved state of the review
 threads. No other GraphQL is available, and you cannot send a query of your own.
 

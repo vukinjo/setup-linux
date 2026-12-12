@@ -1,4 +1,5 @@
-// Read-only ClickUp client for the clickup agent, with $CLICKUP_TOKEN:
+// Read-only ClickUp client for the clickup agent, against $CLICKUP_API_URL (default
+// https://api.clickup.com/api/v2) with $CLICKUP_TOKEN:
 //   task <id> [--fields a,b.c]   one task, with the description as Markdown
 //   comments <id>                every comment and threaded reply, as Markdown, oldest first
 //   ticket <id>                  the task, its parent, dependencies, linked tasks, subtasks and the
@@ -15,9 +16,9 @@
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
 // <id> is a ClickUp id (86c1abcd). Custom ids (ABC-123) are not supported.
 // Exit 110: bad arguments, 111: CLICKUP_TOKEN not set, 112: ClickUp answered with an error.
-import { addRef, apiUrl, attachmentFolder, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, baseUrl, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
-const BASE = 'https://api.clickup.com/api/v2/';
+const BASE = `${baseUrl('CLICKUP_API_URL', 'https://api.clickup.com/api/v2')}/`;
 const PAGE = 25;
 const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> [--ticket <id>] | download <url>';
 

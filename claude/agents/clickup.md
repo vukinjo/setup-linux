@@ -42,7 +42,7 @@ command, not that you should find another route.
 
 ## Commands
 
-The script sends only `GET` requests to `https://api.clickup.com/api/v2` and does the parsing.
+The script sends only `GET` requests to `$CLICKUP_API_URL` (default `https://api.clickup.com/api/v2`) and does the parsing.
 
 | Command | Prints |
 |---|---|

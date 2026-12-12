@@ -2,7 +2,8 @@
 // downloads, saved reads and references. Paging and the security checks stay in each script.
 // Besides stdout, the scripts write only to <tmp>/agent-attachments/ and <tmp>/agent-output/, and, with
 // --ticket, to the attachments folder of an existing ticket folder: ~/ticket-flow/<ticket>/attachments/<service>/.
-// Every request is a GET to one fixed API origin; the token is read from the environment here and
+// Every request goes to one fixed API origin and is a GET, except one read-only GraphQL query that
+// github-get.js sends as a POST to /graphql (the resolved state of review threads). The token is read from the environment here and
 // never printed. The hooks allow only `bun --no-env-file --config=<empty bunfig> <script> <args>`,
 // so these scripts are the only code that runs with the token.
 
@@ -128,6 +129,27 @@ export function apiUrl(base, path, query = {}) {
   }
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   return url;
+}
+
+/**
+ * The base URL of a service from an environment variable: a plain https URL, with an optional path
+ * prefix and no credentials, query or hash. Stops the script with {@link EXIT.USAGE} when it is not.
+ * @param {string} name The environment variable, for example `GITLAB_URL`.
+ * @param {string} fallback The URL when the variable is not set or empty.
+ * @returns {string} The origin and path, without a trailing `/`.
+ */
+export function baseUrl(name, fallback) {
+  const value = process.env[name] || fallback;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    fail(EXIT.USAGE, `${name} is not a URL: ${value}`);
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    fail(EXIT.USAGE, `${name} must be a plain https URL: ${value}`);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 }
 
 /**

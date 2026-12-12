@@ -18,10 +18,10 @@
 //       ~/ticket-flow/<ticket>/attachments/gitlab/, which then holds exactly the current files.
 // <project> is a path (group/subgroup/project) or a numeric id.
 // Exit 110: bad arguments, 111: GITLAB_TOKEN not set, 112: GitLab answered with an error.
-import { addRef, apiUrl, attachmentFolder, body, check, CLICKUP_LINK, CODE, downloadAll, EXIT, fail, get, getJson, json, markdownLinks, MAX_PAGES, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, baseUrl, body, check, CLICKUP_LINK, CODE, downloadAll, EXIT, fail, get, getJson, json, markdownLinks, MAX_PAGES, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 // The GitLab instance: $GITLAB_URL, a plain https URL (a path prefix is allowed), default https://gitlab.com.
-const ORIGIN = gitlabUrl(process.env.GITLAB_URL || 'https://gitlab.com');
+const ORIGIN = baseUrl('GITLAB_URL', 'https://gitlab.com');
 const BASE = `${ORIGIN}/api/v4/`;
 
 /**
@@ -33,24 +33,6 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 // Uploads linked in a text: /uploads/<32 hex>/<name>, relative or under this GitLab instance.
 const UPLOADS = new RegExp(`^(?:${escapeRe(ORIGIN)}(?:/[A-Za-z0-9_./-]+?)?)?/uploads/([0-9a-f]{32})/([^/?#]+)$`);
 
-/**
- * Checks GITLAB_URL: a plain https URL, with an optional path prefix and no credentials, query or
- * hash. Stops the script with {@link EXIT.USAGE} when it is not.
- * @param {string} value
- * @returns {string} The origin and path, without a trailing `/`.
- */
-function gitlabUrl(value) {
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    fail(EXIT.USAGE, `GITLAB_URL is not a URL: ${value}`);
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    fail(EXIT.USAGE, `GITLAB_URL must be a plain https URL: ${value}`);
-  }
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
-}
 const USAGE = 'gitlab-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] | ticket-work <project> <ticket>... | mr <project> <iid> | issue <project> <iid> | attachments <project> <iid> [--ticket <ticket>] | issue-attachments <project> <iid>';
 
 /**

@@ -117,6 +117,16 @@ describe('github-get.js', () => {
     expect(r.stderr).toStartWith('Request failed: ');
   });
 
+  test('GITHUB_API_URL moves every request, GraphQL included, to that base', () => {
+    const BASE = 'https://proxy.example.com/github';
+    const routes = Object.fromEntries(Object.entries(prRoutes()).map(([k, v]) => [k.replace('https://api.github.com', BASE), v]));
+    const r = runScript('github-get.js', ['pr', 'octocat/Hello-World', '1347'], routes, { ...TOKEN, GITHUB_API_URL: `${BASE}/` });
+    expect(r.stderr).toBe('');
+    expect(r.code).toBe(0);
+    expect(r.requests).toContain(`POST ${BASE}/graphql`);
+    expect(r.requests.filter((q) => !q.includes(BASE))).toEqual([]);
+  });
+
   test('pr goes on without the thread states when GraphQL times out', () => {
     const routes = { ...prRoutes(), 'POST https://api.github.com/graphql': { hang: true } };
     const r = runScript('github-get.js', ['pr', 'octocat/Hello-World', '1347'], routes, { ...TOKEN, FAKE_TIMEOUT_MS: '50' });
@@ -613,6 +623,14 @@ describe('clickup-get.js', () => {
     expect(r.requests).toEqual([]);
   });
 
+  test('CLICKUP_API_URL moves every request to that base', () => {
+    const r = runScript('clickup-get.js', ['task', '9hx', '--fields', 'id'], {
+      'GET https://proxy.example.com/clickup/v2/task/9hx?include_markdown_description=true': { body: fixture('clickup/task') },
+    }, { CLICKUP_TOKEN: 'test-token', CLICKUP_API_URL: 'https://proxy.example.com/clickup/v2/' });
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual({ id: '9hx' });
+  });
+
   test('task prints the fields of the task', () => {
     const r = runScript('clickup-get.js', ['task', '9hx', '--fields', 'id,name,status.status'], { [`GET ${CU}/task/9hx?include_markdown_description=true`]: { body: fixture('clickup/task') } }, { CLICKUP_TOKEN: 'test-token' });
     expect(r.code).toBe(0);
@@ -637,5 +655,18 @@ describe('clickup-get.js', () => {
     const r = runScript('clickup-get.js', ['download', 'https://example.com/x.txt'], {}, { CLICKUP_TOKEN: 'test-token' });
     expect(r.code).toBe(110);
     expect(r.stderr).toBe('attachment URL https://example.com is not an allowed attachment host.\n');
+  });
+});
+
+describe('API base URLs', () => {
+  test.each([
+    ['github-get.js', { GITHUB_API_URL: 'http://api.example.com' }, 'GITHUB_API_URL must be a plain https URL: http://api.example.com\n'],
+    ['gitlab-get.js', { GITLAB_URL: 'gitlab.example.com' }, 'GITLAB_URL is not a URL: gitlab.example.com\n'],
+    ['clickup-get.js', { CLICKUP_API_URL: 'https://user:secret@api.example.com' }, 'CLICKUP_API_URL must be a plain https URL: https://user:secret@api.example.com\n'],
+  ])('%s refuses an invalid base URL with exit 110 before any request', (script, env, stderr) => {
+    const r = runScript(script, ['get', 'x'], {}, { GITHUB_TOKEN: 't', GITLAB_TOKEN: 't', CLICKUP_TOKEN: 't', ...env });
+    expect(r.code).toBe(110);
+    expect(r.stderr).toBe(stderr);
+    expect(r.requests).toEqual([]);
   });
 });

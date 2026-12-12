@@ -15,12 +15,14 @@ step_secrets() {
   if [ ! -f "$SECRETS_FILE" ]; then                      # never overwrite tokens you already filled in
     mkdir -p "$(dirname "$SECRETS_FILE")"
     cat > "$SECRETS_FILE" <<'EOF'
-# Tokens for the Claude Code service agents. ~/.bashrc loads this file. Keep it private (mode 600).
-# To set a token, remove the leading "# " of its line and fill in the value.
-# export GITHUB_TOKEN="github_pat_..."    # fine-grained, read-only
-# export GITLAB_TOKEN="glpat-..."         # read_api scope only
-# export GITLAB_URL="https://gitlab.com"  # only if your GitLab is not gitlab.com
+# Tokens and API addresses for the Claude Code service agents. ~/.bashrc loads this file. Keep it private (mode 600).
+# To set a value, remove the leading "# " of its line and fill in the value. An address is needed only when it is not the default shown.
+# export GITHUB_TOKEN="github_pat_..."                      # fine-grained, read-only
+# export GITHUB_API_URL="https://api.github.com"            # the public GitHub
+# export GITLAB_TOKEN="glpat-..."                           # read_api scope only
+# export GITLAB_URL="https://gitlab.com"                    # the address of your GitLab instance
 # export CLICKUP_TOKEN="pk_..."
+# export CLICKUP_API_URL="https://api.clickup.com/api/v2"
 EOF
   fi
   chmod 600 "$SECRETS_FILE"                              # shell/bashrc loads it

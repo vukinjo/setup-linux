@@ -166,13 +166,15 @@ The `github`, `gitlab` and `clickup` agents read data from these services. Each 
    | Variable | Value |
    | --- | --- |
    | `GITHUB_TOKEN` | A fine-grained GitHub token with read-only access |
+   | `GITHUB_API_URL` | The GitHub REST API address. The default is `https://api.github.com`, the public GitHub. Only the public GitHub is supported. |
    | `GITLAB_TOKEN` | A GitLab token with the `read_api` scope only |
    | `GITLAB_URL` | The address of your GitLab instance. Set it only if it is not `https://gitlab.com`. |
    | `CLICKUP_TOKEN` | Your ClickUp API token |
+   | `CLICKUP_API_URL` | The ClickUp API address. Set it only if it is not `https://api.clickup.com/api/v2`. |
 
 3. Open a new terminal.
 
-The script never changes `~/.config/secrets.env` after it makes the file.
+The script never changes `~/.config/secrets.env` after it makes the file. To use a new variable in a file that exists, add its line yourself.
 
 ## WSL settings
 

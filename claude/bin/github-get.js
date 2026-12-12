@@ -1,4 +1,5 @@
-// Read-only GitHub client for the github agent, against https://api.github.com with $GITHUB_TOKEN:
+// Read-only GitHub client for the github agent, against $GITHUB_API_URL (default https://api.github.com,
+// the public GitHub) with $GITHUB_TOKEN:
 //   get <path> [--all] [--fields a,b.c] [--limit N] [--tail N] [--accept diff|patch|raw]
 //       any REST path (e.g. 'repos/o/r/pulls?state=open'); --all follows the Link header through
 //       every page (at most 20); 'repos/o/r/actions/jobs/<id>/logs' follows GitHub's redirect to the
@@ -21,9 +22,12 @@
 // REST with GET only, plus one fixed GraphQL query (a POST) that `pr` sends to read the resolved state
 // of the review threads; no other GraphQL is sent. Exit 110: bad arguments, 111: GITHUB_TOKEN not set,
 // 112: GitHub answered with an error.
-import { addRef, apiUrl, attachmentFolder, body, check, CLICKUP_LINK, CODE, downloadAll, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, MAX_PAGES, nameFromUrl, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, request, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
+import { addRef, apiUrl, attachmentFolder, baseUrl, body, check, CLICKUP_LINK, CODE, downloadAll, fail, EXIT, get, httpsUrl, json, listOf, markdownLinks, MAX_PAGES, nameFromUrl, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, request, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
-const BASE = 'https://api.github.com/';
+// The REST API base: $GITHUB_API_URL, a plain https URL, as GitHub Actions names it.
+const BASE = `${baseUrl('GITHUB_API_URL', 'https://api.github.com')}/`;
+// Only the public GitHub is supported: GraphQL is next to REST, and the texts link to github.com.
+const GRAPHQL = new URL('graphql', BASE);
 const USAGE = 'github-get.js get <path> [--all] [--fields a,b] [--limit N] [--tail N] [--accept diff|patch|raw] | pr <owner/repo> <number> | issue <owner/repo> <number> | attachments <owner/repo> <number> [--ticket <ticket>] | release-asset <owner/repo> <asset id>';
 const ACCEPT = {
   json: 'application/vnd.github+json',
@@ -175,7 +179,7 @@ async function threadStates(r, number) {
   for (let page = 1; page <= MAX_PAGES; page++) {
     let response;
     try {
-      response = await request(new URL('graphql', BASE), {
+      response = await request(GRAPHQL, {
         method: 'POST',
         headers: { ...headers(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: THREADS_QUERY, variables: { owner, name, number: Number(number), after } }),
