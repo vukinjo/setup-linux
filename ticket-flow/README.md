@@ -150,4 +150,4 @@ run in another folder. `/tf-analyze` adds the project file to `.git/info/exclude
 - Loop 2 cannot start, and pauses, while the requirements gate is open.
 
 To change the flow, edit the files in `ticket-flow/` of the setup-linux repository and run
-`bash setup.sh --install`. A changed file in `~/.claude` is kept as `<file>.bak`.
+`bash setup.sh --install`. It replaces the changed files in `~/.claude` and keeps no `.bak` copy.
