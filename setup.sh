@@ -113,7 +113,7 @@ select_update() {
     if [ "${SEL[$id]}" = 1 ] && [ "${DISABLED[$id]:-0}" = 1 ]; then bad+=("$id"); fi
   done
   [ "${#bad[@]}" -eq 0 ] && return 0
-  echo "not installed completely, so --update does not update: ${bad[*]} (bash setup.sh --install-missing installs them)" >&2
+  echo "not installed completely, so --update does not update: ${bad[*]} (bash setup.sh --install-missing --only $(IFS=,; echo "${bad[*]}") installs them)" >&2
   return 1
 }
 
@@ -158,7 +158,7 @@ main() {
     select_missing || { echo "nothing is missing: all selected items are installed"; return 0; }
   fi
   if [ -z "$choose" ] && [ -t 0 ] && [ -t 1 ]; then
-    if updating; then msg="selected: the installed items; [-] not installed completely (--install-missing)"
+    if updating; then msg="selected: the installed items; [-] not installed completely (--install-missing --only <id>)"
     elif [ "$missing" = 1 ]; then msg="selected: only the items that are not installed completely"
     else msg=""; fi
     menu "$msg" || { echo "quit: nothing changed"; return 0; }

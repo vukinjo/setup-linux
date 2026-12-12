@@ -85,7 +85,7 @@ menu() {
         id=${M_ROWS[cur]}
         CHANGED=()
         if [ "${DISABLED[$id]:-0}" = 1 ]; then
-          msg="$id is not installed completely: bash setup.sh --install-missing installs it"
+          msg="$id is not installed completely: bash setup.sh --install-missing --only $id installs it"
         elif [ "${SEL[$id]}" = 1 ]; then
           unselect_item "$id"
           case $? in
