@@ -102,6 +102,8 @@ details[open] > .card-sum::before, .fold[open] > summary::before { transform: ro
 .req, .decision, .pq, .follow-up { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
 .req > *, .decision > *, .pq > *, .follow-up > * { margin: 0; }
 .decision ul, .pq ul { padding-left: 20px; }
+.req { display:block; }
+.req > .meta { margin-bottom: 6px; }
 .picked { font-weight: 600; }
 ul.tests { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.92rem; }
 .uplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
