@@ -2,26 +2,22 @@
 
 <!--
   The values of this project for the ticket flow ({{CLAUDE_HOME}}/ticket-flow/rules.md, rule 1).
-  /tf-analyze copies this template to .claude/ticket-flow.md in the project root and fills it in. Each /tf- command reads it.
+  /tf-analyze copies this template to .claude/ticket-flow-project-settings.md in the project root and fills it in. Each /tf- command reads it.
   Edit the values here. Write "none" where a part does not apply. Do not remove a heading.
-  The file is personal (it holds your usernames): /tf-analyze adds it to .git/info/exclude, so it is not committed.
+  The file holds no personal values: commit it, so that the project team shares it. The flow gets your usernames from your tokens.
 -->
 
-## Accounts
+## Source code
 
 | Setting | Value |
 |---|---|
-| ClickUp workspace ID | `<the number in a task link: app.clickup.com/t/<workspace ID>/<task ID>>` |
-| My ticketing system username | `<as the ticketing system shows it on your comments>` |
 | Source code system | `<github or gitlab>` |
 | Repository | `<owner/repo on GitHub, group/subgroup/project on GitLab, as in the URL of the repository>` |
-| My source code username | `<your GitHub or GitLab username, without @>` |
 
 ## Git
 
 | Setting | Value |
 |---|---|
-| Base branch | `<the branch that ticket branches start from, for example development>` |
 | Branch name | `<pattern, for example feature/y{yy}/cw{week}/{ticket}-{snake_case_title}>` |
 | Commit title | `<pattern, for example FEAT: [{ticket}] {imperative sentence} or FIX: [{ticket}] {imperative sentence}>` |
 

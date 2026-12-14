@@ -14,13 +14,14 @@
 //                                ~/ticket-flow/<id>/attachments/clickup/, which then holds exactly
 //                                the current files
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
+//   me                           the username of the token owner, as comments show it
 // <id> is a ClickUp id (86c1abcd). Custom ids (ABC-123) are not supported.
 // Exit 110: bad arguments, 111: CLICKUP_TOKEN not set, 112: ClickUp answered with an error.
 import { addRef, apiUrl, attachmentFolder, baseUrl, check, CLICKUP_LINK, downloadAll, fail, EXIT, get, getJson, httpsUrl, isoSeconds, nameFromUrl, now, parseArgs, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';
 
 const BASE = `${baseUrl('CLICKUP_API_URL', 'https://api.clickup.com/api/v2')}/`;
 const PAGE = 25;
-const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> [--ticket <id>] | download <url>';
+const USAGE = 'clickup-get.js task <id> [--fields a,b] | comments <id> | ticket <id> | attachments <id> [--ticket <id>] | download <url> | me';
 
 /**
  * The request headers with the token.
@@ -432,6 +433,14 @@ async function ticket(id) {
   return saveRead('clickup', `ticket-${safeName(t.id)}.md`, [...header, ...counts], sections, 'description, checklists, attachments, comments');
 }
 
+/**
+ * The username of the token owner, as the comments show their author (the `me` command).
+ * @returns {Promise<string>}
+ */
+async function me() {
+  return author(await getJson(apiUrl(BASE, 'user'), headers()));
+}
+
 const { positional, options } = parseArgs(process.argv.slice(2), ['fields', 'part', 'ticket']);
 // Each command: the number of its arguments and its function, which returns what to print.
 const COMMANDS = {
@@ -440,6 +449,7 @@ const COMMANDS = {
   ticket: [1, ticket],
   attachments: [1, attachments],
   download: [1, downloadOne],
+  me: [0, me],
 };
 const [command, ...rest] = positional;
 await run(async () => {

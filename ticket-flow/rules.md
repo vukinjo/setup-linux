@@ -16,7 +16,7 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 |---|---|
 | Ticketing system | ClickUp. Read it only with the ticket agent: `clickup`. The rows from "Ticket ID" to "Ticket reply link" tell how ClickUp works. All other rules use only the general names: ticket, ticket comment, ticket reply, ticket agent. |
 | Ticket ID | The ClickUp task ID, for example `86c1abcd`. Custom task IDs (for example `ABC-123`) are not supported: if I give one, ask me for the task ID. |
-| Ticket link | `https://app.clickup.com/t/<workspace>/<ticket>`. The ClickUp workspace ID is in the project file. |
+| Ticket link | `https://app.clickup.com/t/<ticket>` |
 | Ticket comment | A comment on the ticket. |
 | Ticket comment link | `<ticket link>?comment=<comment ID>` |
 | Ticket reply | A threaded reply to a ticket comment. It is a comment too. |
@@ -25,7 +25,7 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 | MR | A merge request on GitLab or a pull request on GitHub. |
 | Plan reviewer | `plan-reviewer`. It checks a plan against the requirements. |
 | Rubber ducky | `rubber-ducky`. It checks the planned changes in the code before they are written. |
-| Project file | `.claude/ticket-flow.md` in the project root (the folder where the session runs). It holds the values of this project: accounts, source code system and repository, branch and commit patterns, how to run the tests, code rules, MR rules and the work before the MR. Read it after this file. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
+| Project file | `.claude/ticket-flow-project-settings.md` in the project root (the folder where the session runs). It holds the values of this project: source code system and repository, branch and commit patterns, how to run the tests, code rules, MR rules and the work before the MR. Read it after this file. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
 | Project template | `{{CLAUDE_HOME}}/ticket-flow/project-template.md` |
 | Work folder | `~/ticket-flow` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ticket ID is unique, so the ticket folders of all projects share it. |
 | Ticket folder | `~/ticket-flow/<ticket>/`. It holds all files of one ticket. File names in it do not repeat the ticket number. |
@@ -44,7 +44,7 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 
 **Ticket of the branch.** Find the ticket from the current branch. Stop at the first step that finds one ticket:
 
-1. Run `git branch --show-current`. If it prints nothing (a detached HEAD) or the base branch of the project file, there is no ticket: go to step 4.
+1. Run `git branch --show-current`. If it prints nothing (a detached HEAD), there is no ticket: go to step 4.
 2. Find the plan files that name the branch as their ticket branch: `grep -lF "Ticket branch <code><branch></code> " ~/ticket-flow/*/plan.html` (`/tf-branch` writes this line, rule 5). One file: the name of its folder is the ticket.
 3. No file: take the part of the branch name at `{ticket}` in the branch name pattern of the project file. It is the ticket only if `~/ticket-flow/<ticket>/plan.html` exists.
 4. No ticket, or more than one: stop and ask me for the ticket number. Tell me the branch and the plan files that you found.
@@ -94,7 +94,7 @@ Use these words with these meanings only.
 - **Review round**: the review comments between two pushes. A push to the MR ends the round. A review round has one follow-up commit (`/tf-review-commit`). Each review comment records the MR head commit when it was first recorded (`data-head`). The comments with the same head commit belong to one round.
 - **Ref**: the short ID of an item in the plan file, for example `S3`, `U24` or `GC12`. Use refs to name items in chat and in the plan file. Rule 5, "Refs", gives the prefixes.
 - **Decision**, **plan question**: optional blocks of the plan file. A decision records a choice, its options and the pick. A plan question records a question of the plan with its default and its answer. A plan question is not a question reply: I do not post it.
-- **My comments**: comments by my usernames (project file).
+- **My comments**: comments by my usernames. They are the usernames of the token owners: ask the ticket agent to run `me`, and the source code agent to run `get user --fields login` on GitHub or `get user --fields username` on GitLab. Ask in the same request that reads the comments.
 - **Reply block**: a text that I post. Each reply block has a Copy button.
 - **Question reply**: a reply block that asks a question. It is an **open question** until its answer is recorded.
 - **Confirmation reply**: a reply block on a thread that tells what was done.
@@ -177,7 +177,7 @@ The plan template holds the containers. Add each block to its container. Do not 
 | Plan update | `#plan-updates`, newest last |
 | Decision (optional) | `#decisions` |
 | Plan question (optional) | `#plan-questions` |
-| Dependencies | `#dependencies`: a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7). A branch, MR or PR that the ticket, a comment or an attachment links to, and that belongs to no related ticket, gets a row with `–` as the ticket and `linked` as the relation. |
+| Dependencies | `#dependencies`: first the line `Base branch <code><base branch></code>.` (`/tf-analyze` writes it: the base branch is the branch where `/tf-analyze` ran). `/tf-branch` replaces it with a line with the ticket branch, the base branch and the MR (it starts with `Ticket branch <code><branch></code> from <code><base branch></code>.`, which "Ticket of the branch" in rule 1 searches for), and a table with each related ticket, its relation, its status, its branch, its MR state and the time that you read it ("Read", rule 5.7). A branch, MR or PR that the ticket, a comment or an attachment links to, and that belongs to no related ticket, gets a row with `–` as the ticket and `linked` as the relation. |
 | Follow-up | `#follow-ups`, in the order they were agreed (rule 13) |
 | Ticket comment, change entry | `#clickup-comments`, in date order |
 | Ticket reply block | `#clickup-replies` |

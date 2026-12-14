@@ -611,7 +611,13 @@ describe('clickup-get.js', () => {
     expect(r.stderr).toBe('51 attachments; the limit is 50. Use download <url> for the ones you need.\n');
   });
 
-  test.each([[['nope', '9hx']], [['task', '9hx', 'extra']]])('%j prints the usage with exit 110', (args) => {
+  test('me prints the username of the token owner', () => {
+    const r = runScript('clickup-get.js', ['me'], { [`GET ${CU}/user`]: { body: { user: { id: 123, username: 'John Doe', email: 'john@example.com' } } } }, { CLICKUP_TOKEN: 'test-token' });
+    expect(r.code).toBe(0);
+    expect(r.stdout.trim()).toBe('John Doe');
+  });
+
+  test.each([[['nope', '9hx']], [['task', '9hx', 'extra']], [['me', 'extra']]])('%j prints the usage with exit 110', (args) => {
     const r = runScript('clickup-get.js', args, {}, { CLICKUP_TOKEN: 'test-token' });
     expect(r.code).toBe(110);
     expect(r.stderr).toStartWith('usage: clickup-get.js task <id>');

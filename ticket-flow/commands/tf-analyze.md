@@ -7,11 +7,11 @@ Arguments: $ARGUMENTS
 The first argument is the ticket number. Below, `<ticket>` is the ticket number and "the plan file" is `~/ticket-flow/<ticket>/plan.html`.
 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md`. Obey all rules in it.
-2. If the project file `.claude/ticket-flow.md` does not exist, make it:
+2. If the project file `.claude/ticket-flow-project-settings.md` does not exist, make it:
    a. Copy the project template (rules.md rule 1) to it.
-   b. Fill in what the repository tells: the source code system and the repository from `git remote get-url origin`, the base branch, the branch name pattern from the recent remote branches, the commit title pattern from `git log`, and the test and format commands from the project scripts and docs.
+   b. Fill in what the repository tells: the source code system and the repository from `git remote get-url origin`, the branch name pattern from the recent remote branches, the commit title pattern from `git log`, and the test and format commands from the project scripts and docs.
    c. Show me the values. Ask me for each value that you could not find, and to confirm the values that you found. Write my answers into the file.
-   d. Run `git check-ignore .claude/ticket-flow.md`. If it is not ignored, add it to `.git/info/exclude`. Do not change `.gitignore`. The ticket files are outside the repository (rules.md rule 1), so they need no entry.
+   d. Tell me to commit the file, so that the project team shares it. It holds no personal values.
 3. Read the project file. Obey its rules.
 4. If the plan file exists:
    - If its `#project-dir` names another folder than the one where the session runs, tell me that folder and stop (rules.md rule 5.18).
@@ -26,7 +26,7 @@ The first argument is the ticket number. Below, `<ticket>` is the ticket number 
 8. Save the read in the plan file before you analyze it:
    a. The ticket description as read in `#description` and its last-updated time in Last sync. The read times (rules.md rule 5.7): the `Read at` time of the ticket agent in `#desc-read` and `#clickup-read`, the `Read at` time of the source code agent in `#source-read`.
    b. Each comment and reply in `#clickup-comments` (rules.md rule 5.6), with the ticket read time in `data-read`, without an outcome yet.
-   c. `#dependencies`: each ticket, its relation, its status, its branch, its MR state and its read time. Each linked branch, MR or PR of step 6 that belongs to no related ticket gets a `linked` row (rules.md rule 5, "Plan file blocks").
+   c. `#dependencies`: first the line `Base branch <code><branch></code>.`, where `<branch>` is what `git branch --show-current` prints now: the base branch of the ticket is the branch where `/tf-analyze` runs. If it prints nothing (a detached HEAD), ask me for the base branch. Then each ticket, its relation, its status, its branch, its MR state and its read time. Each linked branch, MR or PR of step 6 that belongs to no related ticket gets a `linked` row (rules.md rule 5, "Plan file blocks").
    d. The project: the absolute path of the project folder (the folder where the session runs) in `#project-dir` and the repository in `#repo` (rules.md rule 5.18).
    e. The gate event "Loop 1 started" with the state `open`. Keep the gate `open`.
    f. The attachments of the ticket and of the MR of the ticket branch: download them, read each file and list them with what they tell in `#attachments` (rules.md rule 5.21).

@@ -1,6 +1,6 @@
 ---
 name: clickup
-description: Reads ClickUp tasks by id (e.g. 86c1abcd) through the ClickUp REST API — name, Markdown description, status, assignees, priority, dates, list, parent, dependencies, linked tasks, subtasks, checklists, url, every comment and threaded reply as Markdown with author and time, the people mentioned, and the tasks that the description and comments refer to, with their status. Use for any "what does ClickUp task X say" question. Cannot list, search or read anything but tasks, their comments and their replies by id. Read-only; never writes to ClickUp.
+description: Reads ClickUp tasks by id (e.g. 86c1abcd) through the ClickUp REST API — name, Markdown description, status, assignees, priority, dates, list, parent, dependencies, linked tasks, subtasks, checklists, url, every comment and threaded reply as Markdown with author and time, the people mentioned, and the tasks that the description and comments refer to, with their status. Use for any "what does ClickUp task X say" question. Also gives the username of the token owner. Cannot list, search or read anything but tasks, their comments and their replies by id, and that username. Read-only; never writes to ClickUp.
 tools: Bash
 disallowedTools: Read, Grep, Glob, Write, Edit, NotebookEdit
 model: haiku
@@ -51,6 +51,7 @@ The script sends only `GET` requests to `$CLICKUP_API_URL` (default `https://api
 | `ticket <id>` | Saves the full ticket read to a local file: the header, the Markdown description, the checklists, the list of attachments (task and comments), and every comment and reply as Markdown with author, created time, comment assignee and reactions. Prints only the header and the file path. The header has id, name, URL, status, list, created, last updated, assignees, tags, priority, start and due date, parent, dependencies (`waits on` / `blocks`), linked tasks, subtasks, checklist progress, the tasks that the description and comments refer to (task mentions and task links, each with name, status, list and where it is referred to), the people `@`-mentioned and where, and the number of attachments and comments. |
 | `attachments <id> [--ticket <id>]` | Downloads every attachment of the task and of its comments and replies into a local folder and prints, for each, the title, where it was found, the local `path`, size and content type. With `--ticket` (the same id, only when the caller asks for it), the folder is `~/ticket-flow/<id>/attachments/clickup/`: the run replaces it with the current files, and a failed run keeps the old files. |
 | `download <url>` | Downloads one attachment URL (https, a `clickup.com` host) the same way. |
+| `me` | The username of the token owner, as the author of a comment shows it. Use it when the caller asks which comments are theirs. |
 
 - The id is a ClickUp id (letters and digits, e.g. `86c1abcd`). Strip a leading `#` or a URL
   (`https://app.clickup.com/t/86c1abcd` → `86c1abcd`). Custom ids (`ABC-123`) are not supported:

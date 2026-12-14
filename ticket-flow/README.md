@@ -56,9 +56,10 @@ flowchart TD
 - Set `CLICKUP_TOKEN` and `GITHUB_TOKEN` or `GITLAB_TOKEN` (and `GITLAB_URL` if your GitLab is not
   gitlab.com) in `~/.config/secrets.env`.
 - Start Claude Code in the project. The first `/tf-analyze` in a project makes the project file
-  `.claude/ticket-flow.md`: your usernames, the source code system and repository, the branch and commit
-  patterns, how to run the tests, and the code rules of the project. It asks you for what it cannot find
-  in the repository.
+  `.claude/ticket-flow-project-settings.md`: the source code system and repository, the branch and commit
+  patterns, how to run the tests, and the code rules of the project. It fills in what git and the
+  repository tell, and asks you for the rest. The file holds no personal values: commit it, so that the
+  project team shares it. The flow gets your usernames from your tokens.
 
 ## Loop 1: requirements
 
@@ -69,9 +70,10 @@ You can leave out `<ticket>` in every command except `/tf-analyze`, for example 
 Claude finds the ticket from the current branch: it looks for the plan file whose `#dependencies` names
 the branch (`/tf-branch` writes it there). If there is none, it reads the ticket ID from the branch name
 with the branch name pattern of the project file. If it finds no ticket or more than one, it asks you.
-Before `/tf-branch`, in loop 1, you are on the base branch, so give the ticket number.
+Before `/tf-branch`, in loop 1, you are on the base branch, so give the ticket number. Run `/tf-analyze`
+on the branch that the ticket branch must start from: it records that branch as the base branch of the ticket.
 
-Outside the `/tf-` commands, in a project with `.claude/ticket-flow.md`, Claude also finds the ticket of
+Outside the `/tf-` commands, in a project with `.claude/ticket-flow-project-settings.md`, Claude also finds the ticket of
 the current branch at the start of a task (the global `CLAUDE.md` tells it to). Then it reads the
 requirements and the plan of the ticket before it changes code. If it finds no ticket, it continues
 without one and does not ask.
@@ -133,13 +135,13 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 | `ticket-flow/examples/plan-example.html` (in this repository only) | An example plan file: a made-up ticket after both loops and one review round, with the MR waiting for review. Open it in a browser from the repository. |
 | `ticket-flow/examples/follow-ups/86c1ffff-email-missing-address.html` (in this repository only) | An example follow-up ticket of that plan file: the email to the customer, which the ticket owner moved to later work. It describes the wanted behavior, not the implementation. |
 | `~/.claude/ticket-flow/project-template.md` | The template of the project file. |
-| `<project>/.claude/ticket-flow.md` | The project file. Edit it to change the values of a project. If it is lost, the next `/tf-analyze` makes it again. |
+| `<project>/.claude/ticket-flow-project-settings.md` | The project file. Commit it. Edit it to change the values of a project. If it is missing, the next `/tf-analyze` makes it. |
 | `~/ticket-flow/<ticket>/` | The files of one ticket: `plan.html`, `commits/` and `follow-ups/`. |
 
 The ticket files are in your home folder, outside every repository: deleting `.claude`, `git clean -fdx`
 or a new clone of the project does not touch them. A ticket ID is unique, so the tickets of all
 projects share `~/ticket-flow`. Each plan file records its project folder, and the commands stop when they
-run in another folder. `/tf-analyze` adds the project file to `.git/info/exclude`, so it is never committed.
+run in another folder.
 
 ## What keeps it safe
 
