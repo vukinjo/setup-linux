@@ -20,8 +20,6 @@ Usage:
   bash setup.sh --install-missing         the menu with only the items that are not installed completely
                                           selected, then install them (also with --all or --only,
                                           without the menu)
-  bash setup.sh --uninstall               remove ghostty (not on WSL), chosen in a menu or with
-                                          --only ghostty (add --yes without a terminal)
   bash setup.sh [--help]                  print this text and change nothing
 
 The menu starts with the choice of the last menu ($SELECTION_FILE). Items that are not in that
@@ -46,14 +44,12 @@ EOF
 --update also runs apt-get upgrade, and the updater of each selected tool: fnm, bun upgrade,
 uv self update, uv python upgrade and the newest Python, rustup update, sdk selfupdate and update,
 claude update, the Claude plugin updates, the Starship installer, the VS Code extension updates, and
-the ClickUp and Ghostty downloads. It removes the Node versions other than the default.
+the ClickUp download. It removes the Node versions other than the default.
 --update leaves out the items marked [no update]: they have nothing to update.
 The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
 --install-missing does not change the saved choice. It selects the items of the saved choice (or of
 --all, --only) that --check shows as missing, and the missing items that they need. An item that they
 need and that is installed completely does not run again.
---uninstall removes an item with its settings and data. Only ghostty can be uninstalled. It lists the
-folders that it deletes and asks first. A removed item is set to off in the saved choice.
 --check needs no sudo and writes no log. It checks all items and marks the items that are not in the
 saved choice. Exit code 1: an item of the choice (or of --all, --only) is not installed completely.
 EOF
@@ -72,7 +68,7 @@ summary() {
     esac
   done
   unselected="$(selected_items 0)"
-  if [ -n "$unselected" ] && ! uninstalling; then printf '  \033[2mnot selected: %s\033[0m\n' "${unselected% }"; fi
+  if [ -n "$unselected" ]; then printf '  \033[2mnot selected: %s\033[0m\n' "${unselected% }"; fi
   echo
   versions
   echo

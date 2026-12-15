@@ -17,8 +17,6 @@
 #                    adds its menu entry and autostart. It runs from that folder and updates itself there.
 #   vscode-plugins   the extensions of VSCODE_EXTENSIONS (setup.sh) in VS Code Insiders, when they are
 #                    missing. --update also updates all the installed extensions.
-#   ghostty          the Ghostty terminal: the AppImage of pkgforge-dev/ghostty-appimage (newest release), extracted to
-#                    ~/.local/opt/ghostty; its menu entry.
 
 # The same file names and content as the package writes, so its install script keeps them and does not ask.
 step_vscode_insiders() {
@@ -123,36 +121,6 @@ check_jetbrains() {
   [ -x "$HOME/.local/opt/jetbrains-toolbox/bin/jetbrains-toolbox" ] || miss "~/.local/opt/jetbrains-toolbox"
 }
 
-# Ghostty publishes only source code: a community AppImage (github.com/pkgforge-dev/ghostty-appimage) has the new
-# releases soon, not only with a new Ubuntu. Extracted, so it needs no FUSE. --update downloads it again.
-step_ghostty() {
-  local dir="$HOME/.local/opt/ghostty" apps="$HOME/.local/share/applications" url tmp
-  if [ ! -x "$dir/AppRun" ] || updating; then
-    url="$(curl -fsSL https://api.github.com/repos/pkgforge-dev/ghostty-appimage/releases/latest \
-      | grep -o "\"browser_download_url\": *\"[^\"]*-$(uname -m)\.AppImage\"" | grep -o 'https://[^"]*' || true)"
-    [ -n "$url" ] || { echo "no Ghostty AppImage for $(uname -m) in the newest release"; return 1; }
-    tmp="$(mktemp -d)"
-    curl -fsSL -o "$tmp/ghostty.AppImage" "$url"
-    chmod +x "$tmp/ghostty.AppImage"
-    (cd "$tmp" && ./ghostty.AppImage --appimage-extract >/dev/null)
-    rm -rf "$dir"
-    mkdir -p "$(dirname "$dir")"
-    mv "$(cd -P "$tmp/squashfs-root" && pwd)" "$dir"     # its runtime extracts to AppDir, squashfs-root is a link to it
-    rm -rf "$tmp"
-  else
-    echo "already installed"
-  fi
-  mkdir -p "$apps"                                       # the menu entry; its TryExec looks for ghostty on PATH
-  sed -e '/^TryExec=/d' -e "s#^Exec=ghostty#Exec=\"$dir/AppRun\"#" -e "s#^Icon=.*#Icon=$dir/com.mitchellh.ghostty.png#" \
-    "$dir/com.mitchellh.ghostty.desktop" > "$apps/com.mitchellh.ghostty.desktop"
-  if have update-desktop-database; then update-desktop-database "$apps"; fi
-}
-
-check_ghostty() {
-  [ -x "$HOME/.local/opt/ghostty/AppRun" ] || miss "~/.local/opt/ghostty"
-  need_file "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
-}
-
 # The extension ids are case-insensitive: --list-extensions can print them in another case.
 step_vscode_plugins() {
   local ext installed
@@ -175,11 +143,3 @@ check_clickup() {
   need_file "$HOME/.local/share/applications/clickup.desktop"
   if apparmor_on; then need_file /etc/apparmor.d/clickup; fi
 }
-
-# ================================================================ uninstall (--uninstall)
-uninstall_ghostty() {
-  rm -rf "$HOME/.local/opt/ghostty"
-  rm -f "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
-  if have update-desktop-database; then update-desktop-database "$HOME/.local/share/applications"; fi
-}
-data_ghostty() { printf '%s\n' "$HOME/.config/ghostty" "$HOME/.cache/ghostty" "$HOME/.local/share/ghostty"; }

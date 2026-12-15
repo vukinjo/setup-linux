@@ -10,8 +10,6 @@
 #   bash setup.sh --install-missing           the menu with only the items that are not installed
 #                                             completely selected, then install them (also with --all
 #                                             or --only, without the menu)
-#   bash setup.sh --uninstall                 choose the items in a menu, remove them with their settings
-#                                             and data (also with --only, and --yes without a terminal)
 #   bash setup.sh [--help]                    print what the script does, change nothing
 # Each item runs on its own: a failed item does not stop the others, but an item that needs it is
 # skipped. The summary at the end lists the result of each item.
@@ -125,91 +123,13 @@ select_update() {
   return 1
 }
 
-# --uninstall: removes the selected items, the items that need them, and their settings and data
-# (data_<id>). Only the items with an uninstall_<id> function. $1: only (--only) or empty (the menu), $2: the
-# items of --only, $3: 1 for --yes (no question). A removed item is set to off in the saved choice.
-uninstall() {
-  local id o d p i answer ids=() paths=()
-  [ -n "$(uninstallable)" ] || { echo "no item can be uninstalled here$(is_wsl && echo ": ghostty is not on WSL")" >&2; return 1; }
-  for id in "${ITEMS[@]}"; do SEL[$id]=0; can_uninstall "$id" || DISABLED[$id]=1; done
-  CHANGED=()
-  if [ "$1" = only ]; then
-    [ -n "$2" ] || { echo "--only needs a list of items, for example: --uninstall --only ghostty,slack" >&2; return 1; }
-    IFS=',' read -ra ids <<< "$2"
-    for id in "${ids[@]}"; do
-      [ -n "$id" ] || continue
-      [ -n "${I_GROUP[$id]:-}" ] || { echo "unknown item: $id (bash setup.sh --help lists the items)" >&2; return 1; }
-      can_uninstall "$id" || { echo "$id cannot be uninstalled: only $(uninstallable | sed 's/ $//') can" >&2; return 1; }
-      select_uninstall "$id"
-    done
-    if [ "${#CHANGED[@]}" -gt 0 ]; then echo "also uninstalls: ${CHANGED[*]} (they need an item of --only)"; fi
-  elif [ -t 0 ] && [ -t 1 ]; then
-    menu "select what to remove, with its settings and data; [-] cannot be uninstalled" || { echo "quit: nothing changed"; return 0; }
-  else
-    echo "--uninstall needs --only without a terminal, for example: --uninstall --only ghostty --yes" >&2; return 1
-  fi
-  ids=(); for id in "${ITEMS[@]}"; do [ "${SEL[$id]}" != 1 ] || ids+=("$id"); done
-  [ "${#ids[@]}" -gt 0 ] || { echo "nothing selected: nothing changed"; return 0; }
-
-  echo "uninstall: ${ids[*]}"
-  for id in "${ids[@]}"; do
-    while IFS= read -r p; do
-      if [ -n "$p" ] && { [ -e "$p" ] || [ -L "$p" ]; }; then paths+=("  ${p/#"$HOME"/\~} ($id)"); fi
-    done < <(data_of "$id")
-  done
-  if [ "${#paths[@]}" -gt 0 ]; then echo "and delete their settings and data:"; printf '%s\n' "${paths[@]}"; fi
-  for o in "${ITEMS[@]}"; do                             # an installed item that stays, but needs a removed one
-    [ "${SEL[$o]}" != 1 ] || continue
-    for d in ${I_NEEDS[$o]}; do
-      if [ "${SEL[$d]}" = 1 ]; then run_check "$o"; [ -n "${CHECK[$o]}" ] || warn "note: $o stays installed, but it needs $d: it can stop working"; fi
-    done
-  done
-  if [ "$3" != 1 ]; then
-    if [ -t 0 ]; then
-      read -rp "Uninstall them? This cannot be undone. [y/N] " answer
-      [[ $answer == [yY]* ]] || { echo "nothing changed"; return 0; }
-    else
-      echo "add --yes to uninstall without a terminal" >&2; return 1
-    fi
-  fi
-
-  mkdir -p -m 700 "$LOG_DIR"
-  exec > >(tee -a "$LOG_FILE") 2>&1
-  echo "logging to $LOG_FILE"
-  for (( i = ${#ITEMS[@]} - 1; i >= 0; i-- )); do         # reverse order: an item before the items that it needs
-    id=${ITEMS[i]}
-    [ "${SEL[$id]}" = 1 ] || continue
-    UNINSTALL_ID=$id
-    run_step "$id" uninstall_item
-    if [ "${STATUS[$id]}" = ok ]; then selection_off "$id"; fi
-  done
-  sudo -k
-  summary
-}
-
-uninstall_item() {                                       # UNINSTALL_ID: the item; uninstall_<id>, then its data_<id>
-  local p
-  "uninstall_${UNINSTALL_ID//-/_}"
-  while IFS= read -r p; do
-    if [ -n "$p" ] && { [ -e "$p" ] || [ -L "$p" ]; }; then rm -rf "$p"; echo "deleted $p"; fi
-  done < <(data_of "$UNINSTALL_ID")
-}
-
-selection_off() {                                        # $1 off in the saved choice, so --install does not install it again
-  mkdir -p "$SETUP_DIR"
-  if [ -f "$SELECTION_FILE" ] && grep -q "^$1=" "$SELECTION_FILE"; then sed -i "s/^$1=.*/$1=off/" "$SELECTION_FILE"
-  else echo "$1=off" >> "$SELECTION_FILE"; fi
-}
-
 main() {
-  local mode="" choose="" only="" missing=0 save=0 id sudo_done=0 msg yes=0
+  local mode="" choose="" only="" missing=0 save=0 id sudo_done=0 msg
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --install) mode=install ;;
       --update)  mode=update; UPDATE=1 ;;
       --check)   mode=check ;;
-      --uninstall) mode=uninstall; UNINSTALL=1 ;;
-      --yes)     yes=1 ;;
       --install-missing) mode=install; missing=1 ;;
       --all)     choose=all ;;
       --only)    choose=only; only="${2:-}"; shift || true ;;
@@ -220,20 +140,16 @@ main() {
     shift || true
   done
   if [ -z "$mode" ]; then
-    if [ -n "$choose" ]; then echo "--all and --only need --install, --update, --uninstall or --check" >&2; return 1; fi
+    if [ -n "$choose" ]; then echo "--all and --only need --install, --update or --check" >&2; return 1; fi
     usage; return 0
   fi
   if [ "$missing" = 1 ] && updating; then echo "--install-missing does not work with --update" >&2; return 1; fi
-  if uninstalling && [ "$mode" != uninstall ]; then echo "--uninstall does not work with --install, --update or --check" >&2; return 1; fi
-  if uninstalling && [ "$choose" = all ]; then echo "--uninstall has no --all: name the items with --only, or choose them in the menu" >&2; return 1; fi
-  if [ "$yes" = 1 ] && ! uninstalling; then echo "--yes goes only with --uninstall" >&2; return 1; fi
   if [ "$(id -u)" -eq 0 ]; then
     echo "Run this as your normal user (bash setup.sh --install), not with sudo." >&2
     return 1
   fi
 
   if [ "$mode" = check ]; then check "$choose" "$only"; return; fi
-  if [ "$mode" = uninstall ]; then uninstall "$choose" "$only" "$yes"; return; fi
 
   if updating; then
     select_update "$choose" "$only" || return 1                    # a one-time choice: the saved choice stays

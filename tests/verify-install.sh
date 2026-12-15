@@ -119,11 +119,6 @@ if item jetbrains; then
   check "JetBrains Toolbox in ~/.local/opt/jetbrains-toolbox" test -x "$HOME/.local/opt/jetbrains-toolbox/bin/jetbrains-toolbox"
 fi
 
-if item ghostty; then
-  check "Ghostty runs" "$HOME/.local/opt/ghostty/AppRun" +version
-  check "the Ghostty menu entry" test -f "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
-fi
-
 if item bruno; then
   cmd bruno
 fi

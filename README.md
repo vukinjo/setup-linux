@@ -16,9 +16,8 @@ The help of the script is the reference for the options. This file tells only wh
 - Use Ubuntu on WSL 2. The script was written for Ubuntu 26.04. On Ubuntu that is not WSL (native Linux or
   a container), the script leaves out the "WSL integration" items, and `shell/bashrc` does not set the
   `code` alias and `BROWSER`. It adds the "Desktop apps" items: VS Code Insiders (`code-insiders`)
-  and its extensions, the ClickUp and Slack desktop apps, the Bruno API client, JetBrains Toolbox (only
-  extracted: start it once for its menu entry), and the Ghostty terminal (a community AppImage, for the
-  newest version). On WSL, use the Windows apps.
+  and its extensions, the ClickUp and Slack desktop apps, the Bruno API client, and JetBrains Toolbox (only
+  extracted: start it once for its menu entry). On WSL, use the Windows apps.
   The script finds WSL from `/run/WSL` or `WSL_DISTRO_NAME`. To act as on WSL, set `SETUP_WSL=1`.
 - Use your normal user account. The account must have `sudo` access.
 - Do not run the script with `sudo`. The script asks for your password one time, for the items that need `sudo`.
@@ -202,18 +201,6 @@ installed.
 
 To use the updated Claude Code plugins, restart Claude Code.
 
-## Uninstall a tool
-
-```bash
-bash ~/projects/setup-linux/setup.sh --uninstall                # choose in a menu
-bash ~/projects/setup-linux/setup.sh --uninstall --only ghostty  # or name the item
-```
-
-Only `ghostty` can be uninstalled. It is not on WSL. The uninstall removes Ghostty, its menu entry,
-and its settings and data (`~/.config/ghostty`, `~/.cache/ghostty`, `~/.local/share/ghostty`). It
-lists the folders that it deletes, and asks before it starts. Without a terminal, add `--yes`. The
-uninstall sets the item to off in the saved menu choice, so `--install` does not install it again.
-
 ## Change the shell settings
 
 The script does not add its settings to `~/.bashrc` one by one. It adds one line to `~/.bashrc`:
@@ -322,10 +309,6 @@ installs.
    For each part that is not there, it calls `miss "<part>"`. The helpers `need_cmd`, `need_pkg` and
    `need_file` call `miss` for a command, an `apt` package or a file that is not there. To show a note,
    for example for a part that it cannot check, set `NOTE`.
-
-   For `--uninstall`, add a function with the name `uninstall_<name>` that removes what the step
-   installed. If the tool has settings or data folders, add a function `data_<name>` that prints them,
-   one path per line. Without `uninstall_<name>`, the item cannot be uninstalled.
 2. In `ITEM_TABLE` in `lib/items.sh`, add a line for the item:
 
    ```text

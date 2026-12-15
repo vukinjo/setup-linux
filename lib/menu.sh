@@ -5,9 +5,7 @@
 # A full-screen checklist: the items by group. Selecting an item selects the items that it needs. An item
 # that a selected item needs is locked ([#], dim): unselect the items that need it first. With --update, an
 # item that is not installed completely is disabled ([-], dim). It uses the alternate screen of the terminal,
-# so the terminal shows its old content again after the menu. With --uninstall, it is the reverse: an item
-# that needs a selected item is locked, and an item without uninstall_<id> is disabled.
-# $1: a message for the first screen.
+# so the terminal shows its old content again after the menu. $1: a message for the first screen.
 # Returns 1 when you quit.
 M_ROWS=()                                                # one per line of the list: "group:<group>" or an item id
 M_TOP=0                                                  # the first row on the screen
@@ -25,7 +23,7 @@ menu_next() {                                            # $1: a row, $2: 1 or -
 
 # No subshell for each row ($(...) forks): with many rows, the forks made each key press slow.
 menu_draw() {                                            # $1: the current row, $2: the message
-  local cur=$1 msg=$2 h w body i row line needs by bytext mark dim off out d sudo always verb=install n=0
+  local cur=$1 msg=$2 h w body i row line needs by mark dim off out d sudo always n=0
   local -A by_of=()                                      # the selected items that need each item (needed_by)
   for row in "${ITEMS[@]}"; do
     [ "${SEL[$row]}" = 1 ] || continue
@@ -40,13 +38,9 @@ menu_draw() {                                            # $1: the current row, 
   if [[ ${M_ROWS[cur - 1]} == group:* ]] && [ "$(( cur - 1 ))" -lt "$M_TOP" ]; then M_TOP=$(( cur - 1 )); fi
   if [ "$cur" -ge $(( M_TOP + body )) ]; then M_TOP=$(( cur - body + 1 )); fi
   for row in "${ITEMS[@]}"; do [ "${SEL[$row]}" != 1 ] || n=$(( n + 1 )); done
-  if updating; then verb=update; elif uninstalling; then verb=uninstall; fi
-  printf -v out '\033[H\033[1mSelect what to %s\033[0m (%d of %d selected)\033[K\n' "$verb" "$n" "${#ITEMS[@]}"
-  if uninstalling; then
-    out+=$'\033[2m↑↓ move   space select   n none   enter start   q quit   [#] needs a selected item\033[0m\033[K\n'
-  else
-    out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit   [#] needed\033[0m\033[K\n'
-  fi
+  printf -v out '\033[H\033[1mSelect what to %s\033[0m (%d of %d selected)\033[K\n' \
+    "$(updating && echo update || echo install)" "$n" "${#ITEMS[@]}"
+  out+=$'\033[2m↑↓ move   space select   a all   n none   enter start   q quit   [#] needed\033[0m\033[K\n'
   for (( i = M_TOP; i < M_TOP + body; i++ )); do
     row=${M_ROWS[i]:-}
     if [ -z "$row" ]; then
@@ -61,17 +55,13 @@ menu_draw() {                                            # $1: the current row, 
       by=""; mark=" "; dim=""; off=""
       if [ "${DISABLED[$row]:-0}" = 1 ]; then
         mark="-"; dim=$'\033[2m'; off=" (not installed)"   # --update: not installed completely
-        if uninstalling; then off=" (cannot be uninstalled)"; fi
       elif [ "${SEL[$row]}" = 1 ]; then
         mark=x
-        if uninstalling; then
-          for d in ${I_NEEDS[$row]}; do [ "${SEL[$d]:-0}" != 1 ] || by+="$d "; done   # as uninstall_lock
-        elif [ -z "$always" ] && [ "${READY[$row]:-0}" != 1 ]; then by=${by_of[$row]:-}; fi   # as needed_by
+        if [ -z "$always" ] && [ "${READY[$row]:-0}" != 1 ]; then by=${by_of[$row]:-}; fi   # as needed_by
         if [ -n "$by" ]; then mark="#"; dim=$'\033[2m'; fi       # locked
       fi
-      bytext=""; if [ -n "$by" ] && ! uninstalling; then bytext=" (needed by: ${by% })"; fi   # uninstall: "needs" names them
       printf -v line '[%s] %-15s %-5s%s%s%s%s%s' "$mark" "$row" "$sudo" "${I_LABEL[$row]}" "$off" \
-        "$always" "$bytext" "${needs:+ (needs: ${needs% })}"
+        "$always" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
       if [ -n "$sudo" ]; then line="${line:0:20}"$'\033[33m'"${line:20:4}"$'\033[39m'"${line:24}"; fi   # yellow; 39: keeps dim and reverse
       if [ -n "$always" ]; then line="${line:0:4}"$'\033[36m'"${line:4:15}"$'\033[39m'"${line:19}"; fi   # the id cyan
@@ -102,15 +92,8 @@ menu() {
       ' ')
         id=${M_ROWS[cur]}
         CHANGED=()
-        if [ "${DISABLED[$id]:-0}" = 1 ] && uninstalling; then
-          msg="$id cannot be uninstalled: only $(uninstallable | sed 's/ $//') can"
-        elif [ "${DISABLED[$id]:-0}" = 1 ]; then
+        if [ "${DISABLED[$id]:-0}" = 1 ]; then
           msg="$id is not installed completely: bash setup.sh --install-missing --only $id installs it"
-        elif uninstalling && [ "${SEL[$id]}" = 1 ]; then
-          unselect_uninstall "$id" || msg="$id needs $(uninstall_lock "$id" | sed 's/ $//'), which you uninstall: unselect that first"
-        elif uninstalling; then
-          select_uninstall "$id"
-          if [ "${#CHANGED[@]}" -gt 0 ]; then msg="also selected: ${CHANGED[*]} (it needs $id)"; fi
         elif [ "${SEL[$id]}" = 1 ]; then
           unselect_item "$id"
           case $? in
@@ -121,9 +104,8 @@ menu() {
           select_item "$id"
           if [ "${#CHANGED[@]}" -gt 0 ]; then msg="also selected: ${CHANGED[*]} ($id needs it)"; fi
         fi ;;
-      a|A) if uninstalling; then msg="uninstall has no 'all': select the items one by one"; else select_all; msg="all items selected"; fi ;;
-      n|N) if uninstalling; then for id in "${ITEMS[@]}"; do SEL[$id]=0; done; msg="nothing selected"
-           else select_none; msg="only the items that are always installed"; fi ;;
+      a|A) select_all;  msg="all items selected" ;;
+      n|N) select_none; msg="only the items that are always installed" ;;
       '')  break ;;                                      # Enter
       q|Q) menu_close; return 1 ;;
     esac

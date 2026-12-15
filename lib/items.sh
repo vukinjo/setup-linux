@@ -46,7 +46,6 @@ ticket-flow    | claude     | off         | claude-config     | ticket flow: req
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
 awscli         | terminal   |             | apt               | AWS CLI v2 (aws), the official installer, in ~/.local
 jetbrains      | apps       | native      | apt               | JetBrains Toolbox, only extracted: start it once for its menu entry
-ghostty        | apps       | native      | apt               | Ghostty terminal, from a community AppImage; its menu entry
 vscode-plugins | apps       | native      | vscode-insiders   | VS Code Insiders extensions: VSCODE_EXTENSIONS in setup.sh
 projects-dir   | settings   | noupdate    |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens
@@ -109,25 +108,6 @@ needed_by() {
 unselect_item() {                                        # 1: an "always" item, 2: a selected item needs it
   if has_flag "$1" always; then return 1; fi
   [ -z "$(needed_by "$1")" ] || return 2
-  SEL[$1]=0
-}
-
-# --uninstall: the reverse of select_item. An item that needs an uninstalled item stops working, so
-# selecting an item also selects the items that need it, when --uninstall can remove them.
-can_uninstall() { declare -F "uninstall_${1//-/_}" >/dev/null; }
-uninstallable() { local id; for id in "${ITEMS[@]}"; do if can_uninstall "$id"; then printf '%s ' "$id"; fi; done; }
-select_uninstall() {
-  local o
-  SEL[$1]=1
-  for o in "${ITEMS[@]}"; do
-    if [ "${SEL[$o]:-0}" != 1 ] && [[ " ${I_NEEDS[$o]} " == *" $1 "* ]] && can_uninstall "$o"; then
-      CHANGED+=("$o"); select_uninstall "$o"
-    fi
-  done
-}
-uninstall_lock() { local d; for d in ${I_NEEDS[$1]}; do [ "${SEL[$d]:-0}" != 1 ] || printf '%s ' "$d"; done; }   # the selected items it needs
-unselect_uninstall() {                                   # 2: it needs a selected item, so it must go too
-  [ -z "$(uninstall_lock "$1")" ] || return 2
   SEL[$1]=0
 }
 
