@@ -15,21 +15,21 @@
 #        locks them while it is selected. The item is skipped when one of them fails. An item can need only an item above it.
 # step_<id> runs the item (a "-" in the id becomes "_").
 ITEM_TABLE="
-apt            | basics     | sudo always |                   | build-essential, curl, git, zip, unzip, ca-certificates
-podman         | containers | sudo        |                   | podman, podman-compose, a 'docker' command, the Docker API socket
-fzf            | terminal   | sudo        |                   | fzf: Ctrl+R searches the history, Ctrl+T picks a file
-zoxide         | terminal   | sudo        |                   | zoxide: 'z <folder>' jumps to a folder that you visited
-jq             | terminal   | sudo        |                   | jq: JSON on the command line
-ripgrep        | terminal   | sudo        |                   | ripgrep (rg): fast search in files
-shellcheck     | terminal   | sudo        |                   | ShellCheck: finds bugs in shell scripts
-hyperfine      | terminal   | sudo        |                   | hyperfine: benchmarks commands
+apt            | basics     | sudo        |                   | build-essential, curl, git, zip, unzip, ca-certificates
+podman         | containers | sudo        | apt               | podman, podman-compose, a 'docker' command, the Docker API socket
+fzf            | terminal   | sudo        | apt               | fzf: Ctrl+R searches the history, Ctrl+T picks a file
+zoxide         | terminal   | sudo        | apt               | zoxide: 'z <folder>' jumps to a folder that you visited
+jq             | terminal   | sudo        | apt               | jq: JSON on the command line
+ripgrep        | terminal   | sudo        | apt               | ripgrep (rg): fast search in files
+shellcheck     | terminal   | sudo        | apt               | ShellCheck: finds bugs in shell scripts
+hyperfine      | terminal   | sudo        | apt               | hyperfine: benchmarks commands
 wsl-settings   | wsl        | sudo        |                   | /etc/wsl.conf: systemd on, no Windows PATH; wsl-open
-claude-voice   | wsl        | sudo        |                   | SoX, for /voice (voice dictation) in Claude Code
-php            | langs      | sudo off    |                   | PHP of Ubuntu (php-cli) and common extensions
-vscode-insiders| apps       | sudo native |                   | VS Code Insiders, from the apt repository of Microsoft
-clickup        | apps       | sudo native |                   | ClickUp desktop app, with an AppArmor profile for its sandbox
-slack          | apps       | sudo native |                   | Slack desktop app, from the apt repository of Slack
-bruno          | apps       | sudo native |                   | Bruno API client, from the apt repository of Bruno
+claude-voice   | wsl        | sudo        | apt               | SoX, for /voice (voice dictation) in Claude Code
+php            | langs      | sudo off    | apt               | PHP of Ubuntu (php-cli) and common extensions
+vscode-insiders| apps       | sudo native | apt               | VS Code Insiders, from the apt repository of Microsoft
+clickup        | apps       | sudo native | apt               | ClickUp desktop app, with an AppArmor profile for its sandbox
+slack          | apps       | sudo native | apt               | Slack desktop app, from the apt repository of Slack
+bruno          | apps       | sudo native | apt               | Bruno API client, from the apt repository of Bruno
 git-defaults   | settings   |             | apt               | git: default branch main, push.autoSetupRemote, autocrlf input
 node           | langs      |             | apt               | fnm and the newest Node LTS
 bun            | langs      |             | apt               | bun
@@ -45,8 +45,8 @@ claude-plugins | claude     |             | claude            | Claude Code plug
 ticket-flow    | claude     | off         | claude-config     | ticket flow: requirements loop, then implementation and review
 starship       | terminal   |             | apt               | Starship prompt, with the no-nerd-font preset
 awscli         | terminal   |             | apt               | AWS CLI v2 (aws), the official installer, in ~/.local
-jetbrains      | apps       | native      |                   | JetBrains Toolbox, only extracted: start it once for its menu entry
-ghostty        | apps       | native      |                   | Ghostty terminal, from a community AppImage; its menu entry
+jetbrains      | apps       | native      | apt               | JetBrains Toolbox, only extracted: start it once for its menu entry
+ghostty        | apps       | native      | apt               | Ghostty terminal, from a community AppImage; its menu entry
 vscode-plugins | apps       | native      | vscode-insiders   | VS Code Insiders extensions: VSCODE_EXTENSIONS in setup.sh
 projects-dir   | settings   | noupdate    |                   | ~/projects
 shell-config   | terminal   | always      |                   | ~/.bashrc loads shell/bashrc: PATH, the tools, the tokens

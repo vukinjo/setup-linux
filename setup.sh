@@ -61,7 +61,7 @@ unset f
 
 # ================================================================ main
 end_sudo() {                                             # after the last item with sudo
-  if updating; then run_step apt-upgrade step_apt_upgrade; fi
+  if updating && [ "${SEL[apt]:-0}" = 1 ]; then run_step apt-upgrade step_apt_upgrade apt; fi
   sudo -k                                                # drop sudo; everything after this runs as you
 }
 
