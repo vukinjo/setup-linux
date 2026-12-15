@@ -8,8 +8,7 @@
 #   agent-hooks     installs nothing: runs the self-checks of the agent hooks, notes missing tokens
 #   claude-plugins  the plugins ponytail, rust-analyzer-lsp and egm
 #   ticket-flow     the ticket flow (ticket-flow/README.md): the tf- slash commands in ~/.claude/commands,
-#                   rules.md, the templates and the README in ~/.claude/ticket-flow (replaced, no .bak);
-#                   moves the work folder of an older version from ~/ticket-flow to ~/projects/ticket-flow-tickets
+#                   rules.md, the templates and the README in ~/.claude/ticket-flow (replaced, no .bak)
 
 step_secrets() {
   if [ ! -f "$SECRETS_FILE" ]; then                      # never overwrite tokens you already filled in
@@ -63,8 +62,7 @@ step_claude_config() {
 
 # Copies ./ticket-flow: the tf- commands to ~/.claude/commands, the other files to ~/.claude/ticket-flow.
 # A changed file is replaced without a .bak. A tf- command in ~/.claude/commands that ticket-flow/commands no
-# longer has (an old command) is removed. The old work folder ~/ticket-flow moves, as a whole, to
-# ~/projects/ticket-flow-tickets; when that folder already exists, the step fails and moves nothing.
+# longer has (an old command) is removed.
 step_ticket_flow() {
   local src dst
   for src in "$SCRIPT_DIR"/ticket-flow/*; do
@@ -79,7 +77,6 @@ step_ticket_flow() {
       echo "removed the old command $dst"
     fi
   done
-  if [ -d "$HOME/ticket-flow" ]; then bash "$SCRIPT_DIR/ticket-flow/migrate-ticket-folders.sh"; fi
 }
 
 step_agent_hooks() {

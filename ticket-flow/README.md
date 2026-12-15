@@ -135,7 +135,6 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 | `ticket-flow/examples/plan-example.html` (in this repository only) | An example plan file: a made-up ticket after both loops and one review round, with the MR waiting for review. Open it in a browser from the repository. |
 | `ticket-flow/examples/follow-ups/86c1ffff-email-missing-address.html` (in this repository only) | An example follow-up ticket of that plan file: the email to the customer, which the ticket owner moved to later work. It describes the wanted behavior, not the implementation. |
 | `~/.claude/ticket-flow/project-template.md` | The template of the project file. |
-| `~/.claude/ticket-flow/migrate-ticket-folders.sh` | Moves the old `~/ticket-flow` as a whole (also its `.git`) to `~/projects/ticket-flow-tickets` and fixes the links in its files. The install of the `ticket-flow` item runs it when `~/ticket-flow` exists. If `~/projects/ticket-flow-tickets` already exists, it moves nothing and the install step fails. |
 | `<project>/.claude/ticket-flow-project-settings.md` | The project file. Commit it. Edit it to change the values of a project. If it is missing, the next `/tf-analyze` makes it. |
 | `~/projects/ticket-flow-tickets/<ticket>/` | The files of one ticket: `plan.html`, `commits/` and `follow-ups/`. |
 
