@@ -12,17 +12,23 @@ M_TOP=0                                                  # the first row on the 
 
 menu_close() { printf '\033[?25h\033[?1049l'; stty echo 2>/dev/null; trap - INT TERM; }
 
-menu_next() {                                            # $1: a row, $2: 1 or -1. Prints the next item row, or $1
+menu_next() {                                            # $1: a row, $2: 1 or -1. Sets cur (of menu) to the next item row, or to $1
   local i=$(( $1 + $2 ))
   while [ "$i" -ge 0 ] && [ "$i" -lt "${#M_ROWS[@]}" ]; do
-    if [[ ${M_ROWS[$i]} != group:* ]]; then echo "$i"; return; fi
+    if [[ ${M_ROWS[$i]} != group:* ]]; then cur=$i; return; fi
     i=$(( i + $2 ))
   done
-  echo "$1"
+  cur=$1
 }
 
+# No subshell for each row ($(...) forks): with many rows, the forks made each key press slow.
 menu_draw() {                                            # $1: the current row, $2: the message
-  local cur=$1 msg=$2 h w body i row line needs by mark dim off out n=0
+  local cur=$1 msg=$2 h w body i row line needs by mark dim off out d sudo always n=0
+  local -A by_of=()                                      # the selected items that need each item (needed_by)
+  for row in "${ITEMS[@]}"; do
+    [ "${SEL[$row]}" = 1 ] || continue
+    for d in ${I_NEEDS[$row]}; do by_of[$d]+="$row "; done
+  done
   read -r h w < <(stty size </dev/tty 2>/dev/null) || true
   [[ ${h:-} =~ ^[0-9]+$ ]] && [ "$h" -gt 0 ] || h=24
   [[ ${w:-} =~ ^[0-9]+$ ]] && [ "$w" -gt 0 ] || w=80
@@ -42,20 +48,23 @@ menu_draw() {                                            # $1: the current row, 
     elif [[ $row == group:* ]]; then
       out+=$'\033[1;34m'"${GROUP_TITLE[${row#group:}]}"$'\033[0m\033[K\n'
     else
-      needs="$(needs_of "$row")"
+      needs=""; for d in ${I_NEEDS[$row]}; do has_flag "$d" always || needs+="$d "; done   # as needs_of
+      sudo=""; always=""
+      if has_flag "$row" sudo; then sudo=sudo; fi
+      if has_flag "$row" always; then always=" (always)"; fi
       by=""; mark=" "; dim=""; off=""
       if [ "${DISABLED[$row]:-0}" = 1 ]; then
         mark="-"; dim=$'\033[2m'; off=" (not installed)"   # --update: not installed completely
       elif [ "${SEL[$row]}" = 1 ]; then
         mark=x
-        if ! has_flag "$row" always; then by="$(needed_by "$row")"; fi
+        if [ -z "$always" ] && [ "${READY[$row]:-0}" != 1 ]; then by=${by_of[$row]:-}; fi   # as needed_by
         if [ -n "$by" ]; then mark="#"; dim=$'\033[2m'; fi       # locked
       fi
-      printf -v line '[%s] %-15s %-5s%s%s%s%s%s' "$mark" "$row" "$(has_flag "$row" sudo && echo sudo)" "${I_LABEL[$row]}" "$off" \
-        "$(has_flag "$row" always && echo ' (always)')" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
+      printf -v line '[%s] %-15s %-5s%s%s%s%s%s' "$mark" "$row" "$sudo" "${I_LABEL[$row]}" "$off" \
+        "$always" "${by:+ (needed by: ${by% })}" "${needs:+ (needs: ${needs% })}"
       line=${line:0:$(( w - 3 ))}
-      if has_flag "$row" sudo; then line="${line:0:20}"$'\033[33m'"${line:20:4}"$'\033[39m'"${line:24}"; fi   # yellow; 39: keeps dim and reverse
-      if has_flag "$row" always; then line="${line:0:4}"$'\033[36m'"${line:4:15}"$'\033[39m'"${line:19}"; fi   # the id cyan
+      if [ -n "$sudo" ]; then line="${line:0:20}"$'\033[33m'"${line:20:4}"$'\033[39m'"${line:24}"; fi   # yellow; 39: keeps dim and reverse
+      if [ -n "$always" ]; then line="${line:0:4}"$'\033[36m'"${line:4:15}"$'\033[39m'"${line:19}"; fi   # the id cyan
       if [ "$i" = "$cur" ]; then out+=$'\033[7m'"$dim> $line"$'\033[0m\033[K\n'; else out+="$dim  $line"$'\033[0m\033[K\n'; fi
     fi
   done
@@ -70,17 +79,16 @@ menu() {
     M_ROWS+=("group:$g")
     for id in "${ITEMS[@]}"; do if [ "${I_GROUP[$id]}" = "$g" ]; then M_ROWS+=("$id"); fi; done
   done
-  cur=$(menu_next -1 1)
+  menu_next -1 1
   trap 'menu_close; echo "quit: nothing changed"; exit 130' INT TERM
   printf '\033[?1049h\033[?25l'                          # the alternate screen, no cursor
   while :; do
-    menu_draw "$cur" "$msg"
-    msg=""
+    if ! read -t 0; then menu_draw "$cur" "$msg"; msg=""; fi   # keys that wait (a held arrow key): move first, draw once
     IFS= read -rsn1 key || { menu_close; return 1; }
     if [ "$key" = $'\033' ]; then rest=""; IFS= read -rsn2 -t 0.05 rest || true; key+=$rest; fi
     case $key in
-      $'\033[A'|$'\033OA'|k) cur=$(menu_next "$cur" -1) ;;
-      $'\033[B'|$'\033OB'|j) cur=$(menu_next "$cur" 1) ;;
+      $'\033[A'|$'\033OA'|k) menu_next "$cur" -1 ;;
+      $'\033[B'|$'\033OB'|j) menu_next "$cur" 1 ;;
       ' ')
         id=${M_ROWS[cur]}
         CHANGED=()
