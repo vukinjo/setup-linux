@@ -175,3 +175,11 @@ check_clickup() {
   need_file "$HOME/.local/share/applications/clickup.desktop"
   if apparmor_on; then need_file /etc/apparmor.d/clickup; fi
 }
+
+# ================================================================ uninstall (--uninstall)
+uninstall_ghostty() {
+  rm -rf "$HOME/.local/opt/ghostty"
+  rm -f "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
+  if have update-desktop-database; then update-desktop-database "$HOME/.local/share/applications"; fi
+}
+data_ghostty() { printf '%s\n' "$HOME/.config/ghostty" "$HOME/.cache/ghostty" "$HOME/.local/share/ghostty"; }

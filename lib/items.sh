@@ -112,6 +112,25 @@ unselect_item() {                                        # 1: an "always" item, 
   SEL[$1]=0
 }
 
+# --uninstall: the reverse of select_item. An item that needs an uninstalled item stops working, so
+# selecting an item also selects the items that need it, when --uninstall can remove them.
+can_uninstall() { declare -F "uninstall_${1//-/_}" >/dev/null; }
+uninstallable() { local id; for id in "${ITEMS[@]}"; do if can_uninstall "$id"; then printf '%s ' "$id"; fi; done; }
+select_uninstall() {
+  local o
+  SEL[$1]=1
+  for o in "${ITEMS[@]}"; do
+    if [ "${SEL[$o]:-0}" != 1 ] && [[ " ${I_NEEDS[$o]} " == *" $1 "* ]] && can_uninstall "$o"; then
+      CHANGED+=("$o"); select_uninstall "$o"
+    fi
+  done
+}
+uninstall_lock() { local d; for d in ${I_NEEDS[$1]}; do [ "${SEL[$d]:-0}" != 1 ] || printf '%s ' "$d"; done; }   # the selected items it needs
+unselect_uninstall() {                                   # 2: it needs a selected item, so it must go too
+  [ -z "$(uninstall_lock "$1")" ] || return 2
+  SEL[$1]=0
+}
+
 fix_selection() {                                        # the "always" items, and the items that the selected ones need
   local id
   for id in "${ITEMS[@]}"; do

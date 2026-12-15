@@ -202,6 +202,18 @@ installed.
 
 To use the updated Claude Code plugins, restart Claude Code.
 
+## Uninstall a tool
+
+```bash
+bash ~/projects/setup-linux/setup.sh --uninstall                # choose in a menu
+bash ~/projects/setup-linux/setup.sh --uninstall --only ghostty  # or name the item
+```
+
+Only `ghostty` can be uninstalled. It is not on WSL. The uninstall removes Ghostty, its menu entry,
+and its settings and data (`~/.config/ghostty`, `~/.cache/ghostty`, `~/.local/share/ghostty`). It
+lists the folders that it deletes, and asks before it starts. Without a terminal, add `--yes`. The
+uninstall sets the item to off in the saved menu choice, so `--install` does not install it again.
+
 ## Change the shell settings
 
 The script does not add its settings to `~/.bashrc` one by one. It adds one line to `~/.bashrc`:
@@ -310,6 +322,10 @@ installs.
    For each part that is not there, it calls `miss "<part>"`. The helpers `need_cmd`, `need_pkg` and
    `need_file` call `miss` for a command, an `apt` package or a file that is not there. To show a note,
    for example for a part that it cannot check, set `NOTE`.
+
+   For `--uninstall`, add a function with the name `uninstall_<name>` that removes what the step
+   installed. If the tool has settings or data folders, add a function `data_<name>` that prints them,
+   one path per line. Without `uninstall_<name>`, the item cannot be uninstalled.
 2. In `ITEM_TABLE` in `lib/items.sh`, add a line for the item:
 
    ```text
@@ -358,28 +374,6 @@ You need Podman. The script installs it.
 The `Containerfile` has a stage for each test. The `--target <stage>` option of `podman build`
 selects the test. Without `--target`, Podman builds the last stage, `test`.
 
-### Test the update
-
-The `test-update` target tests `bash setup.sh --update` on the installed machine:
-
-```bash
-podman build --target test-update -t setup-linux-test-update .
-```
-
-The build does these steps after the install:
-
-1. It runs `setup.sh --update`. All tools are already new, so the update must not change
-   `~/.bashrc`.
-2. It runs `tests/make-outdated.sh`. This script installs older versions and removes the newest
-   versions: Java 26, Node, Python, uv and bun. It also changes `~/.bashrc` back to how an older
-   version of the script left it, with the settings in `~/.bashrc` and without `shell/bashrc`.
-3. It runs `setup.sh --update` again. The update must install the newest versions again, and move
-   the settings from `~/.bashrc` to `shell/bashrc`.
-
-After each update, the build runs `tests/verify-install.sh --update`. With `--update`, the checks also
-make sure that uv and bun are the newest releases, and that only the newest Node LTS version is
-installed.
-
 ### Run a test
 
 1. Go to the repository:
@@ -388,15 +382,13 @@ installed.
    cd ~/projects/setup-linux
    ```
 
-2. Build the image for the test. For example, for all tests:
+2. Build the image for the test:
 
    ```bash
    podman build -t setup-linux-test .
-   podman build --target test-update -t setup-linux-test-update .
    ```
 
-   Each build installs all tools from the internet. This takes some minutes. The `test-update` build
-   uses the install of the `setup-linux-test` build again, if you build that image first.
+   Each build installs all tools from the internet. This takes some minutes.
 
 3. Read the end of the output. If all checks pass, the output shows `all checks passed`. If a check
    fails, the output shows `FAIL` and the check, and the build stops. Above the checks, the output
@@ -407,11 +399,10 @@ build runs the install again.
 
 ### Look at the installed machine
 
-To open a shell in the machine after a successful build, run one of these commands:
+To open a shell in the machine after a successful build, run this command:
 
 ```bash
 podman run --rm -it setup-linux-test
-podman run --rm -it setup-linux-test-update
 ```
 
 The container has no systemd and no Windows. The checks skip the Podman socket and the Windows
@@ -427,6 +418,5 @@ podman run --rm -it setup-linux-clean                # runs bash setup.sh --inst
 podman run --rm -it setup-linux-clean bash           # opens a shell
 ```
 
-To run the checks on your own machine, run `bash tests/verify-install.sh`. After an update, run
-`bash tests/verify-install.sh --update`. The checks skip the items that you did not select. Do not run `tests/make-outdated.sh` on your own machine. It
-removes the newest versions of the tools.
+To run the checks on your own machine, run `bash tests/verify-install.sh`. The checks skip the items
+that you did not select.

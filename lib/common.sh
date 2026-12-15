@@ -13,6 +13,14 @@ is_wsl()   { [ "${SETUP_WSL:-}" = 1 ] || [ -e /run/WSL ] || [ -n "${WSL_DISTRO_N
 step()     { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn()     { printf '\033[1;33m%s\033[0m\n' "$*"; }
 add_line() { grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"; }   # once
+
+# ================================================================ uninstall (--uninstall)
+UNINSTALL=0
+uninstalling() { [ "$UNINSTALL" = 1 ]; }
+# An item has an uninstall_<id> function only when --uninstall can remove it. data_<id>, when there
+# is one, prints the settings and data of the item, one path per line: --uninstall deletes them after
+# uninstall_<id>.
+data_of() { if declare -F "data_${1//-/_}" >/dev/null; then "data_${1//-/_}"; fi; }
 # ini_set <section> <key> <value>: prints the INI text from stdin with key=value in [section]
 # (the line of the key replaced, or the key added at the end of the section, or a new section)
 ini_set() {

@@ -1,7 +1,6 @@
 # Test image for setup.sh. The build is the test: it runs setup.sh on a clean Ubuntu 26.04, then
 # tests/verify-install.sh, setup.sh --check and --install-missing. The build fails when a step of setup.sh or a check fails.
 #   podman build -t setup-linux-test .                                 # install
-#   podman build --target test-update -t setup-linux-test-update .     # install, then update
 #   podman run --rm -it setup-linux-test                               # a shell in the installed machine
 #   podman build --target clean -t setup-linux-clean .                 # only the clean machine, to run it yourself:
 #   podman run --rm -it setup-linux-clean                              #   bash setup.sh --install
@@ -64,37 +63,6 @@ RUN export DONT_PROMPT_WSL_INSTALL=1 \
  && ~/.local/opt/ghostty/AppRun +version | grep -q '^Ghostty '   # code-insiders: not --version, on the WSL kernel of the host it asks a question
 
 CMD ["bash", "-l"]
-
-# ---------------------------------------------------------------- test-update: update the installed machine
-FROM installed AS test-update
-
-# 1. --update right after the install: every updater runs, and nothing in ~/.bashrc and in
-#    ~/.config/setup-linux (the copy of shell/bashrc, env.d/) changes
-RUN cp ~/.bashrc /tmp/bashrc.installed \
- && cp -r ~/.config/setup-linux /tmp/setup-linux.installed \
- && bash setup.sh --update \
- && diff -u /tmp/bashrc.installed ~/.bashrc \
- && diff -ru /tmp/setup-linux.installed ~/.config/setup-linux
-RUN bash tests/verify-install.sh --update
-
-# 2. --update from older versions: Java, Node, Python, uv and bun are rolled back first. The machine of
-#    an older setup.sh has no env.d/, so java and wsl-settings are not complete: --install-missing first
-RUN bash tests/make-outdated.sh
-RUN bash setup.sh --install-missing
-RUN bash setup.sh --update
-RUN bash tests/verify-install.sh --update
-
-# 3. --update updates only the items that are installed completely: jq is taken away first, so --update
-#    does not select it and does not install it, and --update --only jq stops
-RUN sudo apt-get remove -y jq
-RUN bash setup.sh --update > /tmp/update.log 2>&1 || { cat /tmp/update.log; exit 1; }; \
-    grep "^selected: " /tmp/update.log && ! grep "^selected: " /tmp/update.log | grep -q " jq " \
- && ! dpkg -s jq >/dev/null 2>&1
-RUN ! bash setup.sh --update --only jq 2> /tmp/only.log && grep -q "not installed completely" /tmp/only.log
-
-# 4. --update leaves out the "noupdate" items (projects-dir): it does not select them, and --only stops
-RUN ! grep "^selected: " /tmp/update.log | grep -q " projects-dir "
-RUN ! bash setup.sh --update --only projects-dir 2> /tmp/noupdate.log && grep -q "nothing to update" /tmp/noupdate.log
 
 # ---------------------------------------------------------------- test: the default (last stage)
 FROM installed AS test

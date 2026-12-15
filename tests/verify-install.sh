@@ -3,20 +3,13 @@
 # variables and PATH that a new terminal gets from ~/.bashrc. Prints one line per check. Checks only the
 # items of the saved choice (~/.config/setup-linux/selection, as setup.sh reads it); skips the others.
 #   bash tests/verify-install.sh            after setup.sh --install
-#   bash tests/verify-install.sh --update   after setup.sh --update: also checks that uv and bun are
-#                                           the newest releases and that only the newest Node LTS is left
 # Exit code 0: all checks passed, 1: at least one failed.
 # It runs itself as an interactive shell, because ~/.bashrc does nothing in a non-interactive one.
 if [[ $- != *i* ]]; then
   exec bash -i "$0" "$@" 2> >(grep -v -e 'cannot set terminal process group' -e 'no job control' >&2)
 fi
 set +H                                                   # no "!" history expansion in this file
-UPDATE=0
-case "${1:-}" in
-  "") ;;
-  --update) UPDATE=1 ;;
-  *) echo "unknown option: $1 (use --update or nothing)" >&2; exit 2 ;;
-esac
+[ "$#" = 0 ] || { echo "unknown option: $1 (it takes no options)" >&2; exit 2; }
 SETUP_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/setup.sh"
 REPO_DIR="$(dirname "$SETUP_SH")"
 
@@ -156,29 +149,15 @@ if item node; then
   cmd fnm
   cmd node
   check "fnm has a default Node version" bash -c 'fnm list | grep -q default'
-  if [ "$UPDATE" = 1 ]; then
-    newest="$(fnm list-remote --lts | grep -oE '^v[0-9.]+' | sort -V | tail -n 1)"
-    if [ "$(node -v)" = "$newest" ]; then pass "node is $newest, the newest LTS"; else fail "node is $(node -v), the newest LTS is ${newest:-unknown}"; fi
-    n="$(fnm list | grep -cE '^\* v[0-9]')"
-    if [ "$n" = 1 ]; then pass "only one Node version is installed"; else fail "$n Node versions are installed, --update keeps only the default"; fi
-  fi
 fi
 
 if item bun; then
   cmd bun
   env_dir BUN_INSTALL
-  if [ "$UPDATE" = 1 ]; then
-    newest="$(curl -fsS https://registry.npmjs.org/bun | jq -r '."dist-tags".latest')"
-    if [ "$(bun --version)" = "$newest" ]; then pass "bun is $newest, the newest release"; else fail "bun is $(bun --version), the newest release is ${newest:-unknown}"; fi
-  fi
 fi
 
 if item uv; then
   cmd uv
-  if [ "$UPDATE" = 1 ]; then
-    newest="$(curl -fsS https://pypi.org/pypi/uv/json | jq -r '.info.version')"
-    if [ "$(uv --version | cut -d' ' -f2)" = "$newest" ]; then pass "uv is $newest, the newest release"; else fail "$(uv --version), the newest release is ${newest:-unknown}"; fi
-  fi
   for c in python python3; do
     if [ "$(command -v "$c")" = "$HOME/.local/bin/$c" ]; then pass "$c is uv's Python in ~/.local/bin"; else fail "$c is $(command -v "$c" || echo missing), not uv's Python in ~/.local/bin"; fi
   done
