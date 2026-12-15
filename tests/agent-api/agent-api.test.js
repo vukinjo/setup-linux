@@ -19,13 +19,14 @@ const fixture = (name) => JSON.parse(readFileSync(join(import.meta.dir, 'fixture
 let tmp;
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'agent-api-test-'));
+  mkdirSync(join(tmp, 'project'));
 });
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
 /**
  * Runs a script with the fake fetch, as the hooks run it, with only the given token in the
- * environment (no GITLAB_URL or real token from the shell). HOME is the temp folder, so a ticket folder
- * (~/ticket-flow/<ticket>/) is made there, with {@link ticketFolder}.
+ * environment (no GITLAB_URL or real token from the shell). HOME is the temp folder and the working folder is <tmp>/project, so a ticket folder
+ * (~/projects/ticket-flow-tickets/<ticket>/) is made in the temp folder, with {@link ticketFolder}.
  * @param {string} script For example `github-get.js`.
  * @param {string[]} args
  * @param {Record<string, object>} routes `"<METHOD> <url>"` to `{ status?, headers?, body? }`.
@@ -40,7 +41,7 @@ afterEach(() => rmSync(tmp, { recursive: true, force: true }));
  * @returns {string} The ticket folder.
  */
 function ticketFolder(ticket) {
-  const dir = join(tmp, 'ticket-flow', ticket);
+  const dir = join(tmp, 'projects', 'ticket-flow-tickets', ticket);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'plan.html'), '');
   return dir;
@@ -51,7 +52,7 @@ function runScript(script, args, routes, env = {}) {
   writeFileSync(join(tmp, 'requests.log'), '');
   const p = Bun.spawnSync(
     ['bun', '--no-env-file', `--config=${join(ROOT, 'claude/bin/bunfig.toml')}`, `--preload=${join(import.meta.dir, 'fake-fetch.js')}`, join(ROOT, 'claude/bin', script), ...args],
-    { env: { PATH: process.env.PATH, HOME: tmp, TMPDIR: tmp, FAKE_ROUTES: join(tmp, 'routes.json'), FAKE_LOG: join(tmp, 'requests.log'), ...env } },
+    { cwd: join(tmp, 'project'), env: { PATH: process.env.PATH, HOME: tmp, TMPDIR: tmp, FAKE_ROUTES: join(tmp, 'routes.json'), FAKE_LOG: join(tmp, 'requests.log'), ...env } },
   );
   const clean = (s) => s.replaceAll(tmp, '<tmp>');
   const stdout = p.stdout.toString();
@@ -224,7 +225,7 @@ describe('github-get.js', () => {
     }, TOKEN);
     expect(r.stderr).toBe('');
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/ticket-flow/86c1abcd/attachments/github/4f047b9c-screenshot']);
+    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/projects/ticket-flow-tickets/86c1abcd/attachments/github/4f047b9c-screenshot']);
     expect(readdirSync(join(dir, 'attachments'))).toEqual(['github']);
   });
 
@@ -424,7 +425,7 @@ describe('gitlab-get.js', () => {
       [`GET ${GL}/marcel.amirault%2Ftest-project/uploads/${secret}/build.txt`]: { body: 'LOG', headers: { 'content-type': 'text/plain' } },
     }, TOKEN);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual([expect.stringMatching(/^<tmp>\/ticket-flow\/86c1abcd\/attachments\/gitlab\/[0-9a-f]{8}-build\.txt$/)]);
+    expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual([expect.stringMatching(/^<tmp>\/projects\/ticket-flow-tickets\/86c1abcd\/attachments\/gitlab\/[0-9a-f]{8}-build\.txt$/)]);
   });
 
   test('issue-attachments refuses --ticket: the ticket folder holds the MR files only', () => {
@@ -549,7 +550,7 @@ describe('clickup-get.js', () => {
       const r = runScript('clickup-get.js', ['attachments', '9hx', '--ticket', '9hx'], routes({ body: 'ERR', headers: { 'content-type': 'text/plain' } }), TOKEN);
       expect(r.stderr).toBe('');
       expect(r.code).toBe(0);
-      expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/ticket-flow/9hx/attachments/clickup/b53b5465-error-logs.txt']);
+      expect(JSON.parse(r.stdout).map((f) => f.path)).toEqual(['<tmp>/projects/ticket-flow-tickets/9hx/attachments/clickup/b53b5465-error-logs.txt']);
       expect(readdirSync(dir)).toEqual(['b53b5465-error-logs.txt']);
       expect(readFileSync(join(dir, 'b53b5465-error-logs.txt'), 'utf8')).toBe('ERR');
       expect(existsSync(`${dir}.new`)).toBe(false);
@@ -580,7 +581,7 @@ describe('clickup-get.js', () => {
     test('exits 110 when the ticket folder has no plan file', () => {
       const r = runScript('clickup-get.js', ['attachments', '9hx', '--ticket', '9hx'], {}, TOKEN);
       expect(r.code).toBe(110);
-      expect(r.stderr).toBe('<tmp>/ticket-flow/9hx has no plan file; --ticket needs a ticket folder that /tf-analyze made.\n');
+      expect(r.stderr).toBe('<tmp>/projects/ticket-flow-tickets/9hx has no plan file; --ticket needs a ticket folder that /tf-analyze made.\n');
       expect(existsSync(join(tmp, 'ticket-flow'))).toBe(false);
     });
   });

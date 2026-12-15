@@ -1,7 +1,7 @@
 // Checks a ticket flow plan file against rules.md rule 5 (the blocks, their ids and attributes, the links between
 // them, the Markdown texts) and prints each problem with its line.
 //   bun check-plan.js <plan.html>   exit 0: no problems, 1: problems (printed on stdout)
-//   as a PostToolUse hook           reads the hook JSON on stdin; checks only ~/ticket-flow/<ticket>/plan.html;
+//   as a PostToolUse hook           reads the hook JSON on stdin; checks only ~/projects/ticket-flow-tickets/<ticket>/plan.html;
 //                                   exit 2 with the problems on stderr, so that Claude sees them and fixes them
 // No dependencies: a small HTML reader that knows the elements of the plan file.
 
@@ -242,7 +242,7 @@ if (import.meta.main) {
     let input = {};
     try { input = JSON.parse(await Bun.stdin.text()); } catch { process.exit(0); }
     const file = input?.tool_input?.file_path ?? "";
-    if (!/\/ticket-flow\/[^/]+\/plan\.html$/.test(file) || /\/\.claude\//.test(file)) process.exit(0);
+    if (!/\/ticket-flow-tickets\/[^/]+\/plan\.html$/.test(file) || /\/\.claude\//.test(file)) process.exit(0);
     let html;
     try { html = await Bun.file(file).text(); } catch { process.exit(0); }
     const problems = check(html);

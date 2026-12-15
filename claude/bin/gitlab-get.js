@@ -15,7 +15,7 @@
 //   attachments <project> <iid> [--ticket <ticket>] / issue-attachments <project> <iid>
 //       downloads the files linked in the MR or issue description and notes (/uploads/...) to a
 //       local folder; prints the local path of each. With --ticket (MRs only), the folder is
-//       ~/ticket-flow/<ticket>/attachments/gitlab/, which then holds exactly the current files.
+//       ~/projects/ticket-flow-tickets/<ticket>/attachments/gitlab/, which then holds exactly the current files.
 // <project> is a path (group/subgroup/project) or a numeric id.
 // Exit 110: bad arguments, 111: GITLAB_TOKEN not set, 112: GitLab answered with an error.
 import { addRef, apiUrl, attachmentFolder, baseUrl, body, check, CLICKUP_LINK, CODE, downloadAll, EXIT, fail, get, getJson, json, markdownLinks, MAX_PAGES, note, now, parseArgs, pathSegments, PER_PAGE, places, print, refLines, run, safeName, saveDownload, saveRead, softJson, token, unreadable, usage } from './agent-http.js';

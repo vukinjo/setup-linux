@@ -1,7 +1,7 @@
 // Shared read-only HTTP helpers for clickup-get.js, gitlab-get.js and github-get.js: requests, output,
 // downloads, saved reads and references. Paging and the security checks stay in each script.
 // Besides stdout, the scripts write only to <tmp>/agent-attachments/ and <tmp>/agent-output/, and, with
-// --ticket, to the attachments folder of an existing ticket folder: ~/ticket-flow/<ticket>/attachments/<service>/.
+// --ticket, to the attachments folder of an existing ticket folder: ~/projects/ticket-flow-tickets/<ticket>/attachments/<service>/.
 // Every request goes to one fixed API origin and is a GET, except one read-only GraphQL query that
 // github-get.js sends as a POST to /graphql (the resolved state of review threads). The token is read from the environment here and
 // never printed. The hooks allow only `bun --no-env-file --config=<empty bunfig> <script> <args>`,
@@ -469,7 +469,7 @@ export function nameFromUrl(url) {
 
 /**
  * The folder for the files of an `attachments` command. Without a ticket: <tmp>/agent-attachments/<service>/,
- * shared by all reads. With a ticket: ~/ticket-flow/<ticket>/attachments/<service>/, which holds only the
+ * shared by all reads. With a ticket: ~/projects/ticket-flow-tickets/<ticket>/attachments/<service>/, which holds only the
  * files of the last download (see {@link downloadAll}). Stops the script with {@link EXIT.USAGE} when the
  * ticket id is not valid or the ticket folder has no plan file.
  * @param {string} service The folder of the service: `clickup`, `gitlab` or `github`.
@@ -478,7 +478,7 @@ export function nameFromUrl(url) {
  */
 export function attachmentFolder(service, ticket) {
   if (ticket === undefined) return { dir: join(tmpdir(), 'agent-attachments', service) };
-  const ticketDir = join(homedir(), 'ticket-flow', check(ticket, /^[A-Za-z0-9]{1,32}$/, '--ticket'));
+  const ticketDir = join(homedir(), 'projects', 'ticket-flow-tickets', check(ticket, /^[A-Za-z0-9]{1,32}$/, '--ticket'));
   if (!existsSync(join(ticketDir, 'plan.html'))) fail(EXIT.USAGE, `${ticketDir} has no plan file; --ticket needs a ticket folder that /tf-analyze made.`);
   const final = join(ticketDir, 'attachments', service);
   return { dir: `${final}.new`, final };

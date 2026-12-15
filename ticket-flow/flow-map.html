@@ -146,7 +146,7 @@ tr.sep td{border-bottom:2px solid var(--ink)}
 <section class="band alt">
   <div class="wrap">
     <h2>The plan file is the only shared memory</h2>
-    <p>Steps never pass data to each other directly: each one reads <code>~/ticket-flow/&lt;ticket&gt;/plan.html</code> and adds to it. Loop 1 writes the ticket side and the requirements; loop 2 writes the code side and the review threads. A1 saves its read of the ticket in the plan file before it analyzes, so the analysis can continue in a new session.</p>
+    <p>Steps never pass data to each other directly: each one reads <code>~/projects/ticket-flow-tickets/&lt;ticket&gt;/plan.html</code> and adds to it. Loop 1 writes the ticket side and the requirements; loop 2 writes the code side and the review threads. A1 saves its read of the ticket in the plan file before it analyzes, so the analysis can continue in a new session.</p>
     <div class="scroll"><table id="matrix"></table></div>
   </div>
 </section>

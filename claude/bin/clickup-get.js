@@ -11,7 +11,7 @@
 //                                downloads the task's attachments and those in its comments to a
 //                                local folder; prints the local path of each. With --ticket (the
 //                                same id: the ticket's own task), the folder is
-//                                ~/ticket-flow/<id>/attachments/clickup/, which then holds exactly
+//                                ~/projects/ticket-flow-tickets/<id>/attachments/clickup/, which then holds exactly
 //                                the current files
 //   download <url>               downloads one attachment URL (https, a clickup.com host)
 //   me                           the username of the token owner, as comments show it

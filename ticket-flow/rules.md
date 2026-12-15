@@ -27,13 +27,13 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 | Rubber ducky | `rubber-ducky`. It checks the planned changes in the code before they are written. |
 | Project file | `.claude/ticket-flow-project-settings.md` in the project root (the folder where the session runs). It holds the values of this project: source code system and repository, branch and commit patterns, how to run the tests, code rules, MR rules and the work before the MR. Read it after this file. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
 | Project template | `{{CLAUDE_HOME}}/ticket-flow/project-template.md` |
-| Work folder | `~/ticket-flow` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ticket ID is unique, so the ticket folders of all projects share it. |
-| Ticket folder | `~/ticket-flow/<ticket>/`. It holds all files of one ticket. File names in it do not repeat the ticket number. |
-| Plan file | `~/ticket-flow/<ticket>/plan.html` |
+| Work folder | `~/projects/ticket-flow-tickets` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ticket ID is unique, so the ticket folders of all projects share it. |
+| Ticket folder | `~/projects/ticket-flow-tickets/<ticket>/`. It holds all files of one ticket. File names in it do not repeat the ticket number. |
+| Plan file | `~/projects/ticket-flow-tickets/<ticket>/plan.html` |
 | Plan template | `{{CLAUDE_HOME}}/ticket-flow/plan-template.html` |
-| Commit folder | `~/ticket-flow/<ticket>/commits/`: `commit-plan.md` and `commits.sh` (`/tf-commit-plan`). |
-| Attachments folder | `~/ticket-flow/<ticket>/attachments/<service>/`, with `<service>` one of `clickup`, `gitlab` or `github`: a copy of the attachments of the ticket and of its MR (rule 5.21). The scripts of the agents write it. Do not change the files in it. |
-| Follow-ups folder | `~/ticket-flow/<ticket>/follow-ups/`: one HTML file for each follow-up ticket (rule 13). |
+| Commit folder | `~/projects/ticket-flow-tickets/<ticket>/commits/`: `commit-plan.md` and `commits.sh` (`/tf-commit-plan`). |
+| Attachments folder | `~/projects/ticket-flow-tickets/<ticket>/attachments/<service>/`, with `<service>` one of `clickup`, `gitlab` or `github`: a copy of the attachments of the ticket and of its MR (rule 5.21). The scripts of the agents write it. Do not change the files in it. |
+| Follow-ups folder | `~/projects/ticket-flow-tickets/<ticket>/follow-ups/`: one HTML file for each follow-up ticket (rule 13). |
 | Follow-up template | `{{CLAUDE_HOME}}/ticket-flow/follow-up-template.html` |
 | GitLab comment link | `<MR URL>#note_<note ID>` |
 | GitHub comment links | A review comment: `<PR URL>#discussion_r<comment ID>`. A conversation comment: `<PR URL>#issuecomment-<comment ID>`. A review: `<PR URL>#pullrequestreview-<review ID>`. |
@@ -45,8 +45,8 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 **Ticket of the branch.** Find the ticket from the current branch. Stop at the first step that finds one ticket:
 
 1. Run `git branch --show-current`. If it prints nothing (a detached HEAD), there is no ticket: go to step 4.
-2. Find the plan files that name the branch as their ticket branch: `grep -lF "Ticket branch <code><branch></code> " ~/ticket-flow/*/plan.html` (`/tf-branch` writes this line, rule 5). One file: the name of its folder is the ticket.
-3. No file: take the part of the branch name at `{ticket}` in the branch name pattern of the project file. It is the ticket only if `~/ticket-flow/<ticket>/plan.html` exists.
+2. Find the plan files that name the branch as their ticket branch: `grep -lF "Ticket branch <code><branch></code> " ~/projects/ticket-flow-tickets/*/plan.html` (`/tf-branch` writes this line, rule 5). One file: the name of its folder is the ticket.
+3. No file: take the part of the branch name at `{ticket}` in the branch name pattern of the project file. It is the ticket only if `~/projects/ticket-flow-tickets/<ticket>/plan.html` exists.
 4. No ticket, or more than one: stop and ask me for the ticket number. Tell me the branch and the plan files that you found.
 
 When you found the ticket, tell me the ticket and the branch in the first line of your reply, for example "Ticket 86c1abcd (branch feature/y26/cw48/86c1abcd-orders_without_address)."

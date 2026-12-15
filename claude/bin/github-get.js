@@ -15,7 +15,7 @@
 //       downloads the files linked in the PR or issue description and comments (user-attachments,
 //       images) to a local folder; prints the local path of each. Sent without the token; images
 //       come from GitHub's signed URLs, so they also download from a private repo. With --ticket
-//       (the PR of a ticket only), the folder is ~/ticket-flow/<ticket>/attachments/github/, which
+//       (the PR of a ticket only), the folder is ~/projects/ticket-flow-tickets/<ticket>/attachments/github/, which
 //       then holds exactly the current files.
 //   release-asset <owner/repo> <asset id>
 //       downloads one release asset (id from `get repos/o/r/releases`) with the token
