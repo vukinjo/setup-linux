@@ -131,14 +131,14 @@ The flow ends when `/tf-review-read` finds the MR merged or closed.
 | `~/.claude/commands/tf-*.md` | The 24 commands. |
 | `~/.claude/ticket-flow/rules.md` | All rules. Each command reads it first. |
 | `~/.claude/ticket-flow/plan-template.html`, `follow-up-template.html` | The templates of the plan file and of a follow-up ticket. A plan file holds only the ticket content. Open it in a browser to see the gate and what needs you. |
-| `~/.claude/ticket-flow/plan-view.css`, `plan-view.js` | The view of every plan file: its style and the script that builds the page. A change here changes all plan files. |
+| `~/.claude/ticket-flow/plan-view.css`, `plan-view.js` | The view of a plan file: its style and the script that builds the page. `/tf-analyze` copies them into each new ticket folder, so a ticket folder is self-contained. A change here changes only the plan files made after it. |
 | `~/.claude/ticket-flow/check-plan.js` | Checks a plan file against `rules.md` rule 5. A hook in `~/.claude/settings.json` runs it after each edit of a plan file; `bun ~/.claude/ticket-flow/check-plan.js <plan.html>` runs it by hand. Its tests: `bun test tests/check-plan` in this repository. |
 | `~/.claude/ticket-flow/flow-map.html` | The flow as a metro map: the two loops, the gate, every step with what it reads and writes, and the states. Open it in a browser. |
 | `ticket-flow/examples/plan-example.html` (in this repository only) | An example plan file: a made-up ticket after both loops and one review round, with the MR waiting for review. Open it in a browser from the repository. |
 | `ticket-flow/examples/follow-ups/86c1ffff-email-missing-address.html` (in this repository only) | An example follow-up ticket of that plan file: the email to the customer, which the ticket owner moved to later work. It describes the wanted behavior, not the implementation. |
 | `~/.claude/ticket-flow/project-template.md` | The template of the project file. |
 | `<project>/.claude/ticket-flow-project-settings.md` | The project file. Commit it. Edit it to change the values of a project. If it is missing, the next `/tf-analyze` makes it. |
-| `~/projects/ticket-flow-tickets/<ticket>/` | The files of one ticket: `plan.html`, `commits/` and `follow-ups/`. |
+| `~/projects/ticket-flow-tickets/<ticket>/` | The files of one ticket: `plan.html` with its `plan-view.css` and `plan-view.js`, `attachments/`, `commits/` and `follow-ups/`. |
 
 The ticket files are in `~/projects/ticket-flow-tickets`, outside every repository: deleting `.claude`,
 `git clean -fdx` or a new clone of the project does not touch them. A ticket ID is unique, so the tickets of

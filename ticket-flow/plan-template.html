@@ -11,13 +11,13 @@
   The blocks, their markup and the meaning of each attribute: rules.md, rule 5, "Plan file blocks".
   The ref of a block is its id (S4, U24, CR3). Texts to paste are raw Markdown in <script type="text/markdown">: no escaping.
   After each change, run: bun {{CLAUDE_HOME}}/ticket-flow/check-plan.js <this file>
-  The view (style and script) is shared by all plan files, in ~/.claude/ticket-flow/plan-view.css and plan-view.js.
+  The view (style and script) is in plan-view.css and plan-view.js next to this file: /tf-analyze copies them from ~/.claude/ticket-flow/, so that the ticket folder is self-contained.
 -->
-<link rel="stylesheet" href="{{CLAUDE_HOME}}/ticket-flow/plan-view.css">
+<link rel="stylesheet" href="plan-view.css">
 <style>script[type="text/markdown"] { display: block; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; }</style>
 </head>
 <body>
-<p id="view-missing">The view of this plan file did not load: ~/.claude/ticket-flow/plan-view.js is missing. Install the ticket-flow item of setup-linux. All content is below.</p>
+<p id="view-missing">The view of this plan file did not load: plan-view.js is missing next to this file. Copy plan-view.css and plan-view.js from ~/.claude/ticket-flow/ into this folder. All content is below.</p>
 <div class="layout">
 <nav id="side" aria-label="Contents"></nav>
 <main>
@@ -25,7 +25,6 @@
 <header>
   <h1>Ticket <a href="{{TICKET_URL}}" target="_blank" rel="noopener">{{TICKET}}</a></h1>
   <div class="meta">Plan file. Made from the ticket-flow template. The view script builds the page from the markup: the gate, the Needs me summary, the requirements, the step cards, the review threads, the navigation and the Copy buttons.</div>
-  <div class="meta">The steps of the flow and the rules: <a href="{{CLAUDE_HOME}}/ticket-flow/README.md">README.md</a> and <a href="{{CLAUDE_HOME}}/ticket-flow/rules.md">rules.md</a>.</div>
 </header>
 
 <section id="last-sync" class="box">
@@ -146,6 +145,6 @@ Reviewer Assigned: <person set as reviewer></script>
 
 </main>
 </div>
-<script src="{{CLAUDE_HOME}}/ticket-flow/plan-view.js"></script>
+<script src="plan-view.js"></script>
 </body>
 </html>
