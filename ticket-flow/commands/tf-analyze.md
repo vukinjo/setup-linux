@@ -9,9 +9,9 @@ The first argument is the ticket number. Below, `<ticket>` is the ticket number 
 1. Read `{{CLAUDE_HOME}}/ticket-flow/rules.md`. Obey all rules in it.
 2. If the project file `.claude/ticket-flow-project-settings.md` does not exist, make it:
    a. Copy the project template (rules.md rule 1) to it.
-   b. Fill in what the repository tells: the source code system and the repository from `git remote get-url origin`, the branch name pattern from the recent remote branches, the commit title pattern from `git log`, and the test and format commands from the project scripts and docs.
+   b. Fill in what the repository tells: the source code system and the repository from `git remote get-url origin`, the branch name pattern from the recent remote branches, the commit title pattern from `git log`, and the test and format commands from the project scripts and docs. Ask me for the related sources: other projects, files and git repositories that the analysis must read, for example a client of an API of this project. Write each one with its absolute local path, its repository URL and branch, or both.
    c. Show me the values. Ask me for each value that you could not find, and to confirm the values that you found. Write my answers into the file.
-   d. Tell me to commit the file, so that the project team shares it. It holds no personal values.
+   d. Tell me to commit the file, so that the project team shares it. Each teammate edits the local paths of the related sources for their host.
 3. Read the project file. Obey its rules.
 4. If the plan file exists:
    - If its `#project-dir` names another folder than the one where the session runs, tell me that folder and stop (rules.md rule 5.18).

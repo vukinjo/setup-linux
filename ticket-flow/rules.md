@@ -25,8 +25,10 @@ runs instead of loop 2: it splits the plan into sub-tasks and writes no code (ru
 | MR | A merge request on GitLab or a pull request on GitHub. |
 | Plan reviewer | `plan-reviewer`. It checks a plan against the requirements. |
 | Rubber ducky | `rubber-ducky`. It checks the planned changes in the code before they are written. |
-| Project file | `.claude/ticket-flow-project-settings.md` in the project root (the folder where the session runs). It holds the values of this project: source code system and repository, branch and commit patterns, how to run the tests, code rules, MR rules and the work before the MR. Read it after this file. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
+| Project file | `.claude/ticket-flow-project-settings.md` in the project root (the folder where the session runs). It holds the values of this project: source code system and repository, branch and commit patterns, how to run the tests, related sources, code rules, MR rules and the work before the MR. Read it after this file. A project file made before the template had a section is read as if that section said none. If it does not exist, `/tf-analyze` makes it. Each other command stops and tells me to run `/tf-analyze`. |
 | Project template | `{{CLAUDE_HOME}}/ticket-flow/project-template.md` |
+| Related source | A project, a file or a git repository outside the project folder that the "Related sources" section of the project file names. It is input for the analysis only (rule 2.10). |
+| Sources cache | `/tmp/ticket-flow-sources/<host>/<repository path>/`, for example `/tmp/ticket-flow-sources/github.com/acme/app2/`: one shallow clone of each related source that has a repository URL. All tickets and projects share it, so a repository is cloned only once. Only rule 15.6 writes it. |
 | Work folder | `~/projects/ticket-flow-tickets` in my home folder, outside every repository, so that deleting `.claude`, `git clean` or a new clone of the project does not touch it. A ticket ID is unique, so the ticket folders of all projects share it. |
 | Ticket folder | `~/projects/ticket-flow-tickets/<ticket>/`. It holds all files of one ticket. File names in it do not repeat the ticket number. |
 | Plan file | `~/projects/ticket-flow-tickets/<ticket>/plan.html` |
@@ -64,6 +66,7 @@ The plan reviewer and the Rubber ducky know nothing about this flow. Rule 11 tel
 7. If a task needs a forbidden action, stop and ask me.
 8. Give these hard rules to each agent that you start.
 9. For an intermediate calculation, a text change in many files or any other one-off script, use Bun (`bun -e` or a script file in the scratchpad). Do not use Python. Do not use Perl. Do not use `sed` or `awk` for anything more than a trivial one-line change. This rule applies to the agents that you start too.
+10. Do not change a related source (rule 1). Do not write, format, run git in, install into or run a command that changes a related source. Only read it. If a related source must change, tell me. The one exception is the sources cache (rule 1): rule 15.6 clones and updates it. Do not change its files in another way.
 
 ## 3. Change scope
 
@@ -611,6 +614,12 @@ A test has value if it **can fail for a reason that a user or a consumer of the 
 3. **Cover every environment.** If the config has per-environment blocks or overrides, list each block the step touches. A change that is missing in one block leaves that environment without it.
 4. **Mark each claim.** In the step, write `Checked:` for what you read in the code, with the file and line, and `Assumed:` for what you did not read. An assumption that decides the design must be read before the step is final, or it becomes a plan question (`Q`) or a question for the ticket creator.
 5. **Check the other end of a value that two places must agree on.** Example: a threshold keyed by queue name must match the key the monitor actually computes. Add a test for it if a mismatch would fail without any error.
+6. **Read the related sources** (rule 1) for each API, event, message, table, file format or shared value that a step adds, changes or removes.
+   - If the local path exists on this host, read it there.
+   - If not, and the related source has a repository URL, read its clone in the sources cache (rule 1). The first time in a command, get the current commit: if the clone folder does not exist, run `git clone --depth 1 --single-branch --branch <branch> <URL> <clone folder>` (leave out `--branch <branch>` for the default branch). If it exists, reuse it: run `git -C <clone folder> fetch --depth 1 origin <branch, or HEAD for the default branch>`, then `git -C <clone folder> reset --hard FETCH_HEAD`. If a git command fails, tell me the error.
+   - If neither exists, tell me, and mark each claim about that source as `Assumed:`.
+   - Find each place in the related sources that uses the changed item. Write each place under `Checked:` with its path and line. For a clone, also give the short commit SHA (`git -C <clone folder> rev-parse --short HEAD`), for example `Checked: app2@1a2b3c4 src/orders/client.js:42`.
+   - A related source that must change is not a step of this ticket (rule 2.10): write a question for the ticket creator about who changes it and when.
 
 ## 16. Sub-tasks
 

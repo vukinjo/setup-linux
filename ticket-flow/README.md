@@ -57,9 +57,11 @@ flowchart TD
   gitlab.com) in `~/.config/secrets.env`.
 - Start Claude Code in the project. The first `/tf-analyze` in a project makes the project file
   `.claude/ticket-flow-project-settings.md`: the source code system and repository, the branch and commit
-  patterns, how to run the tests, and the code rules of the project. It fills in what git and the
-  repository tell, and asks you for the rest. The file holds no personal values: commit it, so that the
-  project team shares it. The flow gets your usernames from your tokens.
+  patterns, how to run the tests, the related sources and the code rules of the project. It fills in what git and the
+  repository tell, and asks you for the rest. Commit it, so that the project team shares it. The related
+  sources are other projects, files and git repositories that the analysis reads but never changes, for
+  example a client of an API of the project. Local paths are absolute: each teammate edits them for their
+  host. A repository URL is cloned once into `/tmp/ticket-flow-sources/`, and every ticket reuses that clone. The flow gets your usernames from your tokens.
 
 ## Loop 1: requirements
 
