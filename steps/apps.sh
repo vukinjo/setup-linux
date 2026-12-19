@@ -114,7 +114,7 @@ step_jetbrains() {
   mkdir -p "$(dirname "$dir")"
   mv "$tmp/x" "$dir"
   rm -rf "$tmp"
-  echo "start it once: $dir/bin/jetbrains-toolbox"
+  echo "start it once: $dir/bin/jetbrains-toolbox" >&3
 }
 
 check_jetbrains() {

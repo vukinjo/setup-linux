@@ -58,7 +58,7 @@ step_claude_voice() { sudo apt-get install -y sox libsox-fmt-pulse; }
 
 step_wsl_networking() {
   if [ "$(wslinfo --networking-mode 2>/dev/null || true)" = mirrored ]; then echo "already mirrored"; return 0; fi
-  cat <<'EOF'
+  cat >&3 <<'EOF'
 WSL uses NAT networking. Mirrored networking makes ports work on localhost in both directions
 (for example, a container started with "podman run -p 5432:5432" is reachable as localhost:5432).
 To turn it on, run this in Windows PowerShell. It sets networkingMode=mirrored in

@@ -46,7 +46,8 @@ uv self update, uv python upgrade and the newest Python, rustup update, sdk self
 claude update, the Claude plugin updates, the Starship installer, the VS Code extension updates, and
 the ClickUp download. It removes the Node versions other than the default.
 --update leaves out the items marked [no update]: they have nothing to update.
-The output is also saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
+Each item shows only its notes, and its full output when it fails. The full output of all items is
+saved to $LOG_DIR/install-<date>-<time>.log (cleared when WSL restarts).
 --install-missing does not change the saved choice. It selects the items of the saved choice (or of
 --all, --only) that --check shows as missing, and the missing items that they need. An item that they
 need and that is installed completely does not run again.
@@ -76,16 +77,43 @@ summary() {
   return "$failed"
 }
 
-versions() {                                             # the versions of the installed tools
-  if have fnm;    then echo "  node   $(fnm exec --using=default node -v 2>/dev/null)"; fi
-  if have bun;    then echo "  bun    $(bun -v)"; fi
-  if have uv;     then echo "  $(uv --version)"; fi
-  if [ -x "$HOME/.local/bin/python3" ]; then echo "  $("$HOME/.local/bin/python3" --version) (Ubuntu: $(/usr/bin/python3 --version 2>&1))"; fi
-  if have rustc;  then echo "  $(rustc --version)"; fi
-  if have php;    then echo "  $(php -v | head -n 1)"; fi
-  if have java;   then echo "  $(java -version 2>&1 | head -1)"; fi
-  if have claude; then echo "  claude $(claude --version)"; fi
-  if have starship; then echo "  $(starship --version | head -n 1)"; fi
+# read_versions <array>: puts the version of each installed tool into the associative array, by name.
+# Java: one entry for each JDK of the java step ("java 26"), because an update installs a new build of each.
+# shellcheck disable=SC2154  # "into" is a nameref to an associative array: its keys are names, not variables
+read_versions() {
+  local -n into=$1
+  local line
+  into=()
+  if have fnm;    then into[node]="$(fnm exec --using=default node -v 2>/dev/null)"; fi
+  if have bun;    then into[bun]="$(bun -v)"; fi
+  if have uv;     then into[uv]="$(uv --version | cut -d' ' -f2)"; fi
+  if [ -x "$HOME/.local/bin/python3" ]; then into[python]="$("$HOME/.local/bin/python3" --version | cut -d' ' -f2) (Ubuntu: $(/usr/bin/python3 --version 2>&1 | cut -d' ' -f2))"; fi
+  if have rustc;  then into[rust]="$(rustc --version | cut -d' ' -f2)"; fi
+  if have php;    then into[php]="$(php -v | head -n 1 | cut -d' ' -f2)"; fi
+  if [ -f "$SETUP_DIR/env.d/java.sh" ]; then
+    while IFS= read -r line; do
+      if [[ $line =~ JAVA_HOME_([0-9]+)=\"(.*)\" ]]; then into["java ${BASH_REMATCH[1]}"]="${BASH_REMATCH[2]##*/}"; fi
+    done < "$SETUP_DIR/env.d/java.sh"
+  elif have java; then into[java]="$(java -version 2>&1 | head -n 1 | cut -d'"' -f2)"; fi
+  if have claude; then into[claude]="$(claude --version | cut -d' ' -f1)"; fi
+  if have starship; then into[starship]="$(starship --version | head -n 1 | cut -d' ' -f2)"; fi
+}
+
+declare -A VERSIONS_BEFORE=()                            # read_versions before the steps (setup.sh); empty: --check
+versions() {                                             # the versions of the installed tools; marks the changes of this run
+  local -A now=()
+  local name names
+  read_versions now
+  mapfile -t names < <(printf '%s\n' node bun uv python rust php; printf '%s\n' "${!now[@]}" | grep '^java' | sort -V; printf '%s\n' claude starship)
+  for name in "${names[@]}"; do
+    [ -n "${now[$name]:-}" ] || continue
+    printf '  %-9s %s' "$name" "${now[$name]}"
+    if [ "${#VERSIONS_BEFORE[@]}" -gt 0 ] && [ "${VERSIONS_BEFORE[$name]:-}" != "${now[$name]}" ]; then
+      if [ -n "${VERSIONS_BEFORE[$name]:-}" ]; then printf ' \033[1;33m(was %s)\033[0m' "${VERSIONS_BEFORE[$name]}"
+      else printf ' \033[1;33m(new)\033[0m'; fi
+    fi
+    echo
+  done
 }
 
 # ================================================================ check report

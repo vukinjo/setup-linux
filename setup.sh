@@ -173,9 +173,14 @@ main() {
   if [ "$save" = 1 ] && [ "$missing" = 0 ] && ! updating; then save_selection; fi   # --install-missing, --update: one-time
 
   mkdir -p -m 700 "$LOG_DIR"                             # only you can read the logs
-  exec > >(tee -a "$LOG_FILE") 2>&1                      # everything below also goes to the log
+  if [ -t 1 ]; then exec 4>&1; SPIN=1; fi                # fd 4: the terminal, for the spinner (not in the log)
+  exec > >(tee -a "$LOG_FILE") 2>&1 3>&1                 # everything below also goes to the log
   echo "logging to $LOG_FILE"
   echo "selected: $(selected_items 1)"
+  read_versions VERSIONS_BEFORE                          # the summary marks the versions that this run changed
+  for id in "${ITEMS[@]}"; do                             # ask for the sudo password now, not below the spinner
+    if [ "${SEL[$id]}" = 1 ] && has_flag "$id" sudo; then sudo -v || true; break; fi
+  done
 
   for id in "${ITEMS[@]}"; do
     if [ "$sudo_done" = 0 ] && ! has_flag "$id" sudo; then end_sudo; sudo_done=1; fi
