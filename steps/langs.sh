@@ -44,7 +44,8 @@ step_bun() {
   if ! have bun; then
     curl -fsSL https://bun.sh/install | bash
   elif updating; then
-    bun upgrade --stable                                 # --stable: also leaves a canary build
+    # --stable: also leaves a canary build. If the upgrade fails, the installer downloads the newest stable bun.
+    bun upgrade --stable || curl -fsSL https://bun.sh/install | bash
   fi
   # BUN_INSTALL and PATH: shell/bashrc. The installer leaves ~/.bashrc alone here: bun is on our PATH.
 }
